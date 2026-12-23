@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 
 export const metadata: Metadata = {
   title: 'Scorr — AP Physics AI Tutor | Score a 5',
@@ -10,25 +11,50 @@ export default function HomePage() {
   return (
     <div className="bg-white text-[#0F172A]">
       {/* NAVIGATION */}
-      <header className="sticky top-0 z-50 border-b border-gray-100 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
-          <span className="text-xl font-bold text-[#0F172A]">Scorr</span>
-          <nav className="hidden items-center gap-8 md:flex">
-            <a href="#" className="text-sm text-gray-600 hover:text-[#0F172A]">Features</a>
-            <a href="#" className="text-sm text-gray-600 hover:text-[#0F172A]">Pricing</a>
-            <a href="/auth/sign-in" className="text-sm text-gray-600 hover:text-[#0F172A]">Sign In</a>
-            <a
-              href="/auth/sign-up"
-              className="rounded-lg bg-[#0D9488] px-6 py-3 text-sm font-semibold text-white hover:bg-teal-700"
-            >
-              Start Free
+      <header className="sticky top-0 z-50 border-b border-gray-200/70 bg-white/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
+          <Link href="/" className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0D9488] text-sm font-bold text-white shadow-sm">
+              S
+            </span>
+            <span className="text-xl font-bold tracking-tight text-[#0F172A]">Scorr</span>
+            <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-[#0D9488] ring-1 ring-teal-200/70">
+              100% Free
+            </span>
+          </Link>
+
+          <nav className="hidden items-center gap-7 md:flex">
+            <a href="#" className="text-sm font-medium text-gray-600 transition-colors hover:text-[#0F172A]">
+              Features
+            </a>
+            <a href="#" className="text-sm font-medium text-gray-600 transition-colors hover:text-[#0F172A]">
+              How It Works
+            </a>
+            <a href="#" className="text-sm font-medium text-gray-600 transition-colors hover:text-[#0F172A]">
+              FAQ
             </a>
           </nav>
+
+          <div className="hidden items-center gap-3 md:flex">
+            <a
+              href="/auth/sign-in"
+              className="rounded-lg px-3.5 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 hover:text-[#0F172A]"
+            >
+              Sign In
+            </a>
+            <a
+              href="/auth/sign-up"
+              className="rounded-lg bg-[#0D9488] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-700"
+            >
+              Start Learning Free
+            </a>
+          </div>
+
           {/* Mobile hamburger — static */}
-          <button className="flex flex-col gap-1 md:hidden" aria-label="Menu">
-            <span className="h-0.5 w-5 bg-gray-600" />
-            <span className="h-0.5 w-5 bg-gray-600" />
-            <span className="h-0.5 w-5 bg-gray-600" />
+          <button className="flex flex-col gap-1.5 rounded-lg p-2 hover:bg-gray-100 md:hidden" aria-label="Menu">
+            <span className="h-0.5 w-5 bg-gray-700" />
+            <span className="h-0.5 w-5 bg-gray-700" />
+            <span className="h-0.5 w-5 bg-gray-700" />
           </button>
         </div>
       </header>
@@ -51,7 +77,7 @@ export default function HomePage() {
               href="/auth/sign-up"
               className="rounded-lg bg-[#0D9488] px-6 py-3 font-semibold text-white hover:bg-teal-700"
             >
-              Start Free Trial
+              Start Learning Free
             </a>
             <a
               href="#"
@@ -61,7 +87,7 @@ export default function HomePage() {
             </a>
           </div>
           <p className="mt-4 text-sm text-gray-400">
-            Free for 3 lessons · No credit card required · AP Physics 1 &amp; Chemistry
+            100% Free · No credit card required · AP Physics 1 &amp; Chemistry
           </p>
           <div className="mt-10 flex flex-col items-center justify-center gap-6 sm:flex-row sm:gap-12">
             {[
@@ -221,97 +247,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* PRICING */}
-      <section className="bg-white py-20">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <p className="text-center text-sm font-semibold uppercase tracking-widest text-[#0D9488]">
-            Simple, honest pricing
-          </p>
-          <h2 className="mt-3 text-center text-3xl font-bold text-[#0F172A] md:text-4xl">
-            Start free. Upgrade when you&apos;re ready.
-          </h2>
-          <div className="mt-12 grid items-center gap-8 md:grid-cols-3">
-            {/* Free */}
-            <div className="rounded-xl border border-gray-200 p-8 shadow-sm">
-              <p className="text-xs font-semibold uppercase tracking-widest text-gray-400">Taste test</p>
-              <p className="mt-2 text-4xl font-bold text-[#0F172A]">$0<span className="text-lg font-normal text-gray-400"> /mo</span></p>
-              <ul className="mt-6 space-y-2 text-sm text-[#6B7280]">
-                {['3 full lessons', '10 AI tutor questions per day', '2 practice problem sets', 'No credit card required'].map((f) => (
-                  <li key={f} className="flex items-center gap-2">
-                    <span className="font-semibold text-[#0D9488]">✓</span>{f}
-                  </li>
-                ))}
-              </ul>
-              <a
-                href="/auth/sign-up"
-                className="mt-8 block w-full rounded-lg border border-gray-300 px-6 py-3 text-center font-semibold text-[#0F172A] hover:bg-gray-50"
-              >
-                Start Free
-              </a>
-            </div>
-
-            {/* Student — highlighted */}
-            <div className="relative scale-105 rounded-xl border-2 border-[#0D9488] bg-white p-8 shadow-md ring-2 ring-[#0D9488]">
-              <div className="absolute -top-4 left-1/2 -translate-x-1/2 rounded-full bg-[#0D9488] px-4 py-1 text-xs font-bold text-white">
-                MOST POPULAR
-              </div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-[#0D9488]">Most popular</p>
-              <p className="mt-2 text-4xl font-bold text-[#0F172A]">$19.99<span className="text-lg font-normal text-gray-400"> /mo</span></p>
-              <p className="mt-1 text-xs text-gray-400">or $99/year (save 58%)</p>
-              <ul className="mt-6 space-y-2 text-sm text-[#6B7280]">
-                {[
-                  'All 7 units — complete AP Physics 1',
-                  'Unlimited AI tutor questions',
-                  'FRQ grader with AP rubric scoring',
-                  'Predicted AP score dashboard',
-                  'Weakness map — auto-updated',
-                  'Interactive simulations every lesson',
-                  'Photo scan — any problem',
-                ].map((f) => (
-                  <li key={f} className="flex items-center gap-2">
-                    <span className="font-semibold text-[#0D9488]">✓</span>{f}
-                  </li>
-                ))}
-              </ul>
-              <a
-                href="/auth/sign-up"
-                className="mt-8 block w-full rounded-lg bg-[#0D9488] px-6 py-3 text-center font-semibold text-white hover:bg-teal-700"
-              >
-                Start Free Trial
-              </a>
-            </div>
-
-            {/* AP Bundle */}
-            <div className="rounded-xl border border-gray-200 p-8 shadow-sm">
-              <p className="text-xs font-semibold uppercase tracking-widest text-gray-400">Physics + Chemistry</p>
-              <p className="mt-2 text-4xl font-bold text-[#0F172A]">$24.99<span className="text-lg font-normal text-gray-400"> /mo</span></p>
-              <ul className="mt-6 space-y-2 text-sm text-[#6B7280]">
-                {[
-                  'Everything in Student plan',
-                  'AP Chemistry — full curriculum',
-                  'Chemistry lab simulations',
-                  'Bundle saves $15/month vs separate',
-                  'One dashboard for both subjects',
-                ].map((f) => (
-                  <li key={f} className="flex items-center gap-2">
-                    <span className="font-semibold text-[#0D9488]">✓</span>{f}
-                  </li>
-                ))}
-              </ul>
-              <a
-                href="/auth/sign-up"
-                className="mt-8 block w-full rounded-lg border border-gray-300 px-6 py-3 text-center font-semibold text-[#0F172A] hover:bg-gray-50"
-              >
-                Start Free Trial
-              </a>
-            </div>
-          </div>
-          <p className="mt-8 text-center text-sm text-gray-400">
-            School or district? Email us for bulk pricing at{' '}
-            <a href="mailto:hello@scorr.ai" className="text-[#0D9488] hover:underline">hello@scorr.ai</a>
-          </p>
-        </div>
-      </section>
 
       {/* TESTIMONIALS */}
       <section className="bg-[#F9FAFB] py-20">
@@ -388,7 +323,7 @@ export default function HomePage() {
                   ['Predicted AP score', '✓', '✗', '✗', '✗', '✗'],
                   ['Weakness map by topic', '✓', '✗', '✗', 'Partial', 'Partial'],
                   ['Photo scan', '✓', '✗', '✓', '✗', '✗'],
-                  ['Price', '$19.99/mo', 'Free', 'Free', 'Paid', 'Paid'],
+                  ['Price', 'Free', 'Free', 'Free', 'Paid', 'Paid'],
                 ].map((row) => (
                   <tr key={row[0]} className="border-b border-gray-100">
                     <td className="py-3 text-[#6B7280]">{row[0]}</td>
@@ -445,11 +380,11 @@ export default function HomePage() {
               },
               {
                 q: 'What happens when I finish AP Physics 1?',
-                a: 'AP Chemistry is coming next, bundled at $24.99/month. AP Physics 2, Biology, and Calculus are on the roadmap.',
+                a: 'AP Chemistry is coming next, with AP Physics 2, Biology, and Calculus on the roadmap.',
               },
               {
-                q: 'Is there a free trial?',
-                a: 'Yes — 3 full lessons, 10 AI questions per day, no credit card. Enough to know if Scorr is right for you.',
+                q: 'Is Scorr really free?',
+                a: 'Yes — 100% free with no credit card required while we grow our early student community.',
               },
             ].map((item) => (
               <div key={item.q} className="rounded-xl bg-white p-6 shadow-sm">
@@ -491,7 +426,6 @@ export default function HomePage() {
           </div>
           <nav className="flex flex-wrap gap-6 text-sm text-gray-500">
             <a href="#" className="hover:text-[#0F172A]">Features</a>
-            <a href="#" className="hover:text-[#0F172A]">Pricing</a>
             <a href="#" className="hover:text-[#0F172A]">Blog</a>
             <a href="#" className="hover:text-[#0F172A]">Contact</a>
             <a href="mailto:hello@scorr.ai" className="hover:text-[#0F172A]">hello@scorr.ai</a>
