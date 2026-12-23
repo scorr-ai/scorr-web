@@ -76,8 +76,8 @@ export async function getCourseStructure(
       .map(p => p.lesson_id)
   )
 
-  // 5. Build course structure with lock logic
-  const courseUnits: CourseUnit[] = units.map((unit, idx) => {
+  // 5. Build course structure (all units unlocked)
+  const courseUnits: CourseUnit[] = units.map((unit) => {
     const unitLessons = lessons
       .filter(l => l.unit_id === unit.id)
       .map(l => ({
@@ -91,14 +91,8 @@ export async function getCourseStructure(
     const completedCount = unitLessons.filter(l => l.isCompleted).length
     const totalMinutes = unitLessons.reduce((s, l) => s + l.estimated_minutes, 0)
 
-    // Unit N is locked if the previous unit is not fully complete
-    let isLocked = false
-    if (idx > 0) {
-      const prevUnit = units[idx - 1]
-      const prevUnitLessons = lessons.filter(l => l.unit_id === prevUnit.id)
-      const prevCompleted = prevUnitLessons.filter(l => completedSet.has(l.id)).length
-      isLocked = prevCompleted < prevUnitLessons.length
-    }
+    // All units are unlocked so students can jump freely
+    const isLocked = false
 
     return {
       id: unit.id,

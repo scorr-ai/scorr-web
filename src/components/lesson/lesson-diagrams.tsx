@@ -10,6 +10,13 @@ export type DiagramKey =
   | 'position-time-graph'
   | 'acceleration-cases'
   | 'projectile-arc'
+  | 'system-boundary'
+  | 'center-of-mass'
+  | 'incline-fbd'
+  | 'third-law-pairs'
+  | 'atwood-machine'
+  | 'friction-graph'
+  | 'circular-motion'
 
 // ─── Trigger Detection ────────────────────────────────────────────────────────
 
@@ -20,6 +27,13 @@ export function getDiagramForSection(text: string): DiagramKey | null {
   if (t.includes('speeding') && t.includes('slowing')) return 'acceleration-cases'
   if (t.includes('setting up') && t.includes('projectile')) return 'projectile-arc'
   if ((t.includes('velocity') || t.includes('position')) && t.includes('graph')) return 'position-time-graph'
+  if (t.includes('defining a system')) return 'system-boundary'
+  if (t.includes('center of mass')) return 'center-of-mass'
+  if (t.includes('inclined planes')) return 'incline-fbd'
+  if (t.includes('classic ap trap') && t.includes('gravity')) return 'third-law-pairs'
+  if (t.includes('atwood machine')) return 'atwood-machine'
+  if (t.includes('friction') && (t.includes('f_s') || t.includes('static'))) return 'friction-graph'
+  if (t.includes('uniform circular motion')) return 'circular-motion'
   return null
 }
 
@@ -322,6 +336,237 @@ function ProjectileArcDiagram() {
   )
 }
 
+// ─── DIAGRAM 6: System Boundary ──────────────────────────────────────────────
+
+function SystemBoundaryDiagram() {
+  return (
+    <Wrap caption="Choosing (Block A + Block B) as your system makes tension an internal force that cancels out" viewBox="0 0 600 180">
+      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="#374151">System Boundary: Internal vs External Forces</text>
+
+      {/* Floor */}
+      <line x1="60" y1="138" x2="540" y2="138" stroke="#9CA3AF" strokeWidth="2" />
+
+      {/* Dashed system boundary */}
+      <rect x="110" y="54" width="310" height="76" rx="14" fill="#F0FDFA" stroke="#0D9488" strokeWidth="2" strokeDasharray="6,4" />
+      <text x="265" y="46" textAnchor="middle" fontSize="10" fontWeight="700" fill="#0D9488">SYSTEM = Block A + Block B + Rope</text>
+
+      {/* Block A */}
+      <rect x="135" y="78" width="66" height="44" rx="6" fill="#1E293B" />
+      <text x="168" y="105" textAnchor="middle" fontSize="12" fontWeight="700" fill="#FFFFFF">A</text>
+
+      {/* Rope + internal tensions */}
+      <line x1="201" y1="100" x2="325" y2="100" stroke="#6B7280" strokeWidth="2" />
+      <Arrow x1={201} y1={90} x2={245} y2={90} color="#9CA3AF" width={2} />
+      <Arrow x1={325} y1={110} x2={281} y2={110} color="#9CA3AF" width={2} />
+      <text x="263" y="82" textAnchor="middle" fontSize="9" fontWeight="600" fill="#6B7280">T (internal — cancels!)</text>
+
+      {/* Block B */}
+      <rect x="325" y="78" width="66" height="44" rx="6" fill="#1E293B" />
+      <text x="358" y="105" textAnchor="middle" fontSize="12" fontWeight="700" fill="#FFFFFF">B</text>
+
+      {/* External pull */}
+      <Arrow x1={391} y1={100} x2={495} y2={100} color="#0D9488" width={3} />
+      <text x="455" y="88" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0D9488">F_ext (Pull)</text>
+    </Wrap>
+  )
+}
+
+// ─── DIAGRAM 7: Center of Mass ───────────────────────────────────────────────
+
+function CenterOfMassDiagram() {
+  return (
+    <Wrap caption="Center of mass lies closer to the heavier mass (4.0 m is 3× closer to 6.0 kg than to 2.0 kg)" viewBox="0 0 600 180">
+      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="#374151">Center of Mass (x_cm)</text>
+
+      {/* Axis */}
+      <line x1="70" y1="115" x2="530" y2="115" stroke="#9CA3AF" strokeWidth="2" />
+      {[0, 1, 2, 3, 4, 5, 6].map((n) => {
+        const x = 100 + n * 65
+        return (
+          <g key={n}>
+            <line x1={x} y1="110" x2={x} y2="120" stroke="#6B7280" strokeWidth="1.5" />
+            <text x={x} y="135" textAnchor="middle" fontSize="10" fill="#6B7280">{n} m</text>
+          </g>
+        )
+      })}
+
+      {/* 2 kg mass at x = 1 */}
+      <circle cx={165} cy={92} r={14} fill="#334155" />
+      <text x={165} y={96} textAnchor="middle" fontSize="10" fontWeight="700" fill="#FFFFFF">2 kg</text>
+
+      {/* 6 kg mass at x = 5 */}
+      <circle cx={425} cy={84} r={22} fill="#1E293B" />
+      <text x={425} y={88} textAnchor="middle" fontSize="11" fontWeight="700" fill="#FFFFFF">6 kg</text>
+
+      {/* Center of mass triangle at x = 4 */}
+      <polygon points="360,115 351,132 369,132" fill="#0D9488" />
+      <text x="360" y="152" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0D9488">x_cm = 4.0 m</text>
+    </Wrap>
+  )
+}
+
+// ─── DIAGRAM 8: Inclined Plane FBD ───────────────────────────────────────────
+
+function InclineFbdDiagram() {
+  return (
+    <Wrap caption="On an incline of angle θ, tilt your axes: mg sin θ pulls down the ramp, mg cos θ balances F_N" viewBox="0 0 600 220">
+      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="#374151">Inclined Plane Free-Body Diagram</text>
+
+      {/* Ramp triangle */}
+      <polygon points="100,185 480,185 100,65" fill="#F1F5F9" stroke="#94A3B8" strokeWidth="2" />
+      <text x="415" y="177" fontSize="11" fontWeight="600" fill="#475569">θ</text>
+
+      {/* Block on ramp */}
+      <g transform="translate(260, 115) rotate(17.5)">
+        <rect x="-26" y="-32" width="52" height="32" rx="4" fill="#1E293B" />
+        <text x="0" y="-12" textAnchor="middle" fontSize="11" fontWeight="700" fill="#FFFFFF">m</text>
+        {/* Normal force perpendicular to ramp */}
+        <Arrow x1={0} y1={-16} x2={0} y2={-78} color="#0D9488" width={2.5} />
+        <text x="10" y="-70" fontSize="10" fontWeight="700" fill="#0D9488">F_N</text>
+        {/* mg cos θ */}
+        <Arrow x1={0} y1={-16} x2={0} y2={48} color="#6B7280" width={1.8} />
+        <text x="8" y="45" fontSize="9" fontWeight="600" fill="#6B7280">mg cos θ</text>
+        {/* mg sin θ down ramp */}
+        <Arrow x1={0} y1={-16} x2={65} y2={-16} color="#0D9488" width={2} />
+        <text x="68" y="-12" fontSize="9" fontWeight="700" fill="#0D9488">mg sin θ</text>
+      </g>
+
+      {/* True vertical gravity */}
+      <Arrow x1={265} y1={100} x2={265} y2={176} color="#EF4444" width={2.5} />
+      <text x="275" y="174" fontSize="10" fontWeight="700" fill="#EF4444">F_g = mg</text>
+    </Wrap>
+  )
+}
+
+// ─── DIAGRAM 9: Newton's Third Law Pairs ─────────────────────────────────────
+
+function ThirdLawPairsDiagram() {
+  return (
+    <Wrap caption="Third-law pairs act on DIFFERENT objects (book pushes table ↔ table pushes book)" viewBox="0 0 600 190">
+      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="#374151">Newton&apos;s Third Law Pairs vs Balanced Forces</text>
+
+      {/* Table */}
+      <rect x="130" y="120" width="340" height="18" rx="4" fill="#CBD5E1" />
+      <text x="300" y="133" textAnchor="middle" fontSize="10" fontWeight="600" fill="#334155">Table</text>
+
+      {/* Book */}
+      <rect x="245" y="76" width="110" height="36" rx="6" fill="#1E293B" />
+      <text x="300" y="98" textAnchor="middle" fontSize="11" fontWeight="700" fill="#FFFFFF">Book</text>
+
+      {/* Pair: Table on Book (up) and Book on Table (down) */}
+      <Arrow x1={275} y1={94} x2={275} y2={42} color="#0D9488" width={2.5} />
+      <text x="266" y="48" textAnchor="end" fontSize="9" fontWeight="700" fill="#0D9488">F_N (Table on Book)</text>
+
+      <Arrow x1={325} y1={120} x2={325} y2={170} color="#0D9488" width={2.5} />
+      <text x="334" y="166" fontSize="9" fontWeight="700" fill="#0D9488">F_N (Book on Table)</text>
+
+      {/* Gravity on book */}
+      <Arrow x1={225} y1={94} x2={225} y2={150} color="#EF4444" width={2} />
+      <text x="215" y="152" textAnchor="end" fontSize="9" fontWeight="600" fill="#EF4444">F_g (Earth on Book)</text>
+    </Wrap>
+  )
+}
+
+// ─── DIAGRAM 10: Atwood Machine ──────────────────────────────────────────────
+
+function AtwoodMachineDiagram() {
+  return (
+    <Wrap caption="Atwood machine: both blocks share the same acceleration magnitude a and tension T" viewBox="0 0 600 220">
+      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="#374151">Atwood Machine</text>
+
+      {/* Ceiling & pulley */}
+      <line x1="250" y1="36" x2="350" y2="36" stroke="#64748B" strokeWidth="3" />
+      <line x1="300" y1="36" x2="300" y2="62" stroke="#64748B" strokeWidth="2.5" />
+      <circle cx="300" cy="64" r="22" fill="#E2E8F0" stroke="#475569" strokeWidth="2.5" />
+
+      {/* String */}
+      <line x1="278" y1="64" x2="278" y2="128" stroke="#475569" strokeWidth="2" />
+      <line x1="322" y1="64" x2="322" y2="145" stroke="#475569" strokeWidth="2" />
+
+      {/* m1 (lighter, left) */}
+      <rect x="256" y="128" width="44" height="36" rx="5" fill="#1E293B" />
+      <text x="278" y="150" textAnchor="middle" fontSize="10" fontWeight="700" fill="#FFFFFF">m₁</text>
+      <Arrow x1={278} y1={128} x2={278} y2={92} color="#0D9488" width={2} />
+      <text x="268" y="102" textAnchor="end" fontSize="9" fontWeight="700" fill="#0D9488">T</text>
+      <Arrow x1={278} y1={164} x2={278} y2={198} color="#EF4444" width={2} />
+      <text x="268" y="196" textAnchor="end" fontSize="9" fontWeight="600" fill="#EF4444">m₁g</text>
+      <Arrow x1={225} y1={160} x2={225} y2={125} color="#1D4ED8" width={2} />
+      <text x="217" y="146" textAnchor="end" fontSize="9" fontWeight="700" fill="#1D4ED8">a ↑</text>
+
+      {/* m2 (heavier, right) */}
+      <rect x="300" y="145" width="44" height="44" rx="5" fill="#1E293B" />
+      <text x="322" y="171" textAnchor="middle" fontSize="10" fontWeight="700" fill="#FFFFFF">m₂</text>
+      <Arrow x1={322} y1={145} x2={322} y2={108} color="#0D9488" width={2} />
+      <text x="332" y="118" fontSize="9" fontWeight="700" fill="#0D9488">T</text>
+      <Arrow x1={322} y1={189} x2={322} y2={215} color="#EF4444" width={2} />
+      <text x="332" y="213" fontSize="9" fontWeight="600" fill="#EF4444">m₂g</text>
+      <Arrow x1={375} y1={145} x2={375} y2={182} color="#1D4ED8" width={2} />
+      <text x="383" y="168" fontSize="9" fontWeight="700" fill="#1D4ED8">a ↓</text>
+    </Wrap>
+  )
+}
+
+// ─── DIAGRAM 11: Static vs Kinetic Friction Graph ─────────────────────────────
+
+function FrictionGraphDiagram() {
+  return (
+    <Wrap caption="Static friction matches applied force up to μ_s F_N, then drops to constant kinetic friction μ_k F_N" viewBox="0 0 600 200">
+      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="#374151">Friction Force vs Applied Force</text>
+
+      {/* Axes */}
+      <Arrow x1={90} y1={165} x2={520} y2={165} color="#64748B" width={1.8} />
+      <Arrow x1={90} y1={165} x2={90} y2={35} color="#64748B" width={1.8} />
+      <text x="526" y="169" fontSize="10" fill="#64748B">F_applied</text>
+      <text x="82" y="34" textAnchor="end" fontSize="10" fill="#64748B">f</text>
+
+      {/* Static ramp -> drop -> kinetic plateau */}
+      <polyline points="90,165 260,55 260,92 485,92" fill="none" stroke="#0D9488" strokeWidth="3" strokeLinejoin="round" />
+
+      {/* Dashed divider */}
+      <line x1="260" y1="55" x2="260" y2="165" stroke="#CBD5E1" strokeWidth="1.5" strokeDasharray="4,4" />
+      <text x="175" y="150" textAnchor="middle" fontSize="10" fontWeight="600" fill="#475569">Static (at rest)</text>
+      <text x="375" y="150" textAnchor="middle" fontSize="10" fontWeight="600" fill="#475569">Kinetic (sliding)</text>
+
+      {/* Peak & plateau labels */}
+      <circle cx="260" cy="55" r="4" fill="#EF4444" />
+      <text x="268" y="52" fontSize="10" fontWeight="700" fill="#EF4444">f_s,max = μ_s F_N</text>
+      <text x="375" y="82" textAnchor="middle" fontSize="10" fontWeight="700" fill="#0D9488">f_k = μ_k F_N</text>
+    </Wrap>
+  )
+}
+
+// ─── DIAGRAM 12: Uniform Circular Motion ─────────────────────────────────────
+
+function CircularMotionDiagram() {
+  return (
+    <Wrap caption="In uniform circular motion, velocity is tangent to the circle while a_c and ΣF point radially inward" viewBox="0 0 600 210">
+      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="#374151">Uniform Circular Motion</text>
+
+      {/* Circle path */}
+      <circle cx="300" cy="115" r="68" fill="none" stroke="#CBD5E1" strokeWidth="2" strokeDasharray="6,4" />
+      <circle cx="300" cy="115" r="4" fill="#64748B" />
+      <text x="300" y="132" textAnchor="middle" fontSize="9" fill="#64748B">Center</text>
+
+      {/* Object at top */}
+      <circle cx="300" cy="47" r="8" fill="#1E293B" />
+      {/* Velocity tangent right */}
+      <Arrow x1={308} y1={47} x2={382} y2={47} color="#1D4ED8" width={2.5} />
+      <text x="388" y="51" fontSize="10" fontWeight="700" fill="#1D4ED8">v (tangent)</text>
+      {/* Centripetal acceleration inward */}
+      <Arrow x1={300} y1={55} x2={300} y2={102} color="#0D9488" width={2.5} />
+      <text x="310" y="86" fontSize="10" fontWeight="700" fill="#0D9488">a_c, ΣF_radial</text>
+
+      {/* Object at right */}
+      <circle cx="368" cy="115" r="8" fill="#1E293B" />
+      {/* Velocity tangent down */}
+      <Arrow x1={368} y1={123} x2={368} y2={188} color="#1D4ED8" width={2.5} />
+      <text x="378" y="185" fontSize="10" fontWeight="700" fill="#1D4ED8">v</text>
+      {/* Centripetal inward left */}
+      <Arrow x1={360} y1={115} x2={314} y2={115} color="#0D9488" width={2.5} />
+    </Wrap>
+  )
+}
+
 // ─── Public Dispatcher ────────────────────────────────────────────────────────
 
 export function LessonDiagram({ id }: { id: DiagramKey }) {
@@ -331,6 +576,13 @@ export function LessonDiagram({ id }: { id: DiagramKey }) {
     case 'position-time-graph':   return <PositionTimeGraphDiagram />
     case 'acceleration-cases':    return <AccelerationCasesDiagram />
     case 'projectile-arc':        return <ProjectileArcDiagram />
+    case 'system-boundary':       return <SystemBoundaryDiagram />
+    case 'center-of-mass':        return <CenterOfMassDiagram />
+    case 'incline-fbd':           return <InclineFbdDiagram />
+    case 'third-law-pairs':       return <ThirdLawPairsDiagram />
+    case 'atwood-machine':        return <AtwoodMachineDiagram />
+    case 'friction-graph':        return <FrictionGraphDiagram />
+    case 'circular-motion':       return <CircularMotionDiagram />
     default:                      return null
   }
 }

@@ -107,7 +107,7 @@ export default async function DashboardPage() {
               const progress = progressMap.get(lesson.id)
               const done = progress?.completed ?? false
               const isCurrent = nextLesson?.id === lesson.id
-              const isLocked = !done && !isCurrent && idx > (completedCount)
+              const isLocked = false
 
               return (
                 <a
