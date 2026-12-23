@@ -427,7 +427,7 @@ export default function HomePage() {
           <nav className="flex flex-wrap gap-6 text-sm text-gray-500">
             <a href="#" className="hover:text-[#0F172A]">Features</a>
             <a href="#" className="hover:text-[#0F172A]">Blog</a>
-            <a href="#" className="hover:text-[#0F172A]">Contact</a>
+            <Link href="/support" className="hover:text-[#0F172A]">Support</Link>
             <a href="mailto:hello@scorr.ai" className="hover:text-[#0F172A]">hello@scorr.ai</a>
           </nav>
           <p className="text-xs text-gray-400">AP Physics 1 · AP Chemistry · Built for the 5</p>

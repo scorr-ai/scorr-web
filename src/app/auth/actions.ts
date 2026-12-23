@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { headers } from 'next/headers'
+import { recordLoginEvent } from '@/lib/analytics'
 
 export type AuthFormState =
   | { error?: string; message?: string }
@@ -20,11 +21,13 @@ export async function signInWithEmail(
   }
 
   const supabase = await createClient()
-  const { error } = await supabase.auth.signInWithPassword({ email, password })
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password })
 
   if (error) {
     return { error: error.message }
   }
+
+  await recordLoginEvent(supabase, data.user, 'email')
 
   redirect('/dashboard')
 }

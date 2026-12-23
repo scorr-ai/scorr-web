@@ -17,7 +17,8 @@ create table units (
   description text,
   order_num int not null,
   total_lessons int default 0,
-  created_at timestamptz default now()
+  created_at timestamptz default now(),
+  unique(subject_id, order_num)
 );
 
 -- Lessons
@@ -31,7 +32,8 @@ create table lessons (
   estimated_minutes int default 15,
   xp_reward int default 20,
   order_num int not null,
-  created_at timestamptz default now()
+  created_at timestamptz default now(),
+  unique(unit_id, order_num)
 );
 
 -- Problems

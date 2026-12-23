@@ -36,6 +36,9 @@ export default async function DashboardPage() {
       <header className="bg-white border-b border-slate-100 px-6 py-4 flex items-center justify-between">
         <span className="text-lg font-bold text-slate-800">Scorr</span>
         <div className="flex items-center gap-4">
+          <a href="/support" className="text-sm text-slate-500 hover:text-slate-800">
+            Support
+          </a>
           <span className="text-sm text-slate-500">{user.email}</span>
           <form action={signOut}>
             <button
