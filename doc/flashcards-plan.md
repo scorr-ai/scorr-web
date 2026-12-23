@@ -12,7 +12,7 @@
 ---
 
 ## Phase 1 — Run Locally & Build Core Flashcards (Free Audience MVP)
-- [ ] Open `/Users/sankarsundaram/projects/scorr` in Antigravity IDE
+- [ ] Open `/Users/sankarsundaram/projects/scorr-ai/scorr-web` in Antigravity IDE
 - [ ] Install dependencies & verify local dev server:
   ```bash
   npm install
@@ -61,7 +61,7 @@
 
 ## Quick Local Commands
 ```bash
-cd /Users/sankarsundaram/projects/scorr
+cd /Users/sankarsundaram/projects/scorr-ai/scorr-web
 npm install
 npm run dev
 # Open http://localhost:3000
