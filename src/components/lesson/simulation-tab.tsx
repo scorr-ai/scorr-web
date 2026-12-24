@@ -25,6 +25,11 @@ export function SimulationTab({ simType, lessonTitle }: SimulationTabProps) {
   if (simType === 'velocity-graph') return <VelocityGraphSim />
   if (simType === 'acceleration-graph') return <AccelerationGraphSim />
   if (simType === 'projectile') return <ProjectileSim />
+  if (simType === 'center-of-mass') return <CenterOfMassSim />
+  if (simType === 'incline-fbd') return <InclineFbdSim />
+  if (simType === 'third-law-push') return <ThirdLawPushSim />
+  if (simType === 'atwood-machine') return <AtwoodMachineSim />
+  if (simType === 'circular-motion') return <CircularMotionSim />
 
   return (
     <div className="flex items-center justify-center h-full text-slate-400 text-sm">
@@ -434,6 +439,295 @@ function ProjectileSim() {
       <p className="text-xs text-slate-400 bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2">
         💡 Try 45° for maximum range. Try 30° and 60° — they give the <strong>same range</strong>!
       </p>
+    </div>
+  )
+}
+
+// ─── Unit 2 Sim 1: Center of Mass ─────────────────────────────────────────────
+function CenterOfMassSim() {
+  const [m1, setM1] = useState(2)
+  const [m2, setM2] = useState(6)
+  const [x1, setX1] = useState(1)
+  const [x2, setX2] = useState(5)
+
+  const xcm = (m1 * x1 + m2 * x2) / (m1 + m2)
+  const toSvgX = (x: number) => 40 + (x / 6) * 280
+
+  return (
+    <div className="flex flex-col h-full px-4 py-4 gap-4 overflow-y-auto">
+      <div>
+        <h3 className="font-semibold text-slate-700 text-sm">Center of Mass Explorer</h3>
+        <p className="text-xs text-slate-400">Adjust masses and positions to see where the system balances.</p>
+      </div>
+
+      <svg viewBox="0 0 360 120" className="w-full rounded-xl bg-slate-50 border border-slate-100">
+        <line x1="40" y1="78" x2="320" y2="78" stroke="#94a3b8" strokeWidth="2" />
+        {[0, 1, 2, 3, 4, 5, 6].map(t => (
+          <g key={t}>
+            <line x1={toSvgX(t)} y1="74" x2={toSvgX(t)} y2="82" stroke="#64748b" strokeWidth="1.5" />
+            <text x={toSvgX(t)} y="95" textAnchor="middle" fontSize="9" fill="#64748b">{t}m</text>
+          </g>
+        ))}
+        <circle cx={toSvgX(x1)} cy="56" r={8 + m1 * 1.4} fill="#334155" />
+        <text x={toSvgX(x1)} y="59" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">{m1}kg</text>
+        <circle cx={toSvgX(x2)} cy="56" r={8 + m2 * 1.4} fill="#1e293b" />
+        <text x={toSvgX(x2)} y="59" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">{m2}kg</text>
+        <polygon points={`${toSvgX(xcm)},78 ${toSvgX(xcm) - 7},92 ${toSvgX(xcm) + 7},92`} fill="#0d9488" />
+        <text x={toSvgX(xcm)} y="110" textAnchor="middle" fontSize="10" fontWeight="700" fill="#0d9488">
+          x_cm = {xcm.toFixed(2)} m
+        </text>
+      </svg>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="text-xs text-slate-500">m₁: {m1} kg</label>
+          <input type="range" min="1" max="10" value={m1} onChange={e => setM1(Number(e.target.value))} className="w-full accent-slate-700" />
+        </div>
+        <div>
+          <label className="text-xs text-slate-500">m₂: {m2} kg</label>
+          <input type="range" min="1" max="10" value={m2} onChange={e => setM2(Number(e.target.value))} className="w-full accent-slate-900" />
+        </div>
+        <div>
+          <label className="text-xs text-slate-500">x₁: {x1} m</label>
+          <input type="range" min="0" max="6" step="0.5" value={x1} onChange={e => setX1(Number(e.target.value))} className="w-full accent-teal-600" />
+        </div>
+        <div>
+          <label className="text-xs text-slate-500">x₂: {x2} m</label>
+          <input type="range" min="0" max="6" step="0.5" value={x2} onChange={e => setX2(Number(e.target.value))} className="w-full accent-teal-600" />
+        </div>
+      </div>
+
+      <p className="text-xs text-slate-500 bg-teal-50 border border-teal-100 rounded-lg px-3 py-2">
+        💡 Notice x_cm always pulls closer to the heavier mass! Set m₁ = m₂ to see it land at the exact midpoint.
+      </p>
+    </div>
+  )
+}
+
+// ─── Unit 2 Sim 2: Inclined Plane FBD ─────────────────────────────────────────
+function InclineFbdSim() {
+  const [angle, setAngle] = useState(30)
+  const [mass, setMass] = useState(5)
+  const g = 10
+  const rad = (angle * Math.PI) / 180
+  const fg = mass * g
+  const fn = fg * Math.cos(rad)
+  const fpar = fg * Math.sin(rad)
+
+  return (
+    <div className="flex flex-col h-full px-4 py-4 gap-4 overflow-y-auto">
+      <div>
+        <h3 className="font-semibold text-slate-700 text-sm">Inclined Plane FBD Simulator</h3>
+        <p className="text-xs text-slate-400">Change the ramp angle θ and mass to see how F_N and mg sin θ trade off.</p>
+      </div>
+
+      <svg viewBox="0 0 360 150" className="w-full rounded-xl bg-slate-50 border border-slate-100">
+        <polygon points={`60,130 300,130 60,${130 - Math.min(95, Math.tan(rad) * 140)}`} fill="#e2e8f0" stroke="#94a3b8" strokeWidth="2" />
+        <text x="255" y="124" fontSize="10" fontWeight="600" fill="#475569">θ = {angle}°</text>
+        <g transform={`translate(170, ${130 - Math.min(48, Math.tan(rad) * 70)}) rotate(${angle * 0.6})`}>
+          <rect x="-18" y="-22" width="36" height="22" rx="4" fill="#1e293b" />
+          <text x="0" y="-8" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">{mass}kg</text>
+          <line x1="0" y1="-11" x2="0" y2={-11 - Math.max(16, fn * 0.45)} stroke="#0d9488" strokeWidth="2.5" />
+          <line x1="0" y1="-11" x2={Math.max(14, fpar * 0.45)} y2="-11" stroke="#4f46e5" strokeWidth="2.5" />
+        </g>
+        <line x1="170" y1="88" x2="170" y2="142" stroke="#ef4444" strokeWidth="2" />
+      </svg>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="text-xs text-slate-500">Angle θ: {angle}°</label>
+          <input type="range" min="5" max="75" value={angle} onChange={e => setAngle(Number(e.target.value))} className="w-full accent-indigo-500" />
+        </div>
+        <div>
+          <label className="text-xs text-slate-500">Mass m: {mass} kg</label>
+          <input type="range" min="1" max="15" value={mass} onChange={e => setMass(Number(e.target.value))} className="w-full accent-teal-600" />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2 text-center">
+        {[
+          { label: 'Weight (mg)', value: `${fg.toFixed(0)} N`, cls: 'text-red-600' },
+          { label: 'Normal (mg cos θ)', value: `${fn.toFixed(1)} N`, cls: 'text-teal-600' },
+          { label: 'Down Ramp (mg sin θ)', value: `${fpar.toFixed(1)} N`, cls: 'text-indigo-600' },
+        ].map(({ label, value, cls }) => (
+          <div key={label} className="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            <p className="text-[11px] text-slate-400">{label}</p>
+            <p className={`font-bold text-sm ${cls}`}>{value}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// ─── Unit 2 Sim 3: Newton's Third Law Push ────────────────────────────────────
+function ThirdLawPushSim() {
+  const [mA, setMA] = useState(4)
+  const [mB, setMB] = useState(2)
+  const [force, setForce] = useState(24)
+
+  const aA = force / mA
+  const aB = force / mB
+
+  return (
+    <div className="flex flex-col h-full px-4 py-4 gap-4 overflow-y-auto">
+      <div>
+        <h3 className="font-semibold text-slate-700 text-sm">Newton&apos;s Third Law: Equal Forces, Different Accelerations</h3>
+        <p className="text-xs text-slate-400">Two skaters push off each other on frictionless ice.</p>
+      </div>
+
+      <svg viewBox="0 0 360 115" className="w-full rounded-xl bg-slate-50 border border-slate-100">
+        <line x1="20" y1="90" x2="340" y2="90" stroke="#cbd5e1" strokeWidth="2" />
+        <rect x="95" y="48" width="44" height="38" rx="6" fill="#1e293b" />
+        <text x="117" y="71" textAnchor="middle" fontSize="10" fontWeight="700" fill="#fff">A: {mA}kg</text>
+        <line x1="95" y1="67" x2={95 - Math.min(60, force)} y2="67" stroke="#0d9488" strokeWidth="3" />
+        <text x="45" y="55" fontSize="9" fontWeight="700" fill="#0d9488">F_BonA = {force}N</text>
+
+        <rect x="221" y="48" width="44" height="38" rx="6" fill="#334155" />
+        <text x="243" y="71" textAnchor="middle" fontSize="10" fontWeight="700" fill="#fff">B: {mB}kg</text>
+        <line x1="265" y1="67" x2={265 + Math.min(60, force)} y2="67" stroke="#0d9488" strokeWidth="3" />
+        <text x="275" y="55" fontSize="9" fontWeight="700" fill="#0d9488">F_AonB = {force}N</text>
+      </svg>
+
+      <div className="space-y-2.5">
+        <div>
+          <label className="text-xs text-slate-500">Mass A: {mA} kg</label>
+          <input type="range" min="1" max="10" value={mA} onChange={e => setMA(Number(e.target.value))} className="w-full accent-slate-700" />
+        </div>
+        <div>
+          <label className="text-xs text-slate-500">Mass B: {mB} kg</label>
+          <input type="range" min="1" max="10" value={mB} onChange={e => setMB(Number(e.target.value))} className="w-full accent-slate-700" />
+        </div>
+        <div>
+          <label className="text-xs text-slate-500">Push Force: {force} N</label>
+          <input type="range" min="10" max="60" step="2" value={force} onChange={e => setForce(Number(e.target.value))} className="w-full accent-teal-600" />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 text-center">
+        <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+          <p className="text-xs text-slate-400">Acceleration A (F/m_A)</p>
+          <p className="font-bold text-sm text-teal-600">{aA.toFixed(1)} m/s² left</p>
+        </div>
+        <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+          <p className="text-xs text-slate-400">Acceleration B (F/m_B)</p>
+          <p className="font-bold text-sm text-indigo-600">{aB.toFixed(1)} m/s² right</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ─── Unit 2 Sim 4: Atwood Machine ─────────────────────────────────────────────
+function AtwoodMachineSim() {
+  const [m1, setM1] = useState(3)
+  const [m2, setM2] = useState(5)
+  const g = 10
+  const accel = Math.abs(m2 - m1) * g / (m1 + m2)
+  const tension = (2 * m1 * m2 * g) / (m1 + m2)
+  const heavier = m2 > m1 ? 'm₂ moves down' : m1 > m2 ? 'm₁ moves down' : 'Balanced (a = 0)'
+
+  return (
+    <div className="flex flex-col h-full px-4 py-4 gap-4 overflow-y-auto">
+      <div>
+        <h3 className="font-semibold text-slate-700 text-sm">Atwood Machine Simulator</h3>
+        <p className="text-xs text-slate-400">Adjust m₁ and m₂ to see how acceleration and tension respond (g = 10 m/s²).</p>
+      </div>
+
+      <svg viewBox="0 0 360 135" className="w-full rounded-xl bg-slate-50 border border-slate-100">
+        <line x1="140" y1="15" x2="220" y2="15" stroke="#64748b" strokeWidth="3" />
+        <line x1="180" y1="15" x2="180" y2="38" stroke="#64748b" strokeWidth="2" />
+        <circle cx="180" cy="40" r="16" fill="#e2e8f0" stroke="#475569" strokeWidth="2" />
+        <line x1="164" y1="40" x2="164" y2="85" stroke="#475569" strokeWidth="2" />
+        <line x1="196" y1="40" x2="196" y2="85" stroke="#475569" strokeWidth="2" />
+        <rect x="146" y="85" width="36" height="32" rx="4" fill="#1e293b" />
+        <text x="164" y="105" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">m₁={m1}</text>
+        <rect x="178" y="85" width="36" height="32" rx="4" fill="#334155" />
+        <text x="196" y="105" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">m₂={m2}</text>
+        <text x="180" y="130" textAnchor="middle" fontSize="10" fontWeight="700" fill="#0d9488">{heavier}</text>
+      </svg>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="text-xs text-slate-500">m₁: {m1} kg</label>
+          <input type="range" min="1" max="10" value={m1} onChange={e => setM1(Number(e.target.value))} className="w-full accent-slate-700" />
+        </div>
+        <div>
+          <label className="text-xs text-slate-500">m₂: {m2} kg</label>
+          <input type="range" min="1" max="10" value={m2} onChange={e => setM2(Number(e.target.value))} className="w-full accent-teal-600" />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 text-center">
+        <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+          <p className="text-xs text-slate-400">Acceleration (a)</p>
+          <p className="font-bold text-sm text-indigo-600">{accel.toFixed(2)} m/s²</p>
+        </div>
+        <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+          <p className="text-xs text-slate-400">String Tension (T)</p>
+          <p className="font-bold text-sm text-teal-600">{tension.toFixed(1)} N</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ─── Unit 2 Sim 5: Uniform Circular Motion ────────────────────────────────────
+function CircularMotionSim() {
+  const [speed, setSpeed] = useState(12)
+  const [radius, setRadius] = useState(40)
+  const [mass, setMass] = useState(1000)
+
+  const ac = (speed * speed) / radius
+  const fc = mass * ac
+  const minMu = ac / 10
+
+  return (
+    <div className="flex flex-col h-full px-4 py-4 gap-4 overflow-y-auto">
+      <div>
+        <h3 className="font-semibold text-slate-700 text-sm">Uniform Circular Motion & Curve Grip</h3>
+        <p className="text-xs text-slate-400">Explore how speed v and turn radius r affect centripetal force F_c = mv²/r.</p>
+      </div>
+
+      <svg viewBox="0 0 360 120" className="w-full rounded-xl bg-slate-50 border border-slate-100">
+        <circle cx="180" cy="62" r="44" fill="none" stroke="#cbd5e1" strokeWidth="2" strokeDasharray="5,4" />
+        <circle cx="180" cy="62" r="3" fill="#64748b" />
+        <circle cx="180" cy="18" r="7" fill="#1e293b" />
+        <line x1="187" y1="18" x2={187 + Math.min(70, speed * 2.5)} y2="18" stroke="#4f46e5" strokeWidth="2.5" />
+        <text x="235" y="15" fontSize="9" fontWeight="700" fill="#4f46e5">v = {speed} m/s</text>
+        <line x1="180" y1="25" x2="180" y2="54" stroke="#0d9488" strokeWidth="2.5" />
+        <text x="190" y="46" fontSize="9" fontWeight="700" fill="#0d9488">a_c = {ac.toFixed(1)} m/s²</text>
+      </svg>
+
+      <div className="space-y-2">
+        <div>
+          <label className="text-xs text-slate-500">Speed v: {speed} m/s</label>
+          <input type="range" min="4" max="30" value={speed} onChange={e => setSpeed(Number(e.target.value))} className="w-full accent-indigo-500" />
+        </div>
+        <div>
+          <label className="text-xs text-slate-500">Turn Radius r: {radius} m</label>
+          <input type="range" min="10" max="100" step="5" value={radius} onChange={e => setRadius(Number(e.target.value))} className="w-full accent-teal-600" />
+        </div>
+        <div>
+          <label className="text-xs text-slate-500">Mass m: {mass} kg</label>
+          <input type="range" min="500" max="2000" step="100" value={mass} onChange={e => setMass(Number(e.target.value))} className="w-full accent-slate-700" />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2 text-center">
+        <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+          <p className="text-[11px] text-slate-400">a_c (v²/r)</p>
+          <p className="font-bold text-sm text-indigo-600">{ac.toFixed(2)} m/s²</p>
+        </div>
+        <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+          <p className="text-[11px] text-slate-400">F_c (mv²/r)</p>
+          <p className="font-bold text-sm text-teal-600">{fc.toFixed(0)} N</p>
+        </div>
+        <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+          <p className="text-[11px] text-slate-400">Min μ_s (flat)</p>
+          <p className="font-bold text-sm text-slate-700">{minMu.toFixed(2)}</p>
+        </div>
+      </div>
     </div>
   )
 }

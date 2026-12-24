@@ -5,8 +5,10 @@ import { createClient } from '@/lib/supabase/server'
 export type CourseLessonMeta = {
   id: string
   title: string
+  ap_topic: string | null
   order_num: number
   estimated_minutes: number
+  xp_reward: number
   isCompleted: boolean
 }
 
@@ -56,7 +58,7 @@ export async function getCourseStructure(
   const unitIds = units.map(u => u.id)
   const { data: lessons } = await supabase
     .from('lessons')
-    .select('id, title, order_num, estimated_minutes, unit_id')
+    .select('id, title, ap_topic, order_num, estimated_minutes, xp_reward, unit_id')
     .in('unit_id', unitIds)
     .order('order_num', { ascending: true })
 
@@ -83,8 +85,10 @@ export async function getCourseStructure(
       .map(l => ({
         id: l.id,
         title: l.title,
+        ap_topic: l.ap_topic ?? null,
         order_num: l.order_num,
         estimated_minutes: l.estimated_minutes,
+        xp_reward: l.xp_reward ?? 20,
         isCompleted: completedSet.has(l.id),
       }))
 
