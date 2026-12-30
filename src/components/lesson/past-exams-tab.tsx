@@ -22,7 +22,6 @@ interface GradeResult {
 interface PastExamsTabProps {
   questions: PastExamQuestion[]
   lessonTitle: string
-  onAskTutor?: (context: string) => void
 }
 
 type SubmitMode = 'type' | 'photo'
@@ -87,18 +86,12 @@ function ScoreRing({ score, max }: { score: number; max: number }) {
 function GradedResults({
   result,
   onTryAgain,
-  onAskTutor,
 }: {
   result: GradeResult
   onTryAgain: () => void
-  onAskTutor?: (ctx: string) => void
 }) {
   const pct = result.maxScore > 0 ? result.totalScore / result.maxScore : 0
   const label = pct >= 0.75 ? '🎉 Strong work!' : pct >= 0.5 ? '📈 Good effort.' : '💡 Room to grow.'
-  const missedPoints = result.points
-    .filter(p => !p.earned)
-    .map(p => p.criterion)
-    .join('; ')
 
   return (
     <div style={{ marginTop: 24 }}>
@@ -176,21 +169,6 @@ function GradedResults({
         >
           <RotateCcw size={14} /> Try Again
         </button>
-        {onAskTutor && missedPoints && (
-          <button
-            onClick={() => onAskTutor(
-              `I missed these AP rubric points: ${missedPoints}. Can you help me understand how to answer them correctly?`
-            )}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 6,
-              padding: '10px 18px', borderRadius: 10, fontSize: 13, fontWeight: 700,
-              border: 'none', background: '#0D9488', cursor: 'pointer', color: '#fff',
-              flex: 1,
-            }}
-          >
-            <GraduationCap size={14} /> Ask AI Tutor about missed points
-          </button>
-        )}
       </div>
     </div>
   )
@@ -200,10 +178,8 @@ function GradedResults({
 
 function QuestionCard({
   question,
-  onAskTutor,
 }: {
   question: PastExamQuestion
-  onAskTutor?: (ctx: string) => void
 }) {
   const [mode, setMode] = useState<SubmitMode>('type')
   const [answerText, setAnswerText] = useState('')
@@ -524,7 +500,6 @@ function QuestionCard({
           <GradedResults
             result={result}
             onTryAgain={handleTryAgain}
-            onAskTutor={onAskTutor}
           />
         )}
       </div>
@@ -534,7 +509,7 @@ function QuestionCard({
 
 // ── Tab Component ────────────────────────────────────────────────────────────
 
-export function PastExamsTab({ questions, lessonTitle, onAskTutor }: PastExamsTabProps) {
+export function PastExamsTab({ questions, lessonTitle }: PastExamsTabProps) {
   if (questions.length === 0) {
     return (
       <div style={{
@@ -595,7 +570,7 @@ export function PastExamsTab({ questions, lessonTitle, onAskTutor }: PastExamsTa
         </div>
 
         {questions.map(q => (
-          <QuestionCard key={q.id} question={q} onAskTutor={onAskTutor} />
+          <QuestionCard key={q.id} question={q} />
         ))}
 
         <div style={{ height: 32 }} />

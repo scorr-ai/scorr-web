@@ -2,7 +2,8 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getLessonWithProblems, getUserProgress } from '@/lib/queries/lessons'
 import { getCourseStructure } from '@/lib/queries/course'
-import { LessonShell } from '@/components/lesson/lesson-shell'
+import { getDailyActivitySummary } from '@/lib/queries/home'
+import { LessonFlow } from '@/components/lesson/lesson-flow'
 
 interface Props {
   params: Promise<{ subjectSlug: string; unitId: string; lessonId: string }>
@@ -15,11 +16,11 @@ export default async function LessonPage({ params }: Props) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/auth/sign-in')
 
-  // Fetch all data in parallel
-  const [lesson, progress, courseStructure] = await Promise.all([
+  const [lesson, progress, courseStructure, activity] = await Promise.all([
     getLessonWithProblems(lessonId),
     getUserProgress(user.id, lessonId),
     getCourseStructure(subjectSlug, user.id),
+    getDailyActivitySummary(user.id),
   ])
 
   if (!lesson || !courseStructure) {
@@ -40,35 +41,20 @@ export default async function LessonPage({ params }: Props) {
     .limit(1)
     .single()
 
-  // Find previous lesson in same unit
-  const { data: prevLessonRow } = await supabase
-    .from('lessons')
-    .select('id, title')
-    .eq('unit_id', lesson.unit_id)
-    .lt('order_num', lesson.order_num)
-    .order('order_num', { ascending: false })
-    .limit(1)
-    .single()
-
-  const nextLessonHref  = nextLessonRow
+  const nextLessonHref = nextLessonRow
     ? `/learn/${subjectSlug}/${unitId}/${nextLessonRow.id}`
     : '/dashboard'
-  const prevLessonHref  = prevLessonRow
-    ? `/learn/${subjectSlug}/${unitId}/${prevLessonRow.id}`
-    : null
 
-  // Derive user initials from email
   const emailPrefix = user.email?.split('@')[0] ?? 'U'
   const userInitials = emailPrefix.slice(0, 2).toUpperCase()
 
   return (
-    <LessonShell
+    <LessonFlow
       lesson={lesson}
       initialWeakConcepts={progress?.weak_concepts ?? []}
+      streakDays={activity.streakDays}
       nextLessonHref={nextLessonHref}
       nextLessonTitle={nextLessonRow?.title ?? null}
-      prevLessonHref={prevLessonHref}
-      prevLessonTitle={prevLessonRow?.title ?? null}
       courseStructure={courseStructure}
       subjectSlug={subjectSlug}
       userInitials={userInitials}

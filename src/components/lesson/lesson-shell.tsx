@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { BookOpen, Zap, Trophy, MessageCircle, Headphones, GraduationCap } from 'lucide-react'
+import { BookOpen, Zap, Trophy, Headphones, GraduationCap } from 'lucide-react'
 import { LessonHeader } from './lesson-header'
 import { LessonSidebar } from './lesson-sidebar'
 import { LessonNav } from './lesson-nav'
@@ -10,7 +10,6 @@ import { SimulationTab } from './simulation-tab'
 import { PracticeTab } from './practice-tab'
 import { PodcastTab } from './podcast-tab'
 import { PastExamsTab } from './past-exams-tab'
-import { TutorChat } from './tutor-chat'
 import { completeLessonAction } from '@/app/learn/actions'
 import type { LessonWithProblems } from '@/lib/queries/lessons'
 import type { CourseStructure } from '@/lib/queries/course'
@@ -56,11 +55,10 @@ export function LessonShell({
 }: LessonShellProps) {
   // ── State ──────────────────────────────────────────────────────────────────
   const [activeTab, setActiveTab]     = useState<LeftTab>('concept')
-  const [mobileTab, setMobileTab]     = useState<LeftTab | 'tutor'>('concept')
-  const [tutorSeedMessage, setTutorSeedMessage] = useState<string | undefined>(undefined)
+  const [mobileTab, setMobileTab]     = useState<LeftTab>('concept')
   const [isRead,    setIsRead]        = useState(false)
   const [xp,        setXp]            = useState(0)
-  const [weakConcepts, setWeakConcepts] = useState<string[]>(initialWeakConcepts)
+  const [, setWeakConcepts]           = useState<string[]>(initialWeakConcepts)
   const [sidebarOpen, setSidebarOpen] = useState(true)   // default true, corrected from localStorage below
 
   // Restore sidebar state from localStorage after mount
@@ -105,13 +103,6 @@ export function LessonShell({
 
   const handleLessonComplete = async (finalXp: number, score: number) => {
     await completeLessonAction(lesson.id, finalXp, score)
-  }
-
-  const handleAskTutor = (context: string) => {
-    setTutorSeedMessage(context)
-    // On desktop switch to the tutor panel is automatic (it's always visible)
-    // On mobile navigate to tutor tab
-    setMobileTab('tutor')
   }
 
   // ── Derived data ───────────────────────────────────────────────────────────
@@ -223,11 +214,11 @@ export function LessonShell({
           onClose={() => setSidebarOpen(false)}
         />
 
-        {/* ── DESKTOP: content + tutor ── */}
+        {/* ── DESKTOP: content ── */}
         <div className="hidden md:flex" style={{ flex: 1, overflow: 'hidden' }}>
 
-          {/* Content panel — 70% */}
-          <div style={{ display: 'flex', flexDirection: 'column', flex: '0 0 70%', overflow: 'hidden' }}>
+          {/* Content panel — 100% */}
+          <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
             <TabBar current={activeTab} onChange={setActiveTab} />
 
             <div style={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
@@ -261,7 +252,6 @@ export function LessonShell({
                     <PastExamsTab
                       questions={lesson.pastExamQuestions}
                       lessonTitle={lesson.title}
-                      onAskTutor={handleAskTutor}
                     />
                   </div>
                   <LessonNav {...navProps} />
@@ -277,21 +267,6 @@ export function LessonShell({
               )}
             </div>
           </div>
-
-          {/* Divider */}
-          <div style={{ width: '1px', background: '#E5E7EB', flexShrink: 0 }} />
-
-          {/* AI Tutor — 30% */}
-          <div style={{ flex: '0 0 30%', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-            <TutorChat
-              lessonTitle={lesson.title}
-              apTopic={lesson.ap_topic}
-              weakConcepts={weakConcepts}
-              activeTab={activeTab}
-              seedMessage={tutorSeedMessage}
-              onSeedConsumed={() => setTutorSeedMessage(undefined)}
-            />
-          </div>
         </div>
 
         {/* ── MOBILE: stacked tabs ── */}
@@ -305,13 +280,10 @@ export function LessonShell({
               flexShrink: 0,
             }}
           >
-            {[
-              ...LEFT_TABS,
-              { id: 'tutor' as const, label: 'AI Tutor', icon: <MessageCircle size={13} /> },
-            ].map(tab => (
+            {LEFT_TABS.map(tab => (
               <button
                 key={tab.id}
-                onClick={() => setMobileTab(tab.id as LeftTab | 'tutor')}
+                onClick={() => setMobileTab(tab.id)}
                 style={{
                   flex: 1,
                   display: 'flex',
@@ -370,7 +342,6 @@ export function LessonShell({
                   <PastExamsTab
                     questions={lesson.pastExamQuestions}
                     lessonTitle={lesson.title}
-                    onAskTutor={handleAskTutor}
                   />
                 </div>
                 <LessonNav {...navProps} />
@@ -382,18 +353,6 @@ export function LessonShell({
                   <PodcastTab lesson={lesson} />
                 </div>
                 <LessonNav {...navProps} />
-              </div>
-            )}
-            {mobileTab === 'tutor' && (
-              <div style={{ flex: 1, overflow: 'hidden' }}>
-                <TutorChat
-                  lessonTitle={lesson.title}
-                  apTopic={lesson.ap_topic}
-                  weakConcepts={weakConcepts}
-                  activeTab={mobileTab === 'tutor' ? 'concept' : (mobileTab as LeftTab)}
-                  seedMessage={tutorSeedMessage}
-                  onSeedConsumed={() => setTutorSeedMessage(undefined)}
-                />
               </div>
             )}
           </div>

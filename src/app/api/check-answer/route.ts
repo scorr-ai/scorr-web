@@ -24,19 +24,30 @@ export async function POST(request: NextRequest) {
   }
 
   // Fetch the correct answer server-side — never exposed to client
-  const { data: problem, error } = await supabase
+  let { data: problem, error } = await supabase
     .from('problems')
-    .select('correct_index, explanation, concept, lesson_id')
+    .select('correct_index, explanation, concept, mistake_type, lesson_id')
     .eq('id', problemId)
     .single()
+
+  if (error) {
+    const fallback = await supabase
+      .from('problems')
+      .select('correct_index, explanation, concept, lesson_id')
+      .eq('id', problemId)
+      .single()
+    problem = fallback.data ? { ...fallback.data, mistake_type: null } : null
+    error = fallback.error
+  }
 
   if (error || !problem) {
     return Response.json({ error: 'Problem not found' }, { status: 404 })
   }
 
   const correct = selectedIndex === problem.correct_index
+  const diagnosis = problem.mistake_type?.trim() || problem.concept?.trim() || null
 
-  // Update progress: track weak concepts when wrong
+  // Update progress: track mistake diagnosis / weak concepts when wrong
   if (!correct) {
     const { data: existing } = await supabase
       .from('progress')
@@ -45,9 +56,9 @@ export async function POST(request: NextRequest) {
       .eq('lesson_id', problem.lesson_id)
       .single()
 
-    const weakConcepts: string[] = existing?.weak_concepts ?? []
-    if (problem.concept && !weakConcepts.includes(problem.concept)) {
-      weakConcepts.push(problem.concept)
+    const weakConcepts: string[] = [...(existing?.weak_concepts ?? [])]
+    if (diagnosis && !weakConcepts.includes(diagnosis)) {
+      weakConcepts.push(diagnosis)
     }
 
     await supabase
@@ -64,5 +75,6 @@ export async function POST(request: NextRequest) {
   return Response.json({
     correct,
     explanation: problem.explanation,
+    mistakeType: correct ? null : diagnosis,
   })
 }

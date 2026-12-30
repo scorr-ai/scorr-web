@@ -23,6 +23,8 @@ export type Problem = {
   explanation: string
   difficulty: number
   concept: string
+  hints?: string[]
+  mistake_type?: string | null
 }
 
 export type UserProgress = {
@@ -74,11 +76,22 @@ export async function getLessonWithProblems(
   if (lessonError || !lesson) return null
 
   // Fetch problems WITHOUT correct_index — never send answer to client
-  const { data: problems, error: probError } = await supabase
+  let { data: problems, error: probError } = await supabase
     .from('problems')
-    .select('id, lesson_id, question, options, explanation, difficulty, concept')
+    .select('id, lesson_id, question, options, explanation, difficulty, concept, hints, mistake_type')
     .eq('lesson_id', lessonId)
     .order('difficulty', { ascending: true })
+
+  // Graceful fallback if 006_problem_hints_and_mistakes.sql has not been run yet
+  if (probError) {
+    const fallback = await supabase
+      .from('problems')
+      .select('id, lesson_id, question, options, explanation, difficulty, concept')
+      .eq('lesson_id', lessonId)
+      .order('difficulty', { ascending: true })
+    problems = (fallback.data ?? []).map((p) => ({ ...p, hints: [], mistake_type: null }))
+    probError = fallback.error
+  }
 
   if (probError) return null
 

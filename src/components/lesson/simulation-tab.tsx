@@ -2,12 +2,19 @@
 
 import { useEffect, useRef, useState } from 'react'
 
+interface NumberLineState {
+  position: number
+  displacement: number
+  distance: number
+}
+
 interface SimulationTabProps {
   simType: string | null
   lessonTitle: string
+  onNumberLineChange?: (state: NumberLineState) => void
 }
 
-export function SimulationTab({ simType, lessonTitle }: SimulationTabProps) {
+export function SimulationTab({ simType, lessonTitle, onNumberLineChange }: SimulationTabProps) {
   if (!simType) {
     return (
       <div className="flex flex-col items-center justify-center h-full gap-4 text-center px-8">
@@ -15,13 +22,13 @@ export function SimulationTab({ simType, lessonTitle }: SimulationTabProps) {
         <h3 className="font-semibold text-slate-700">Simulation coming soon</h3>
         <p className="text-sm text-slate-400 max-w-xs">
           An interactive simulation for &ldquo;{lessonTitle}&rdquo; is in development.
-          For now, use the AI Tutor to explore this concept.
+          Continue to the quick checks to test your understanding.
         </p>
       </div>
     )
   }
 
-  if (simType === 'numberline') return <NumberLineSim />
+  if (simType === 'numberline') return <NumberLineSim onChange={onNumberLineChange} />
   if (simType === 'velocity-graph') return <VelocityGraphSim />
   if (simType === 'acceleration-graph') return <AccelerationGraphSim />
   if (simType === 'projectile') return <ProjectileSim />
@@ -39,7 +46,7 @@ export function SimulationTab({ simType, lessonTitle }: SimulationTabProps) {
 }
 
 // ─── Number Line Simulation ───────────────────────────────────────────────────
-function NumberLineSim() {
+function NumberLineSim({ onChange }: { onChange?: (state: NumberLineState) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [position, setPosition] = useState(0) // x = 0 to 20
   const [startPos] = useState(0)
@@ -139,6 +146,11 @@ function NumberLineSim() {
     prevPos.current = newPos
     setDistance(totalDist.current)
     setPosition(newPos)
+    onChange?.({
+      position: newPos,
+      displacement: newPos - startPos,
+      distance: totalDist.current,
+    })
   }
 
   return (
@@ -157,6 +169,7 @@ function NumberLineSim() {
         step="0.5"
         value={position}
         onChange={handleSlider}
+        aria-label="Position slider in meters from -10 to 10"
         className="w-full accent-teal-600"
       />
 

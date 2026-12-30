@@ -1,0 +1,158 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
+import { Headphones } from 'lucide-react'
+import { completeLessonAction } from '@/app/learn/actions'
+
+interface FinishCardProps {
+  lessonId: string
+  lessonTitle: string
+  xpReward: number
+  sessionXp: number
+  checksCorrect: number
+  checksTotal: number
+  streakDays: number
+  weakConcepts: string[]
+  podcastUrl: string | null
+  nextLessonHref: string
+  nextLessonTitle: string | null
+}
+
+export function FinishCard({
+  lessonId,
+  lessonTitle,
+  xpReward,
+  sessionXp,
+  checksCorrect,
+  checksTotal,
+  streakDays,
+  weakConcepts,
+  podcastUrl,
+  nextLessonHref,
+  nextLessonTitle,
+}: FinishCardProps) {
+  const savedRef = useRef(false)
+  const [xpDelta, setXpDelta] = useState<number | null>(null)
+  const [alreadyDone, setAlreadyDone] = useState(false)
+
+  const masteryPct =
+    checksTotal > 0 ? Math.round((checksCorrect / checksTotal) * 100) : 100
+  const totalLessonXp = xpReward + sessionXp
+
+  useEffect(() => {
+    if (savedRef.current) return
+    savedRef.current = true
+    completeLessonAction(lessonId, totalLessonXp, masteryPct).then((res) => {
+      if (res && 'ok' in res && res.ok) {
+        setXpDelta(res.xpAdded ?? 0)
+        setAlreadyDone(Boolean(res.alreadyCompleted))
+      }
+    })
+  }, [lessonId, totalLessonXp, masteryPct])
+
+  const hasNextLesson = nextLessonHref !== '/dashboard' && nextLessonTitle
+
+  return (
+    <div className="scorr-card space-y-5">
+      <div className="text-center">
+        <span
+          className="inline-flex items-center rounded-full px-3 py-1.5 text-[0.78rem] font-extrabold uppercase tracking-[0.12em]"
+          style={{ background: 'var(--green-soft)', color: 'var(--green)' }}
+        >
+          Lesson complete
+        </span>
+        <h2 className="mt-3.5 text-[clamp(1.5rem,4.5vw,2rem)] font-extrabold">
+          {lessonTitle}: handled
+        </h2>
+        <div
+          className="mt-2 text-[3.8rem] font-extrabold leading-none"
+          style={{ color: 'var(--teal)' }}
+        >
+          {masteryPct}%
+        </div>
+        <p className="mx-auto mt-2.5 max-w-[44ch] text-[0.95rem] leading-[1.55]" style={{ color: 'var(--muted)' }}>
+          Lesson mastery saved. Your estimated AP Physics 1 score updates on Home.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2.5 text-center">
+        <div
+          className="rounded-[16px] px-2.5 py-4"
+          style={{ background: 'var(--card2)', border: '1px solid var(--line)' }}
+        >
+          <b className="block whitespace-nowrap text-[1.32rem]">
+            {alreadyDone && xpDelta === 0 ? 'Earned' : `+${xpDelta ?? totalLessonXp}`}
+          </b>
+          <span className="text-[0.8rem] font-bold" style={{ color: 'var(--muted)' }}>
+            XP earned
+          </span>
+        </div>
+        <div
+          className="rounded-[16px] px-2.5 py-4"
+          style={{ background: 'var(--card2)', border: '1px solid var(--line)' }}
+        >
+          <b className="block whitespace-nowrap text-[1.32rem]">
+            {Math.max(1, streakDays)} days
+          </b>
+          <span className="text-[0.8rem] font-bold" style={{ color: 'var(--muted)' }}>
+            streak
+          </span>
+        </div>
+        <div
+          className="rounded-[16px] px-2.5 py-4"
+          style={{ background: 'var(--card2)', border: '1px solid var(--line)' }}
+        >
+          <b className="block whitespace-nowrap text-[1.32rem]">
+            {checksCorrect}/{checksTotal}
+          </b>
+          <span className="text-[0.8rem] font-bold" style={{ color: 'var(--muted)' }}>
+            quick checks
+          </span>
+        </div>
+      </div>
+
+      {weakConcepts.length > 0 && (
+        <div
+          className="rounded-[16px] p-4 text-xs"
+          style={{ background: 'var(--amber-soft)', color: 'var(--ink)' }}
+        >
+          <p className="font-extrabold uppercase tracking-wide" style={{ color: 'var(--amber)' }}>
+            Added to Mistake Notebook
+          </p>
+          <ul className="mt-1.5 space-y-1">
+            {weakConcepts.slice(0, 3).map((c, i) => (
+              <li key={i}>• {c}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {podcastUrl && (
+        <div
+          className="rounded-[16px] p-3.5 space-y-2"
+          style={{ background: 'var(--card2)', border: '1px solid var(--line)' }}
+        >
+          <p className="inline-flex items-center gap-1.5 text-xs font-bold">
+            <Headphones className="h-4 w-4" style={{ color: 'var(--teal)' }} aria-hidden="true" />
+            Listen to audio recap
+          </p>
+          <audio controls src={podcastUrl} className="w-full">
+            Your browser does not support audio playback.
+          </audio>
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-3">
+        <Link href={nextLessonHref} className="scorr-btn flex-1">
+          {hasNextLesson ? `Next: ${nextLessonTitle} →` : 'Back to home →'}
+        </Link>
+        {hasNextLesson && (
+          <Link href="/dashboard" className="scorr-btn scorr-btn-ghost">
+            Back to home
+          </Link>
+        )}
+      </div>
+    </div>
+  )
+}

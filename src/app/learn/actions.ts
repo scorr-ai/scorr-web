@@ -9,21 +9,63 @@ export async function completeLessonAction(
   score: number
 ) {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
   if (!user) return { error: 'Unauthorized' }
 
-  await supabase
+  const { data: existing } = await supabase
     .from('progress')
-    .upsert({
+    .select('completed, xp_earned, score')
+    .eq('user_id', user.id)
+    .eq('lesson_id', lessonId)
+    .single()
+
+  // Prevent double-counting XP or lowering best score on revisit
+  const bestXp = Math.max(existing?.xp_earned ?? 0, xpEarned)
+  const bestScore = Math.max(existing?.score ?? 0, score)
+  const deltaXp = Math.max(0, bestXp - (existing?.xp_earned ?? 0))
+  const isFirstCompletion = !existing?.completed
+
+  await supabase.from('progress').upsert(
+    {
       user_id: user.id,
       lesson_id: lessonId,
       completed: true,
-      xp_earned: xpEarned,
-      score,
+      xp_earned: bestXp,
+      score: bestScore,
       last_seen: new Date().toISOString(),
-    }, { onConflict: 'user_id,lesson_id' })
+    },
+    { onConflict: 'user_id,lesson_id' }
+  )
+
+  // Best-effort update to daily_activity for streak & daily mission tracking
+  if (isFirstCompletion || deltaXp > 0) {
+    const today = new Date().toISOString().slice(0, 10)
+    const { data: dayRow, error: dayErr } = await supabase
+      .from('daily_activity')
+      .select('missions_completed, xp_earned')
+      .eq('user_id', user.id)
+      .eq('activity_date', today)
+      .single()
+
+    // Ignore PGRST/table-missing errors if 005_daily_activity.sql hasn't been run
+    if (!dayErr || dayErr.code === 'PGRST116') {
+      await supabase.from('daily_activity').upsert(
+        {
+          user_id: user.id,
+          activity_date: today,
+          missions_completed:
+            (dayRow?.missions_completed ?? 0) + (isFirstCompletion ? 1 : 0),
+          xp_earned: (dayRow?.xp_earned ?? 0) + deltaXp,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id,activity_date' }
+      )
+    }
+  }
 
   revalidatePath('/dashboard')
   revalidatePath('/learn', 'layout')
-  return { ok: true }
+  return { ok: true, xpAdded: deltaXp, alreadyCompleted: Boolean(existing?.completed) }
 }

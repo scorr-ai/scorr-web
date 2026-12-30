@@ -1,0 +1,1612 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Scorr — Home &amp; Lesson Prototype</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#eef1f8; --bg2:#e3e9f6; --card:#ffffff; --card2:#f6f8fd;
+  --ink:#101a2e; --muted:#5b6a84; --line:#dbe2ef;
+  --teal:#0c7a6d; --teal-bright:#12a594; --mint:#dff6f0;
+  --violet:#5b4bd6; --violet-soft:#e9e6ff;
+  --amber:#e8890c; --amber-soft:#fdf0dc;
+  --coral:#e5484d; --coral-soft:#fde8e8;
+  --green:#1a9e54; --green-soft:#e2f6e9;
+  --navy:#101a2e; --on-navy:#f2f5fc; --on-navy-muted:#a9b7d0;
+  --shadow:0 10px 30px rgba(16,26,46,.08);
+  --radius:22px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0b1120; --bg2:#0e1628; --card:#151f36; --card2:#1a2745;
+    --ink:#eef2fb; --muted:#9fb0cc; --line:#28365a;
+    --teal:#2dd4bf; --teal-bright:#2dd4bf; --mint:#123b38;
+    --violet:#a79bff; --violet-soft:#2a2560;
+    --amber:#ffb224; --amber-soft:#3d2c0d;
+    --coral:#ff8589; --coral-soft:#431f26;
+    --green:#4ade80; --green-soft:#123524;
+    --navy:#1b2a4a; --on-navy:#f2f5fc; --on-navy-muted:#a9b7d0;
+    --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{
+  margin:0;background:linear-gradient(180deg,var(--bg2),var(--bg) 340px);
+  color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;cursor:pointer;min-height:44px}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+h1,h2,h3{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;letter-spacing:-.01em}
+p{margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding:0 18px 56px}
+
+/* ---------- top bar (product chrome) ---------- */
+.topbar{
+  position:sticky;top:0;z-index:30;backdrop-filter:blur(14px);
+  background:color-mix(in srgb,var(--bg) 82%,transparent);
+  border-bottom:1px solid var(--line);
+}
+.topbar-in{max-width:1120px;margin:0 auto;padding:10px 18px;display:flex;align-items:center;gap:14px}
+.logo{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:800;font-size:1.45rem;letter-spacing:-.03em;display:flex;align-items:center;gap:8px}
+.logo .dot{width:11px;height:11px;border-radius:50%;background:var(--teal-bright);box-shadow:0 0 0 4px var(--mint)}
+.viewtabs{margin-left:auto;display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px;gap:2px}
+.viewtabs button{border:0;background:transparent;color:var(--muted);font-weight:700;font-size:.92rem;padding:8px 18px;border-radius:999px;min-height:40px}
+.viewtabs button[aria-selected="true"]{background:var(--navy);color:var(--on-navy)}
+.pills{display:flex;gap:8px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:.92rem;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+.pill.flame{color:var(--amber);background:var(--amber-soft);border-color:transparent}
+.pill.xp{color:var(--violet);background:var(--violet-soft);border-color:transparent}
+.pill svg{width:16px;height:16px}
+@media(max-width:640px){.pill.xp{display:none}.viewtabs button{padding:8px 13px}}
+
+/* ---------- shared ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px}
+.eyebrow{font-size:.78rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--teal)}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;border:0;border-radius:16px;
+  background:var(--teal);color:#fff;font-weight:800;font-size:1.02rem;padding:15px 26px;
+  box-shadow:0 4px 0 color-mix(in srgb,var(--teal) 55%,#000);
+  transition:transform .12s,box-shadow .12s;
+}
+@media(prefers-color-scheme:dark){.btn{color:#06231f}}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--teal) 55%,#000)}
+.btn.ghost{background:var(--card2);color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
+.btn.violet{background:var(--violet);color:#fff;box-shadow:0 4px 0 color-mix(in srgb,var(--violet) 55%,#000)}
+@media(prefers-color-scheme:dark){.btn.violet{color:#171233}}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;font-weight:700;padding:6px 12px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted)}
+.view{display:none}
+.view.active{display:block;animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ---------- home hero ---------- */
+.hero{padding:30px 0 6px}
+.hero h1{font-size:clamp(2rem,5.4vw,3.3rem);font-weight:800;line-height:1.04;max-width:15ch}
+.hero h1 .hl{color:var(--teal)}
+.hero .sub{margin-top:12px;color:var(--muted);font-size:1.06rem;font-weight:500;max-width:52ch;line-height:1.5}
+.hero-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;margin-top:26px}
+@media(max-width:860px){.hero-grid{grid-template-columns:1fr}}
+
+.score-card{background:var(--navy);color:var(--on-navy);border:0;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.score-card .est{margin-top:auto;padding-top:14px}
+.score-card::after{content:"";position:absolute;right:-70px;top:-70px;width:230px;height:230px;border-radius:50%;border:34px solid rgba(45,212,191,.16)}
+.score-top{display:flex;justify-content:space-between;gap:14px;position:relative;z-index:1}
+.score-top .eyebrow{color:#5eead4}
+.countdown{text-align:right}
+.countdown b{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:1.5rem;display:block;line-height:1}
+.countdown span{font-size:.8rem;color:var(--on-navy-muted);font-weight:600}
+.score-num{display:flex;align-items:baseline;gap:14px;margin-top:10px;position:relative;z-index:1}
+.score-num .big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:5.2rem;font-weight:800;line-height:.95}
+.score-num .arrow{font-size:1.8rem;color:#5eead4;font-weight:800}
+.score-num .goal{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:2.6rem;font-weight:800;color:#5eead4}
+.score-num .cap{font-size:.92rem;color:var(--on-navy-muted);font-weight:600;max-width:15ch;line-height:1.35}
+.scale{display:flex;gap:6px;margin-top:20px;position:relative;z-index:1}
+.scale i{flex:1;height:10px;border-radius:99px;background:rgba(255,255,255,.16);position:relative}
+.scale i.on{background:#2dd4bf}
+.scale i.partial{background:linear-gradient(90deg,#2dd4bf var(--fill,30%),rgba(255,255,255,.16) var(--fill,30%))}
+.scale-labels{display:flex;justify-content:space-between;font-size:.78rem;font-weight:700;color:var(--on-navy-muted);margin-top:7px;position:relative;z-index:1}
+.score-note{margin-top:16px;font-size:.93rem;line-height:1.5;color:var(--on-navy-muted);position:relative;z-index:1}
+.score-note b{color:var(--on-navy)}
+.est{font-size:.78rem;color:var(--on-navy-muted);margin-top:10px;position:relative;z-index:1}
+
+.mission{display:flex;flex-direction:column}
+.mission h2{font-size:1.65rem;font-weight:800;margin-top:6px;line-height:1.15}
+.mission .why{color:var(--muted);margin-top:8px;line-height:1.5;font-size:.98rem}
+.mission-steps{list-style:none;margin:18px 0;padding:0;display:grid;gap:10px}
+.mission-steps li{display:flex;gap:12px;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:11px 14px;font-weight:600;font-size:.96rem}
+.mission-steps .n{flex:none;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:.85rem;background:var(--mint);color:var(--teal)}
+.mission-steps .t{margin-left:auto;color:var(--muted);font-size:.85rem;font-weight:700;white-space:nowrap}
+.mission .btn{width:100%;margin-top:auto}
+.mission-meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+
+/* streak strip */
+.streak{margin-top:18px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.streak .flame-big{display:flex;align-items:center;gap:12px}
+.streak .flame-big svg{width:38px;height:38px;color:var(--amber)}
+.streak .flame-big b{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:1.7rem;line-height:1;display:block}
+.streak .flame-big>div>span{color:var(--muted);font-size:.88rem;font-weight:600}
+.week{display:flex;gap:8px;margin-left:auto}
+.day{text-align:center}
+.day i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:.85rem;background:var(--card2);border:1.5px dashed var(--line);color:var(--muted)}
+.day.done i{background:var(--amber-soft);border:1.5px solid var(--amber);color:var(--amber)}
+.day.today i{border:2px solid var(--teal);color:var(--teal);background:var(--mint)}
+.day span{display:block;font-size:.72rem;font-weight:700;color:var(--muted);margin-top:5px}
+@media(max-width:560px){.week{margin-left:0}.day i{width:36px;height:36px}}
+
+/* sections */
+section.block{margin-top:34px}
+.block-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.block-head h2{font-size:1.55rem;font-weight:800}
+.block-head p{color:var(--muted);font-weight:500}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:860px){.two-col{grid-template-columns:1fr}}
+
+/* mastery */
+.unit-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+.unit-head h3{font-size:1.12rem;font-weight:800}
+.unit-head .pct{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;color:var(--teal)}
+.unit-sub{color:var(--muted);font-size:.9rem;margin-bottom:14px}
+.lesson-row{
+  width:100%;display:flex;align-items:center;gap:13px;text-align:left;background:transparent;border:0;
+  border-top:1px solid var(--line);padding:13px 4px;color:var(--ink);border-radius:8px;
+}
+.lesson-row:hover{background:var(--card2)}
+.lesson-row .ring{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.72rem;font-weight:700;
+  background:conic-gradient(var(--c,var(--teal-bright)) calc(var(--p)*1%),var(--line) 0);position:relative}
+.lesson-row .ring::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--card)}
+.lesson-row .ring span{position:relative;z-index:1}
+.lesson-row .lt{font-weight:700;font-size:.99rem;line-height:1.3}
+.lesson-row .ls{font-size:.83rem;color:var(--muted);font-weight:600;margin-top:2px}
+.lesson-row .tag{margin-left:auto;flex:none}
+.tag{font-size:.74rem;font-weight:800;letter-spacing:.04em;padding:5px 10px;border-radius:999px;text-transform:uppercase}
+.tag.strong{background:var(--green-soft);color:var(--green)}
+.tag.shaky{background:var(--amber-soft);color:var(--amber)}
+.tag.weak{background:var(--coral-soft);color:var(--coral)}
+.tag.new{background:var(--card2);color:var(--muted);border:1px solid var(--line)}
+.tag.today{background:var(--mint);color:var(--teal)}
+.lesson-note{display:none;margin-top:14px;background:var(--violet-soft);border-radius:14px;padding:13px 16px;font-size:.93rem;line-height:1.5}
+.lesson-note.show{display:block}
+
+/* mistake notebook */
+.mistake{border-color:color-mix(in srgb,var(--coral) 35%,var(--line))}
+.mistake h3{font-size:1.25rem;font-weight:800;margin-top:6px;line-height:1.25}
+.mistake .quote{margin-top:14px;background:var(--coral-soft);border-radius:14px;padding:14px 16px;font-size:.97rem;line-height:1.55}
+.mistake .quote b{color:var(--coral)}
+.mini-q{margin-top:16px;display:none}
+.mini-q.show{display:block}
+.mini-q p{font-weight:700;margin-bottom:10px}
+.opts{display:grid;gap:10px}
+.opt{
+  text-align:left;background:var(--card2);border:1.5px solid var(--line);color:var(--ink);
+  border-radius:14px;padding:14px 16px;font-weight:600;font-size:.99rem;line-height:1.4;width:100%;
+  display:flex;gap:11px;align-items:flex-start;transition:border-color .15s,background .15s;
+}
+.opt .key{flex:none;width:26px;height:26px;border-radius:8px;background:var(--card);border:1.5px solid var(--line);display:grid;place-items:center;font-size:.82rem;font-weight:800}
+.opt:hover{border-color:var(--teal-bright)}
+.opt.correct{border-color:var(--green);background:var(--green-soft)}
+.opt.correct .key{background:var(--green);color:#fff;border-color:var(--green)}
+.opt.wrong{border-color:var(--coral);background:var(--coral-soft)}
+.opt.wrong .key{background:var(--coral);color:#fff;border-color:var(--coral)}
+.feedback{display:none;margin-top:14px;border-radius:14px;padding:14px 16px;font-size:.96rem;line-height:1.55}
+.feedback.show{display:block;animation:rise .3s ease both}
+.feedback.good{background:var(--green-soft)}
+.feedback.bad{background:var(--amber-soft)}
+.feedback b{display:block;margin-bottom:3px}
+
+/* squad + cram */
+.squad-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.squad-row:first-of-type{border-top:0}
+.avatar{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;font-size:.92rem}
+.squad-row .who{font-weight:700}
+.squad-row .what{font-size:.87rem;color:var(--muted);font-weight:500}
+.squad-row .pts{margin-left:auto;font-weight:700;color:var(--violet);white-space:nowrap;font-size:.88rem}
+.squad.paused .squad-row{opacity:.35}
+.squad-goal{margin-top:14px;background:var(--violet-soft);border-radius:14px;padding:14px 16px}
+.squad-goal p{font-weight:700;font-size:.95rem}
+.bar{height:10px;border-radius:99px;background:color-mix(in srgb,var(--violet) 18%,transparent);margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--violet);transition:width .6s ease}
+.cram h3,.squad h3{font-size:1.25rem;font-weight:800;margin-top:6px}
+.cram p.lede,.squad p.lede{color:var(--muted);margin-top:7px;line-height:1.5;font-size:.96rem}
+.choice-row{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.choice{border:1.5px solid var(--line);background:var(--card2);color:var(--ink);border-radius:999px;padding:10px 17px;font-weight:700;font-size:.93rem}
+.choice[aria-pressed="true"]{background:var(--navy);color:var(--on-navy);border-color:var(--navy)}
+.cram-plan{display:none;margin-top:16px;background:var(--mint);border-radius:14px;padding:15px 17px;line-height:1.55;font-size:.96rem}
+.cram-plan.show{display:block;animation:rise .3s ease both}
+
+/* coming soon + snapshot */
+.subjects{display:flex;gap:10px;flex-wrap:wrap}
+.subjects .chip{padding:11px 17px;font-size:.93rem;color:var(--ink);font-weight:700}
+.subjects .chip span{color:var(--muted);font-weight:600}
+.snapshot{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.snapshot .grow{flex:1;min-width:240px}
+.snapshot h3{font-size:1.2rem;font-weight:800}
+.snapshot p{color:var(--muted);margin-top:6px;line-height:1.5;font-size:.96rem}
+.snap-stats{display:flex;gap:10px;flex-wrap:wrap}
+.snap-stats div{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px 16px;text-align:center;min-width:96px}
+.snap-stats b{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:1.35rem;display:block}
+.snap-stats div>span{font-size:.78rem;font-weight:700;color:var(--muted)}
+.foot{margin-top:40px;color:var(--muted);font-size:.88rem;line-height:1.6;text-align:center}
+
+/* ---------- lesson ---------- */
+.lesson-shell{max-width:760px;margin:0 auto;padding-top:26px}
+.lesson-top{display:flex;align-items:center;gap:14px}
+.exit-btn{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:9px 15px;font-weight:800;font-size:.92rem}
+.lesson-title{font-weight:800;font-size:1rem}
+.lesson-title span{display:block;font-size:.82rem;color:var(--muted);font-weight:600}
+.lesson-xp{margin-left:auto}
+.progress{height:12px;border-radius:99px;background:var(--line);margin-top:18px;overflow:hidden}
+.progress i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--teal-bright),#2dd4bf);transition:width .5s ease}
+.step-count{font-size:.85rem;font-weight:700;color:var(--muted);margin-top:8px}
+.step{display:none;margin-top:18px}
+.step.active{display:block;animation:rise .35s ease both}
+.step .card{padding:26px}
+@media(max-width:560px){.step .card{padding:20px}}
+.step h2{font-size:clamp(1.45rem,4.6vw,1.95rem);font-weight:800;line-height:1.18;margin-top:8px}
+.step .lede{color:var(--muted);line-height:1.55;margin-top:10px;font-size:1rem}
+.kind{display:inline-flex;align-items:center;gap:7px;font-size:.78rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:6px 12px;border-radius:999px}
+.kind.predict{background:var(--violet-soft);color:var(--violet)}
+.kind.play{background:var(--mint);color:var(--teal)}
+.kind.check{background:var(--amber-soft);color:var(--amber)}
+.kind.boss{background:var(--coral-soft);color:var(--coral)}
+.kind.done{background:var(--green-soft);color:var(--green)}
+.step .opts{margin-top:20px}
+.hint-zone{margin-top:16px}
+.hint-btn{border:0;background:none;color:var(--violet);font-weight:800;font-size:.95rem;padding:8px 4px;min-height:40px}
+.hint{display:none;background:var(--violet-soft);border-radius:12px;padding:12px 15px;font-size:.94rem;line-height:1.5;margin-top:8px}
+.hint.show{display:block;animation:rise .3s ease both}
+.step-nav{display:flex;gap:12px;margin-top:20px}
+.step-nav .btn{flex:1}
+.step-nav .btn.ghost{flex:0 0 auto}
+
+/* sim */
+.sim-stage{background:linear-gradient(180deg,var(--card2),var(--mint));border:1px solid var(--line);border-radius:18px;margin-top:20px;overflow:hidden}
+@media(prefers-color-scheme:dark){.sim-stage{background:linear-gradient(180deg,#16233f,#123b38)}}
+.sim-stage svg{display:block;width:100%;height:auto}
+.readouts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.readouts div{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.readouts b{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1.22rem;display:block}
+.readouts span{font-size:.76rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.sliders{margin-top:20px;display:grid;gap:18px}
+.slider-row label{display:flex;justify-content:space-between;font-weight:800;font-size:.97rem;margin-bottom:8px}
+.slider-row label output{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--teal)}
+input[type=range]{width:100%;accent-color:var(--teal);height:36px;margin:0}
+.sim-actions{display:flex;gap:12px;margin-top:8px;flex-wrap:wrap}
+.sim-actions .btn{flex:1;min-width:170px}
+.target-note{font-weight:700;margin-top:14px;font-size:.97rem}
+.target-note .hit{color:var(--green)}
+.target-note .miss{color:var(--amber)}
+
+/* concept bite */
+.split-viz{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+@media(max-width:520px){.split-viz{grid-template-columns:1fr}}
+.split-viz div{border-radius:16px;padding:17px;border:1px solid var(--line)}
+.split-viz .h{background:var(--mint)}
+.split-viz .v{background:var(--violet-soft)}
+.split-viz b{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:1.12rem;display:block}
+.split-viz p{font-size:.93rem;line-height:1.5;margin-top:6px;color:var(--ink)}
+.formula{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;background:var(--card2);border:1px dashed var(--line);border-radius:12px;padding:13px 16px;margin-top:16px;text-align:center;font-size:1rem}
+
+/* frq */
+textarea{width:100%;min-height:130px;border:1.5px solid var(--line);border-radius:16px;background:var(--card2);color:var(--ink);font:inherit;padding:15px 16px;line-height:1.55;resize:vertical;margin-top:18px}
+.rubric{display:none;margin-top:18px;gap:10px}
+.rubric.show{display:grid;animation:rise .3s ease both}
+.rubric-row{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);border-radius:14px;padding:13px 15px;font-size:.95rem;line-height:1.45}
+.rubric-row .pt{flex:none;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;padding:4px 9px;border-radius:8px;background:var(--card2);border:1px solid var(--line)}
+.rubric-row.earned{border-color:var(--green);background:var(--green-soft)}
+.rubric-row.earned .pt{background:var(--green);color:#fff;border-color:var(--green)}
+.rubric-row.missed{opacity:.75}
+.rubric-total{font-weight:800;font-size:1.05rem}
+
+/* finish */
+.finish-hero{text-align:center;padding:8px 0 2px}
+.finish-hero .big-score{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:4.4rem;font-weight:800;line-height:1;color:var(--teal)}
+.finish-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:22px}
+.finish-stats div{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:16px 10px;text-align:center}
+.finish-stats b{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:1.32rem;display:block;white-space:nowrap}
+.finish-stats div>span{font-size:.8rem;font-weight:700;color:var(--muted)}
+.next-mission{margin-top:18px;background:var(--mint);border-radius:16px;padding:17px 19px;line-height:1.55}
+.next-mission b{display:block;font-size:1.02rem}
+.confetti{position:relative;height:0}
+.confetti i{position:absolute;width:9px;height:14px;border-radius:3px;top:-26px;opacity:0;animation:fall 1.5s ease-in both}
+@keyframes fall{to{transform:translateY(190px) rotate(540deg);opacity:0}}
+
+/* ---------- dedicated lesson view ---------- */
+.lesson-banner{margin-top:22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--mint);border:1.5px solid var(--teal-bright);border-radius:18px;padding:16px 18px}
+.lesson-banner .lb-text{flex:1;min-width:230px}
+.lesson-banner h2{font-size:1.22rem;font-weight:800;margin-top:3px}
+.lesson-banner p{color:var(--muted);font-size:.93rem;font-weight:600;margin-top:3px}
+.lesson-banner .btn{margin-left:auto}
+@media(max-width:560px){.lesson-banner .btn{width:100%;margin-left:0}}
+@media(max-width:640px){.topbar-in{gap:8px;padding:10px 12px}.logo{font-size:1.2rem}.viewtabs button{padding:8px 10px;font-size:.86rem}.pill{padding:7px 10px}}
+.l2-shell{max-width:1080px;margin:0 auto;padding-top:26px}
+.l2-grid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start;margin-top:18px}
+@media(max-width:900px){.l2-grid{grid-template-columns:1fr}.l2-side{order:2}}
+.l2-side{position:sticky;top:84px}
+@media(max-width:900px){.l2-side{position:static}}
+.l2-side h3{font-size:1.08rem;font-weight:800;margin-top:5px}
+.unit-lesson{width:100%;display:flex;align-items:center;gap:11px;text-align:left;background:transparent;border:1.5px solid transparent;border-top:1px solid var(--line);padding:12px 10px;color:var(--ink);border-radius:12px}
+.unit-lesson:hover{background:var(--card2)}
+.unit-lesson.current{background:var(--mint);border:1.5px solid var(--teal-bright)}
+.unit-lesson .num{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.85rem;background:var(--card2);border:1.5px solid var(--line);color:var(--muted)}
+.unit-lesson.current .num{background:var(--teal);color:#fff;border-color:var(--teal)}
+.unit-lesson .ut{font-weight:700;font-size:.94rem;line-height:1.3}
+.unit-lesson .us{display:block;font-size:.8rem;color:var(--muted);font-weight:600;margin-top:2px}
+.unit-lesson .tag{margin-left:auto;flex:none}
+.l2-head h2{font-size:clamp(1.8rem,5vw,2.6rem);font-weight:800;line-height:1.08;margin-top:8px}
+.l2-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.mastery-line{display:flex;align-items:center;gap:12px;margin-top:16px;font-weight:800;font-size:.93rem}
+.mastery-line .bar{flex:1;margin-top:0;background:var(--line)}
+.mastery-line .bar i{background:var(--teal-bright)}
+.objectives{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+@media(max-width:560px){.objectives{grid-template-columns:1fr}}
+.objectives div{display:flex;gap:10px;align-items:flex-start;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:600;font-size:.94rem;line-height:1.4}
+.objectives .tick{flex:none;width:24px;height:24px;border-radius:8px;background:var(--mint);color:var(--teal);display:grid;place-items:center;font-weight:800}
+.l2-notice{display:none;margin-top:16px;background:var(--amber-soft);border-radius:14px;padding:13px 16px;font-size:.94rem;line-height:1.5;font-weight:600}
+.l2-notice.show{display:block}
+.lstep{display:none;margin-top:18px}
+.lstep.active{display:block;animation:rise .35s ease both}
+.lstep .card{padding:26px}
+@media(max-width:560px){.lstep .card{padding:20px}}
+.lstep h2{font-size:clamp(1.4rem,4.4vw,1.9rem);font-weight:800;line-height:1.18;margin-top:8px}
+.lstep .lede{color:var(--muted);line-height:1.55;margin-top:10px}
+.lstep .opts{margin-top:20px}
+.def-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}
+@media(max-width:640px){.def-grid{grid-template-columns:1fr}}
+.def-grid div{border-radius:16px;padding:16px;border:1px solid var(--line)}
+.def-grid .d-pos{background:var(--violet-soft)}
+.def-grid .d-dist{background:var(--coral-soft)}
+.def-grid .d-disp{background:var(--mint)}
+.def-grid b{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:1.1rem;display:block}
+.def-grid p{font-size:.92rem;line-height:1.5;margin-top:6px}
+.nl-stage{background:linear-gradient(180deg,var(--card2),var(--mint));border:1px solid var(--line);border-radius:18px;margin-top:20px;overflow:hidden;color:var(--ink)}
+@media(prefers-color-scheme:dark){.nl-stage{background:linear-gradient(180deg,#16233f,#123b38)}}
+.nl-stage svg{display:block;width:100%;height:auto}
+.walk-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.walk-btns .btn{flex:1;min-width:140px}
+.qblock{margin-top:26px}
+.qblock:first-of-type{margin-top:20px}
+.qblock h3{font-size:1.12rem;font-weight:800;line-height:1.35}
+.qblock .opts{margin-top:14px}
+.next-note{display:none;margin-top:16px;background:var(--violet-soft);border-radius:14px;padding:14px 16px;line-height:1.55;font-size:.96rem}
+.next-note.show{display:block;animation:rise .3s ease both}
+@media(max-width:640px){.l2-shell .lesson-top{flex-wrap:wrap}.l2-shell .pill.xp{display:inline-flex}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="logo"><span class="dot" aria-hidden="true"></span>Scorr</div>
+    <nav class="viewtabs" aria-label="Prototype screens">
+      <button type="button" id="tab-home" aria-selected="true" onclick="showView('home')">Home</button>
+      <button type="button" id="tab-lesson" aria-selected="false" onclick="openLesson()">Lesson</button>
+      <button type="button" id="tab-mission" aria-selected="false" onclick="showView('mission')">Mission</button>
+    </nav>
+    <div class="pills">
+      <span class="pill flame" aria-label="Streak">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c1 4-4 6-4 10a4.5 4.5 0 0 0 9 0c0-2-1-3.5-2-5-.3 1.2-1 2-2 2.5C13.6 6.6 13 4 12 2zM12 22a7 7 0 0 1-7-7c0-2.4 1.2-4.3 2.6-6C9.3 7 11 5.2 11.4 2.6c.1-.6.9-.8 1.3-.3C15 5 17 6.6 18.2 9c.5 1 .8 2 .8 3a7 7 0 0 1-7 10z"/></svg>
+        <span id="streak-pill">6</span>
+      </span>
+      <span class="pill xp"><span aria-hidden="true">◆</span> <span id="xp-pill">1,240</span> XP</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ================= HOME ================= -->
+<div class="view active" id="view-home">
+  <div class="hero">
+    <h1>Know your score. Train <span class="hl">7 minutes</span> a day. Watch it move.</h1>
+    <p class="sub">Hey Maya — AP Physics 1 is your only job here. No course library to browse, no chat box. One mission, picked for you, every day.</p>
+
+    <div class="lesson-banner">
+      <div class="lb-text">
+        <p class="eyebrow">Lesson view · Unit 1 · Topic 1.A</p>
+        <h2>Position, Displacement &amp; Distance</h2>
+        <p>The full lesson page — predict, play with the number line, quick checks, boss FRQ. About 7 minutes, no 15-minute text wall.</p>
+      </div>
+      <button class="btn" type="button" onclick="openLesson()">Open lesson →</button>
+    </div>
+
+    <div class="hero-grid">
+      <div class="card score-card">
+        <div class="score-top">
+          <div>
+            <p class="eyebrow">AP Physics 1 · predicted score</p>
+            <div class="score-num">
+              <span class="big" id="score-big">3</span>
+              <span class="arrow" aria-hidden="true">→</span>
+              <span class="goal">4</span>
+              <span class="cap">within reach by May</span>
+            </div>
+          </div>
+          <div class="countdown">
+            <b id="countdown-days">—</b>
+            <span>days to May<br>exam season</span>
+          </div>
+        </div>
+        <div class="scale" aria-hidden="true">
+          <i class="on"></i><i class="on"></i><i class="partial" id="scale-partial" style="--fill:35%"></i><i></i><i></i>
+        </div>
+        <div class="scale-labels" aria-hidden="true"><span>1</span><span>2</span><span id="scale-mid">3 · you</span><span>4 · goal</span><span>5</span></div>
+        <p class="score-note">You're tracking at <b id="score-decimal">3.1</b>. The fastest way up right now: <b>projectile motion</b> and <b>free-body diagrams</b> — that's where your last 14 lost points came from.</p>
+        <p class="est">Estimate from your practice so far — it sharpens every time you train.</p>
+      </div>
+
+      <div class="card mission">
+        <p class="eyebrow">Today's mission</p>
+        <h2>Fix the projectile angle trap</h2>
+        <p class="why">You keep picking 60° over 30° for range. Seven minutes today and that mistake stops costing you points.</p>
+        <ul class="mission-steps">
+          <li><span class="n">1</span> Predict, then launch it yourself <span class="t">3 min</span></li>
+          <li><span class="n">2</span> 3 quick checks, instant feedback <span class="t">2 min</span></li>
+          <li><span class="n">3</span> Boss FRQ, graded on the rubric <span class="t">2 min</span></li>
+        </ul>
+        <div class="mission-meta">
+          <span class="chip">+70 XP</span>
+          <span class="chip">Keeps your streak</span>
+          <span class="chip">Unit 1 · Topic 1.E</span>
+        </div>
+        <button class="btn" type="button" onclick="startMission()">Start today's mission →</button>
+      </div>
+    </div>
+
+    <div class="card streak">
+      <div class="flame-big">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c1 4-4 6-4 10a4.5 4.5 0 0 0 9 0c0-2-1-3.5-2-5-.3 1.2-1 2-2 2.5C13.6 6.6 13 4 12 2zM12 22a7 7 0 0 1-7-7c0-2.4 1.2-4.3 2.6-6C9.3 7 11 5.2 11.4 2.6c.1-.6.9-.8 1.3-.3C15 5 17 6.6 18.2 9c.5 1 .8 2 .8 3a7 7 0 0 1-7 10z"/></svg>
+        <div><b><span id="streak-num">6</span>-day streak</b><span id="streak-cap">Train today to make it 7</span></div>
+      </div>
+      <div class="week" id="week-row" aria-label="This week"></div>
+    </div>
+  </div>
+
+  <section class="block" aria-labelledby="mastery-h">
+    <div class="block-head">
+      <h2 id="mastery-h">Your mastery map</h2>
+      <p>Tap any lesson — Scorr trains your weakest topics first.</p>
+    </div>
+    <div class="two-col">
+      <div class="card">
+        <div class="unit-head"><h3>Unit 1 · Kinematics</h3><span class="pct" id="unit1-pct">58%</span></div>
+        <p class="unit-sub">How things move — graphs, equations, projectiles.</p>
+        <div id="unit1"></div>
+      </div>
+      <div class="card">
+        <div class="unit-head"><h3>Unit 2 · Force &amp; Translational Dynamics</h3><span class="pct">34%</span></div>
+        <p class="unit-sub">Why things move — forces, Newton's laws, friction.</p>
+        <div id="unit2"></div>
+      </div>
+    </div>
+    <p class="lesson-note" id="lesson-note" role="status"></p>
+  </section>
+
+  <section class="block">
+    <div class="two-col">
+      <div class="card mistake">
+        <p class="eyebrow" style="color:var(--coral)">Mistake notebook · back for review</p>
+        <h3>The one that keeps coming back</h3>
+        <div class="quote">You ran <b>8 m east, then 3 m west</b> and answered “displacement = 11 m.” That's the <b>distance</b>. Displacement only cares where you ended up: <b>+5 m</b>.</div>
+        <p class="muted" style="margin-top:14px;line-height:1.5;font-size:.95rem">Scorr resurfaces old mistakes right before you'd forget them. 90 seconds, then it's gone for a week.</p>
+        <div style="margin-top:16px">
+          <button class="btn ghost" type="button" id="mini-toggle" onclick="toggleMini()">Review it now · 90 sec</button>
+        </div>
+        <div class="mini-q" id="mini-q">
+          <p>A drone flies 6 m north, then 6 m south, back to its start. Its displacement is…</p>
+          <div class="opts" id="mini-opts">
+            <button class="opt" type="button" data-correct="0" onclick="answerMini(this)"><span class="key">A</span>12 m</button>
+            <button class="opt" type="button" data-correct="1" onclick="answerMini(this)"><span class="key">B</span>0 m — it ended where it started</button>
+            <button class="opt" type="button" data-correct="0" onclick="answerMini(this)"><span class="key">C</span>6 m north</button>
+          </div>
+          <div class="feedback" id="mini-feedback" role="status"></div>
+        </div>
+      </div>
+
+      <div style="display:grid;gap:18px;align-content:start">
+        <div class="card squad">
+          <p class="eyebrow" style="color:var(--violet)">Study squad</p>
+          <h3>Train with your people</h3>
+          <p class="lede">You and three friends, one shared weekly goal. Everyone's progress counts toward the same bar — no rankings, and sharing is your choice.</p>
+          <div style="margin-top:14px"><button class="choice" type="button" id="squad-toggle" aria-pressed="true" onclick="toggleSquad()">Squad sharing: On</button></div>
+          <p class="muted" id="squad-off-note" style="display:none;margin-top:12px;line-height:1.5;font-size:.94rem">Sharing paused. Your squad sees only the shared goal bar — not your activity, and you don't see theirs.</p>
+          <div style="margin-top:10px">
+            <div class="squad-row"><span class="avatar" style="background:#5b4bd6">M</span><div><div class="who">Maya (you)</div><div class="what" id="squad-you">Mission not done yet today</div></div><span class="pts" id="squad-you-pts">today: pending</span></div>
+            <div class="squad-row"><span class="avatar" style="background:#0c7a6d">J</span><div><div class="who">Jordan</div><div class="what">Finished today's mission · 8:12 AM</div></div><span class="pts">done ✓</span></div>
+            <div class="squad-row"><span class="avatar" style="background:#e8890c">P</span><div><div class="who">Priya</div><div class="what">Beat the Unit 2 boss FRQ</div></div><span class="pts">done ✓</span></div>
+            <div class="squad-row"><span class="avatar" style="background:#e5484d">S</span><div><div class="who">Sam</div><div class="what">On a 4-day streak</div></div><span class="pts">4-day streak</span></div>
+          </div>
+          <div class="squad-goal">
+            <p>Squad goal: 1,200 XP this week · <span id="squad-total">900</span> so far</p>
+            <div class="bar"><i id="squad-bar" style="width:75%"></i></div>
+          </div>
+        </div>
+
+        <div class="card cram">
+          <p class="eyebrow">Test mode</p>
+          <h3>Unit test coming up?</h3>
+          <p class="lede">Tell Scorr when, and your daily missions switch to cram mode for that unit.</p>
+          <div class="choice-row" role="group" aria-label="Which unit">
+            <button class="choice cram-unit" type="button" aria-pressed="true" onclick="pickCram(this,'unit')">Unit 1 · Kinematics</button>
+            <button class="choice cram-unit" type="button" aria-pressed="false" onclick="pickCram(this,'unit')">Unit 2 · Forces</button>
+          </div>
+          <div class="choice-row" role="group" aria-label="When is the test">
+            <button class="choice cram-when" type="button" aria-pressed="false" onclick="pickCram(this,'when')">Tomorrow</button>
+            <button class="choice cram-when" type="button" aria-pressed="true" onclick="pickCram(this,'when')">In 3 days</button>
+            <button class="choice cram-when" type="button" aria-pressed="false" onclick="pickCram(this,'when')">Next week</button>
+          </div>
+          <div class="cram-plan show" id="cram-plan" role="status"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="snapshot-h">
+    <div class="card snapshot">
+      <div class="grow">
+        <p class="eyebrow">Weekly snapshot</p>
+        <h3 id="snapshot-h" style="margin-top:6px">The 20-second version, every Sunday</h3>
+        <p>Predicted score, streak, and which weak topics improved — the update worth sharing at home, no nagging required.</p>
+      </div>
+      <div class="snap-stats">
+        <div><b id="snap-score">3.1</b><span>predicted</span></div>
+        <div><b><span id="snap-streak">6</span> days</b><span>streak</span></div>
+        <div><b>2 ↑</b><span>topics improving</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="subjects-h">
+    <div class="block-head">
+      <h2 id="subjects-h" style="font-size:1.2rem">More subjects on the way</h2>
+      <p>Physics first — done properly.</p>
+    </div>
+    <div class="subjects">
+      <span class="chip">AP Chemistry <span>· coming soon</span></span>
+      <span class="chip">AP Calculus AB <span>· coming soon</span></span>
+      <span class="chip">AP Biology <span>· coming soon</span></span>
+      <span class="chip">AP Statistics <span>· coming soon</span></span>
+      <span class="chip">AP Physics 2 <span>· coming soon</span></span>
+    </div>
+  </section>
+
+  <p class="foot">Scorr prototype — sample student data, for reacting to the experience.<br>Personalization, mistake diagnosis, and FRQ rubric grading happen behind the scenes. No chat box, on purpose.</p>
+</div>
+
+<!-- ================= LESSON ================= -->
+<div class="view" id="view-lesson">
+  <div class="l2-shell">
+    <div class="lesson-top">
+      <button class="exit-btn" type="button" onclick="showView('home')">← Home</button>
+      <div class="lesson-title">AP Physics 1<span>Unit 1 · Kinematics</span></div>
+      <div class="pills lesson-xp">
+        <span class="pill flame" aria-label="Streak">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c1 4-4 6-4 10a4.5 4.5 0 0 0 9 0c0-2-1-3.5-2-5-.3 1.2-1 2-2 2.5C13.6 6.6 13 4 12 2zM12 22a7 7 0 0 1-7-7c0-2.4 1.2-4.3 2.6-6C9.3 7 11 5.2 11.4 2.6c.1-.6.9-.8 1.3-.3C15 5 17 6.6 18.2 9c.5 1 .8 2 .8 3a7 7 0 0 1-7 10z"/></svg>
+          <span id="l2-streak">6</span>
+        </span>
+        <span class="pill xp"><span aria-hidden="true">◆</span> +<span id="l2-xp">0</span> XP</span>
+      </div>
+    </div>
+
+    <div class="l2-grid">
+      <aside class="card l2-side" aria-label="Unit 1 lessons">
+        <p class="eyebrow">Unit 1 · Kinematics</p>
+        <h3>5 lessons in this unit</h3>
+        <p class="muted" style="font-size:.9rem;line-height:1.5;margin:6px 0 10px">You're on lesson 1. Scorr keeps the whole unit in view so you always know what's next.</p>
+        <div id="unit1-list">
+          <button class="unit-lesson current" type="button" aria-current="true" onclick="openLesson()">
+            <span class="num">1</span>
+            <span><span class="ut">Position, Displacement &amp; Distance</span><span class="us" id="side-pos-sub">Topic 1.A · 82% mastery · in progress</span></span>
+            <span class="tag today">Now</span>
+          </button>
+          <button class="unit-lesson" type="button" onclick="pickUnitLesson('Velocity &amp; Speed')">
+            <span class="num">2</span>
+            <span><span class="ut">Velocity &amp; Speed</span><span class="us">74% mastery · up next</span></span>
+            <span class="tag strong">Next</span>
+          </button>
+          <button class="unit-lesson" type="button" onclick="pickUnitLesson('Acceleration')">
+            <span class="num">3</span>
+            <span><span class="ut">Acceleration</span><span class="us">57% mastery · sign errors</span></span>
+            <span class="tag shaky">Shaky</span>
+          </button>
+          <button class="unit-lesson" type="button" onclick="pickUnitLesson('The 4 Kinematic Equations')">
+            <span class="num">4</span>
+            <span><span class="ut">The 4 Kinematic Equations</span><span class="us">49% mastery</span></span>
+            <span class="tag shaky">Shaky</span>
+          </button>
+          <button class="unit-lesson" type="button" onclick="showView('mission')">
+            <span class="num">5</span>
+            <span><span class="ut">Projectile Motion</span><span class="us">41% mastery · today's mission</span></span>
+            <span class="tag weak">Weak</span>
+          </button>
+        </div>
+        <p class="muted" style="font-size:.85rem;line-height:1.5;margin-top:12px">Prototype with sample student data. Tapping another lesson shows where it would open.</p>
+      </aside>
+
+      <div>
+        <div class="card l2-head">
+          <p class="eyebrow">AP Topic 1.A · Lesson 1 of 5</p>
+          <h2>Position, Displacement &amp; Distance</h2>
+          <div class="l2-meta">
+            <span class="chip">About 7 minutes</span>
+            <span class="chip">6 short steps</span>
+            <span class="chip">Up to +65 XP</span>
+            <span class="chip">No reading wall</span>
+          </div>
+          <div class="mastery-line">
+            <span>Mastery</span>
+            <div class="bar" role="progressbar" aria-label="Lesson mastery" aria-valuemin="0" aria-valuemax="100" aria-valuenow="82" id="l2-mastery-progress"><i id="l2-mastery-bar" style="width:82%"></i></div>
+            <span id="l2-mastery-pct">82%</span>
+          </div>
+          <p style="font-weight:800;margin-top:20px">By the end you can…</p>
+          <div class="objectives">
+            <div><span class="tick" aria-hidden="true">✓</span><span>Define position, distance, and displacement correctly</span></div>
+            <div><span class="tick" aria-hidden="true">✓</span><span>Calculate displacement: Δx = x<sub>f</sub> − x<sub>i</sub></span></div>
+            <div><span class="tick" aria-hidden="true">✓</span><span>Explain why distance and displacement differ</span></div>
+            <div><span class="tick" aria-hidden="true">✓</span><span>Spot which quantity an AP question is asking for</span></div>
+          </div>
+          <p class="l2-notice" id="l2-notice" role="status"></p>
+        </div>
+
+        <div class="progress" role="progressbar" aria-label="Lesson progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="17" id="l2-progress-bar"><i id="l2-progress-fill"></i></div>
+        <p class="step-count" id="l2-step-count">Step 1 of 6 · predict</p>
+
+        <!-- 1 hook -->
+        <div class="lstep active" data-lstep="0">
+          <div class="card">
+            <span class="kind predict">1 · Predict first</span>
+            <h2>A runner does one full lap of a 400 m track and finishes where she started. What are her distance and displacement?</h2>
+            <p class="lede">Commit to a guess before any definitions. This exact swap is the most common way Topic 1.A points are lost.</p>
+            <div class="opts" data-lquiz="posPredict">
+              <button class="opt" type="button" data-correct="0"><span class="key">A</span>Distance 0 m, displacement 0 m — she ended where she began</button>
+              <button class="opt" type="button" data-correct="1"><span class="key">B</span>Distance 400 m, displacement 0 m</button>
+              <button class="opt" type="button" data-correct="0"><span class="key">C</span>Distance 400 m, displacement 400 m</button>
+            </div>
+            <div class="feedback" role="status"></div>
+          </div>
+        </div>
+
+        <!-- 2 concept -->
+        <div class="lstep" data-lstep="1">
+          <div class="card">
+            <span class="kind play">2 · The idea, in 30 seconds</span>
+            <h2>Same journey, two different measurements</h2>
+            <p class="lede">Kinematics describes <em>how</em> things move. Everything in this lesson comes down to not mixing up these three words.</p>
+            <div class="def-grid">
+              <div class="d-pos"><b>Position (x)</b><p>Where you are, relative to a chosen origin. East of your front door: x = +5 m. West: x = −3 m. Direction is built in.</p></div>
+              <div class="d-dist"><b>Distance</b><p>How much ground you covered, added up along the whole path. It only grows — it never cancels.</p></div>
+              <div class="d-disp"><b>Displacement (Δx)</b><p>Where you ended up versus where you started: Δx = x<sub>f</sub> − x<sub>i</sub>. The path in between doesn't matter.</p></div>
+            </div>
+            <div class="nl-stage">
+              <svg viewBox="0 0 640 230" role="img" aria-label="Diagram: walking 8 meters east then 3 meters west gives distance 11 meters but displacement plus 5 meters">
+                <text x="80" y="34" font-size="15" font-weight="800" fill="currentColor">DISTANCE — adds up the path</text>
+                <line x1="80" y1="72" x2="478" y2="72" stroke="#e5484d" stroke-width="4" stroke-linecap="round"/>
+                <path d="M478 72 L456 62 L456 82 Z" fill="#e5484d"/>
+                <line x1="480" y1="96" x2="332" y2="96" stroke="#e5484d" stroke-width="4" stroke-linecap="round"/>
+                <path d="M330 96 L352 86 L352 106 Z" fill="#e5484d"/>
+                <circle cx="80" cy="84" r="9" fill="#101a2e"/>
+                <text x="280" y="60" text-anchor="middle" font-size="15" font-weight="700" fill="#e5484d">8 m east</text>
+                <text x="405" y="120" text-anchor="middle" font-size="15" font-weight="700" fill="#e5484d">3 m west → distance = 11 m</text>
+                <text x="80" y="156" font-size="15" font-weight="800" fill="currentColor">DISPLACEMENT — start to finish only</text>
+                <line x1="80" y1="192" x2="328" y2="192" stroke="#12a594" stroke-width="5" stroke-linecap="round"/>
+                <path d="M330 192 L306 181 L306 203 Z" fill="#12a594"/>
+                <circle cx="80" cy="192" r="9" fill="#101a2e"/>
+                <text x="205" y="180" text-anchor="middle" font-size="15" font-weight="700" fill="#0c7a6d">Δx = +5 m east</text>
+              </svg>
+            </div>
+            <div class="formula">Δx = x<sub>f</sub> − x<sub>i</sub> &nbsp;·&nbsp; pick an origin and a positive direction, then stay consistent</div>
+            <p class="lede">AP wording check: “how far did it travel?” asks for <b>distance</b>. “What is its displacement?” or “where does it end up?” asks for <b>Δx</b>, sign included.</p>
+          </div>
+        </div>
+
+        <!-- 3 sim -->
+        <div class="lstep" data-lstep="2">
+          <div class="card">
+            <span class="kind play">3 · Play — number-line challenge</span>
+            <h2>Finish with displacement 0, but distance 16 m</h2>
+            <p class="lede">Move the ball along the line. Distance keeps counting every meter; displacement only cares where you finish. East is positive.</p>
+            <div class="nl-stage">
+              <svg viewBox="0 0 640 200" role="img" aria-label="Interactive number line from minus 10 to plus 10 meters with a movable ball starting at zero">
+                <line id="nl-trail" x1="320" y1="76" x2="320" y2="76" stroke="#12a594" stroke-width="9" stroke-linecap="round" opacity=".35"/>
+                <line x1="50" y1="110" x2="590" y2="110" stroke="currentColor" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+                <g id="nl-ticks" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" fill="currentColor" opacity=".65"></g>
+                <circle cx="320" cy="110" r="11" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="2.5" stroke-dasharray="4 4"/>
+                <text x="320" y="150" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor" opacity=".7">start xᵢ = 0</text>
+                <text x="58" y="42" font-size="14" font-weight="800" fill="currentColor" opacity=".7">← west (−)</text>
+                <text x="582" y="42" text-anchor="end" font-size="14" font-weight="800" fill="currentColor" opacity=".7">east (+) →</text>
+                <text id="nl-pos-label" x="320" y="52" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="17" font-weight="700" fill="currentColor">x = 0 m</text>
+                <circle id="nl-ball" cx="320" cy="110" r="14" fill="#5b4bd6" stroke="#fff" stroke-width="3"/>
+              </svg>
+            </div>
+            <div class="readouts">
+              <div><b id="nl-position">0 m</b><span>Position x</span></div>
+              <div><b id="nl-displacement">0 m</b><span>Displacement Δx</span></div>
+              <div><b id="nl-distance">0 m</b><span>Distance traveled</span></div>
+            </div>
+            <div class="sliders">
+              <div class="slider-row">
+                <label for="nl-slider">Move the ball <output id="nl-slider-out">x = 0 m</output></label>
+                <input type="range" id="nl-slider" min="-10" max="10" step="1" value="0" aria-label="Ball position in meters">
+              </div>
+            </div>
+            <div class="walk-btns">
+              <button class="btn ghost" type="button" onclick="walkBall(-4)">← Walk 4 m west</button>
+              <button class="btn ghost" type="button" onclick="walkBall(4)">Walk 4 m east →</button>
+              <button class="btn ghost" type="button" onclick="resetBall()">Reset</button>
+            </div>
+            <div class="sim-actions" style="margin-top:14px">
+              <button class="btn" type="button" onclick="checkBall()">Check the challenge</button>
+            </div>
+            <p class="target-note" id="nl-note" role="status">Hint: one way is 8 m east, then all the way back. Watch which readout refuses to go down.</p>
+          </div>
+        </div>
+
+        <!-- 4 quick checks -->
+        <div class="lstep" data-lstep="3">
+          <div class="card">
+            <span class="kind check">4 · Quick checks</span>
+            <h2>Two checks, instant diagnosis</h2>
+            <div class="qblock">
+              <h3>Check 1 — You walk 8 m east, then 3 m west. Your displacement is…</h3>
+              <div class="opts" data-lquiz="posCheck1">
+                <button class="opt" type="button" data-correct="0"><span class="key">A</span>11 m east</button>
+                <button class="opt" type="button" data-correct="1"><span class="key">B</span>+5 m (5 m east of where you started)</button>
+                <button class="opt" type="button" data-correct="0"><span class="key">C</span>−5 m (5 m west)</button>
+              </div>
+              <div class="feedback" role="status"></div>
+            </div>
+            <div class="qblock">
+              <h3>Check 2 — A cart starts at x<sub>i</sub> = +2 m and ends at x<sub>f</sub> = −4 m. Its displacement is…</h3>
+              <div class="opts" data-lquiz="posCheck2">
+                <button class="opt" type="button" data-correct="0"><span class="key">A</span>+6 m</button>
+                <button class="opt" type="button" data-correct="0"><span class="key">B</span>−2 m</button>
+                <button class="opt" type="button" data-correct="1"><span class="key">C</span>−6 m</button>
+              </div>
+              <div class="hint-zone">
+                <button class="hint-btn" type="button" onclick="nextHint(this)">Need a hint?</button>
+                <div class="hint">Hint 1 — Displacement is final minus initial, in that order: Δx = x<sub>f</sub> − x<sub>i</sub>.</div>
+                <div class="hint">Hint 2 — Substitute carefully: Δx = (−4) − (+2). The minus sign in front of x<sub>i</sub> is where points leak.</div>
+                <div class="hint">Hint 3 — (−4) − (+2) = −6. The negative sign is information: the cart ended up west of where it started.</div>
+              </div>
+              <div class="feedback" role="status"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5 boss FRQ -->
+        <div class="lstep" data-lstep="4">
+          <div class="card">
+            <span class="kind boss">5 · Boss question · past-exam style</span>
+            <h2>A student walks 8 m east from her locker, then 3 m west. State her distance and displacement, and explain why they differ.</h2>
+            <p class="lede">Two or three sentences, like the real FRQ. Scorr grades it against the rubric, point by point — no chat, just your score.</p>
+            <label for="l2-frq" class="muted" style="display:block;margin-top:16px;font-weight:700;font-size:.92rem">Your answer</label>
+            <textarea id="l2-frq" placeholder="Her distance is… because distance adds up… Her displacement is… because…"></textarea>
+            <div class="sim-actions" style="margin-top:14px">
+              <button class="btn violet" type="button" onclick="gradeLessonFrq()">Grade against the rubric</button>
+            </div>
+            <div class="rubric" id="l2-rubric" role="status"></div>
+          </div>
+        </div>
+
+        <!-- 6 finish -->
+        <div class="lstep" data-lstep="5">
+          <div class="card">
+            <div class="confetti" id="l2-confetti" aria-hidden="true"></div>
+            <div style="text-align:center"><span class="kind done">Lesson complete</span></div>
+            <div class="finish-hero">
+              <h2 style="margin-top:14px">Distance vs. displacement: handled</h2>
+              <div class="big-score"><span id="l2-score-from">3.1</span> → <span id="l2-score-to">3.2</span></div>
+              <p class="lede" style="max-width:46ch;margin:12px auto 0">Predicted AP Physics 1 score (estimate). Lesson mastery rose from 82% to <b>88%</b> — the distance/displacement swap is out of your mistake notebook.</p>
+            </div>
+            <div class="finish-stats">
+              <div><b>+<span id="l2-finish-xp">0</span></b><span>XP earned</span></div>
+              <div><b><span id="l2-finish-streak">7</span> days</b><span>streak</span></div>
+              <div><b id="l2-finish-frq">—</b><span>boss FRQ</span></div>
+            </div>
+            <div class="next-mission">
+              <b>Next lesson: Velocity &amp; Speed</b>
+              Now that position makes sense, velocity is just how fast position changes — and why “speed” and “velocity” are another pair the AP loves to swap.
+            </div>
+            <div class="sim-actions" style="margin-top:16px">
+              <button class="btn" type="button" onclick="nextLesson()">Next: Velocity &amp; Speed →</button>
+              <button class="btn ghost" type="button" onclick="showView('home')">Back to home</button>
+            </div>
+            <p class="next-note" id="next-note" role="status"></p>
+          </div>
+        </div>
+
+        <div class="step-nav">
+          <button class="btn ghost" type="button" id="l2-back" onclick="moveLessonStep(-1)">← Back</button>
+          <button class="btn" type="button" id="l2-next" onclick="moveLessonStep(1)">Continue →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MISSION ================= -->
+<div class="view" id="view-mission">
+  <div class="lesson-shell">
+    <div class="lesson-top">
+      <button class="exit-btn" type="button" onclick="showView('home')">← Home</button>
+      <div class="lesson-title">Projectile Motion<span>Unit 1 · Kinematics · Topic 1.E · today's mission</span></div>
+      <span class="pill xp lesson-xp"><span aria-hidden="true">◆</span> +<span id="lesson-xp">0</span> XP</span>
+    </div>
+    <div class="progress" role="progressbar" aria-label="Lesson progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar"><i id="progress-fill"></i></div>
+    <p class="step-count" id="step-count">Step 1 of 7 · about 7 minutes</p>
+
+    <!-- 1 predict -->
+    <div class="step active" data-step="0">
+      <div class="card">
+        <span class="kind predict">1 · Predict first</span>
+        <h2>Same ball, same launch speed. 30° or 60° — which lands farther?</h2>
+        <p class="lede">No formulas yet. Commit to a guess — being wrong here is what makes the next screen stick.</p>
+        <div class="opts" data-quiz="predict">
+          <button class="opt" type="button" data-correct="0"><span class="key">A</span>The 60° launch — higher means farther</button>
+          <button class="opt" type="button" data-correct="0"><span class="key">B</span>The 30° launch — flatter means faster forward</button>
+          <button class="opt" type="button" data-correct="1"><span class="key">C</span>They land in exactly the same spot</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+    </div>
+
+    <!-- 2 sim -->
+    <div class="step" data-step="1">
+      <div class="card">
+        <span class="kind play">2 · Play — simulation challenge</span>
+        <h2>Land the ball on the target: 41 m</h2>
+        <p class="lede">Drag the sliders, then launch. Try 30° and 60° at the same speed and watch where they land.</p>
+        <div class="sim-stage">
+          <svg id="sim-svg" viewBox="0 36 640 264" role="img" aria-label="Projectile simulation: a ball launched from the left toward a target flag at 41 meters">
+            <line x1="30" y1="262" x2="620" y2="262" stroke="currentColor" stroke-opacity=".35" stroke-width="2"/>
+            <g id="sim-ticks" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" fill="currentColor" opacity=".55"></g>
+            <path id="sim-path" fill="none" stroke="#12a594" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round"/>
+            <g id="sim-target">
+              <line x1="0" y1="262" x2="0" y2="218" stroke="#e5484d" stroke-width="3"/>
+              <path d="M0 218 L26 226 L0 234 Z" fill="#e5484d"/>
+              <ellipse cx="0" cy="264" rx="26" ry="5" fill="#e5484d" opacity=".25"/>
+            </g>
+            <g id="sim-launcher">
+              <rect x="38" y="250" width="26" height="12" rx="4" fill="#101a2e"/>
+              <line id="sim-barrel" x1="51" y1="252" x2="78" y2="237" stroke="#101a2e" stroke-width="8" stroke-linecap="round"/>
+            </g>
+            <circle id="sim-ball" cx="51" cy="252" r="9" fill="#5b4bd6" stroke="#fff" stroke-width="2.5"/>
+          </svg>
+        </div>
+        <div class="readouts">
+          <div><b id="ro-range">—</b><span>Range</span></div>
+          <div><b id="ro-height">—</b><span>Max height</span></div>
+          <div><b id="ro-time">—</b><span>Flight time</span></div>
+        </div>
+        <div class="sliders">
+          <div class="slider-row">
+            <label for="angle">Launch angle <output id="angle-out">30°</output></label>
+            <input type="range" id="angle" min="10" max="80" step="1" value="30">
+          </div>
+          <div class="slider-row">
+            <label for="speed">Launch speed <output id="speed-out">20 m/s</output></label>
+            <input type="range" id="speed" min="10" max="30" step="1" value="20">
+          </div>
+        </div>
+        <div class="sim-actions">
+          <button class="btn" type="button" id="launch-btn" onclick="launch()">Launch it</button>
+          <button class="btn ghost" type="button" onclick="tryBoth()">Try 30° vs 60°</button>
+        </div>
+        <p class="target-note" id="sim-note" role="status">Target is at 41 m. Your dashed path updates as you drag.</p>
+      </div>
+    </div>
+
+    <!-- 3 concept bite -->
+    <div class="step" data-step="2">
+      <div class="card">
+        <span class="kind play">3 · The idea, in 20 seconds</span>
+        <h2>One launch, two independent motions</h2>
+        <p class="lede">Split the velocity and projectile problems fall apart into two easy ones. This is the whole trick — everything else is bookkeeping.</p>
+        <div class="split-viz">
+          <div class="h"><b>Horizontal →</b><p>No acceleration (ignore air resistance). The ball cruises at constant <b>v·cos θ</b> the entire flight. Range = this speed × time in the air.</p></div>
+          <div class="v"><b>Vertical ↑↓</b><p>Gravity runs this half. <b>v·sin θ</b> decides how long the ball stays up — and time in the air is what the horizontal half gets to spend.</p></div>
+        </div>
+        <div class="formula">range = (v cos θ) × (2v sin θ / g)</div>
+        <p class="lede">Swap 30° for 60° and cos/sin trade places — the product is identical. That's why both launches land together, and why <b>45°</b> (the perfect trade) goes farthest.</p>
+      </div>
+    </div>
+
+    <!-- 4 quick check -->
+    <div class="step" data-step="3">
+      <div class="card">
+        <span class="kind check">4 · Quick check</span>
+        <h2>A ball is launched at 25 m/s, 40° above horizontal. What decides how long it's in the air?</h2>
+        <div class="opts" data-quiz="check1">
+          <button class="opt" type="button" data-correct="0"><span class="key">A</span>The horizontal component, 25·cos 40°</button>
+          <button class="opt" type="button" data-correct="1"><span class="key">B</span>The vertical component, 25·sin 40°, against gravity</button>
+          <button class="opt" type="button" data-correct="0"><span class="key">C</span>The full 25 m/s — speed is speed</button>
+        </div>
+        <div class="hint-zone">
+          <button class="hint-btn" type="button" onclick="nextHint(this)">Need a hint?</button>
+          <div class="hint">Hint 1 — Which direction does gravity pull? Only the motion in that direction can be slowed, stopped, and reversed.</div>
+          <div class="hint">Hint 2 — The horizontal half never speeds up or slows down, so it can't decide when the flight ends.</div>
+          <div class="hint">Hint 3 — Time in air = 2·v·sin θ / g. Look at which component is in the formula.</div>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+    </div>
+
+    <!-- 5 mistake diagnosis -->
+    <div class="step" data-step="4">
+      <div class="card">
+        <span class="kind check">5 · Spot the trap</span>
+        <h2>At the very top of its arc, the ball's velocity is…</h2>
+        <p class="lede">This is the single most-missed projectile idea on past AP exams. Choose carefully.</p>
+        <div class="opts" data-quiz="check2">
+          <button class="opt" type="button" data-correct="0"><span class="key">A</span>Zero — it stops before falling</button>
+          <button class="opt" type="button" data-correct="1"><span class="key">B</span>Purely horizontal — only the vertical part is zero</button>
+          <button class="opt" type="button" data-correct="0"><span class="key">C</span>Straight down — gravity takes over at the top</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+    </div>
+
+    <!-- 6 FRQ boss -->
+    <div class="step" data-step="5">
+      <div class="card">
+        <span class="kind boss">6 · Boss question · past-exam style</span>
+        <h2>Explain why 30° and 60° launches at the same speed land at the same range.</h2>
+        <p class="lede">Two or three sentences, like the real FRQ. Scorr grades it against the rubric, point by point — no chat, just your score.</p>
+        <label for="frq" class="muted" style="display:block;margin-top:16px;font-weight:700;font-size:.92rem">Your explanation</label>
+        <textarea id="frq" placeholder="The 60° launch has a larger vertical component, so…"></textarea>
+        <div class="sim-actions" style="margin-top:14px">
+          <button class="btn violet" type="button" onclick="gradeFrq()">Grade against the rubric</button>
+        </div>
+        <div class="rubric" id="rubric" role="status"></div>
+      </div>
+    </div>
+
+    <!-- 7 finish -->
+    <div class="step" data-step="6">
+      <div class="card">
+        <div class="confetti" id="confetti" aria-hidden="true"></div>
+        <div style="text-align:center"><span class="kind done">Mission complete</span></div>
+        <div class="finish-hero">
+          <h2 style="margin-top:14px">Your score just moved</h2>
+          <div class="big-score"><span id="finish-from">3.1</span> → <span id="finish-to">3.2</span></div>
+          <p class="lede" style="max-width:44ch;margin:12px auto 0">Predicted AP Physics 1 score (estimate). Projectile Motion mastery jumped from 41% to <b id="finish-mastery">63%</b> — the angle trap is fixed.</p>
+        </div>
+        <div class="finish-stats">
+          <div><b>+<span id="finish-xp">70</span></b><span>XP earned</span></div>
+          <div><b><span id="finish-streak">7</span> days</b><span>streak</span></div>
+          <div><b id="finish-frq">—</b><span>boss FRQ</span></div>
+        </div>
+        <div class="next-mission">
+          <b>Tomorrow's mission is already picked</b>
+          Forces &amp; Free-Body Diagrams — your next-biggest point leak. 7 minutes, same time. Jordan and Priya already finished today; Sam's still to go.
+        </div>
+      </div>
+    </div>
+
+    <div class="step-nav">
+      <button class="btn ghost" type="button" id="nav-back" onclick="moveStep(-1)">← Back</button>
+      <button class="btn" type="button" id="nav-next" onclick="moveStep(1)">Continue →</button>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script>
+var state = {
+  xp: 1240, streak: 6, score: 3.1, missionDone: false,
+  lessonXp: 0, step: 0, answered: {}, simHit: false, frqPoints: null,
+  l2Step: 0, l2Xp: 0, l2Answered: {}, l2FrqPoints: null, lessonDone: false, ballHit: false,
+  cramUnit: "Unit 1 · Kinematics", cramWhen: "In 3 days"
+};
+var TOTAL_STEPS = 7;
+var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- home data ---------- */
+var units = {
+  unit1: [
+    {t:"Position, Displacement & Distance", p:82, tag:"strong", s:"Solid · review in 6 days"},
+    {t:"Velocity & Speed", p:74, tag:"strong", s:"Solid · graphs improving"},
+    {t:"Acceleration", p:57, tag:"shaky", s:"Shaky · sign errors on v–t graphs"},
+    {t:"The 4 Kinematic Equations", p:49, tag:"shaky", s:"Shaky · picking the wrong equation"},
+    {t:"Projectile Motion", p:41, tag:"today", s:"Weakest in Unit 1 · today's mission", lesson:true}
+  ],
+  unit2: [
+    {t:"Systems & Center of Mass", p:38, tag:"weak", s:"Weak · barely started"},
+    {t:"Forces & Free-Body Diagrams", p:44, tag:"weak", s:"Weak · missing normal force", next:true},
+    {t:"Newton's Third Law", p:52, tag:"shaky", s:"Shaky · action–reaction pairs"},
+    {t:"Newton's First & Second Laws", p:30, tag:"weak", s:"Weak · net force vs. single force"},
+    {t:"Friction, Springs & Circular Motion", p:0, tag:"new", s:"Not started yet"}
+  ]
+};
+var tagLabel = {strong:"Strong", shaky:"Shaky", weak:"Weak", new:"New", today:"Today"};
+var tagColor = {strong:"var(--green)", shaky:"var(--amber)", weak:"var(--coral)", new:"var(--muted)", today:"var(--teal-bright)"};
+
+function renderUnits(){
+  ["unit1","unit2"].forEach(function(id){
+    var host = document.getElementById(id);
+    host.innerHTML = "";
+    units[id].forEach(function(l){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "lesson-row";
+      b.innerHTML =
+        '<span class="ring" style="--p:'+l.p+';--c:'+tagColor[l.tag]+'"><span>'+l.p+'%</span></span>'+
+        '<span><span class="lt">'+l.t+'</span><span class="ls" style="display:block">'+l.s+'</span></span>'+
+        '<span class="tag '+l.tag+'">'+tagLabel[l.tag]+'</span>';
+      b.addEventListener("click", function(){ pickLesson(l); });
+      host.appendChild(b);
+    });
+  });
+}
+function pickLesson(l){
+  if (l.lesson){ showView("mission"); return; }
+  if (l.t === "Position, Displacement & Distance"){ openLesson(); return; }
+  openLesson("“" + l.t + "” is at " + l.p + "% mastery. In the full product, tapping it opens that lesson in this same view; this prototype plays the Position, Displacement & Distance lesson so you can judge the format.");
+}
+
+/* streak week */
+function renderWeek(){
+  var days = ["M","T","W","T","F","S","S"];
+  var todayIdx = (new Date().getDay() + 6) % 7; /* Mon=0 */
+  var host = document.getElementById("week-row");
+  host.innerHTML = "";
+  days.forEach(function(d, i){
+    var cls = "day";
+    if (i < todayIdx || (i === todayIdx && state.missionDone)) cls += " done";
+    if (i === todayIdx && !state.missionDone) cls += " today";
+    var el = document.createElement("div");
+    el.className = cls;
+    el.innerHTML = "<i>" + ((i < todayIdx || (i === todayIdx && state.missionDone)) ? "✓" : d) + "</i><span>" + ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][i] + "</span>";
+    host.appendChild(el);
+  });
+}
+
+/* countdown to May 1 */
+(function(){
+  var now = new Date();
+  var may = new Date(now.getFullYear(), 4, 1);
+  if (may <= now) may = new Date(now.getFullYear() + 1, 4, 1);
+  document.getElementById("countdown-days").textContent = Math.round((may - now) / 86400000);
+})();
+
+/* ---------- view switching ---------- */
+function showView(name){
+  document.getElementById("view-home").classList.toggle("active", name === "home");
+  document.getElementById("view-lesson").classList.toggle("active", name === "lesson");
+  document.getElementById("view-mission").classList.toggle("active", name === "mission");
+  document.getElementById("tab-home").setAttribute("aria-selected", name === "home");
+  document.getElementById("tab-lesson").setAttribute("aria-selected", name === "lesson");
+  document.getElementById("tab-mission").setAttribute("aria-selected", name === "mission");
+  window.scrollTo({top:0, behavior: reduced ? "auto" : "smooth"});
+}
+function startMission(){ showView("mission"); }
+function openLesson(notice){
+  var el = document.getElementById("l2-notice");
+  if (notice){ el.textContent = notice; el.classList.add("show"); }
+  else { el.textContent = ""; el.classList.remove("show"); }
+  showView("lesson");
+}
+function pickUnitLesson(name){
+  openLesson("“" + name + "” would open in this same lesson view in the full product. This prototype plays Lesson 1, Position, Displacement & Distance, so you can judge the format.");
+}
+function nextLesson(){
+  var note = document.getElementById("next-note");
+  note.innerHTML = "<b>Velocity &amp; Speed is queued next.</b> In the full product this button opens that lesson in the same card format — predict, play, check, boss FRQ. This prototype ends at Lesson 1 so the format can be judged on one complete lesson.";
+  note.classList.add("show");
+  note.scrollIntoView({behavior: reduced ? "auto" : "smooth", block: "nearest"});
+}
+
+/* ---------- mistake notebook mini-check ---------- */
+function toggleMini(){
+  var q = document.getElementById("mini-q");
+  q.classList.toggle("show");
+  document.getElementById("mini-toggle").textContent = q.classList.contains("show") ? "Hide the review" : "Review it now · 90 sec";
+}
+function answerMini(btn){
+  var opts = document.querySelectorAll("#mini-opts .opt");
+  var fb = document.getElementById("mini-feedback");
+  opts.forEach(function(o){ o.classList.remove("correct","wrong"); });
+  if (btn.dataset.correct === "1"){
+    btn.classList.add("correct");
+    fb.className = "feedback show good";
+    fb.innerHTML = "<b>Exactly. Mistake retired for a week.</b>Distance adds up the whole trip (12 m); displacement is final minus initial — back at the start, that's 0. +10 XP.";
+    if (!state.answered.mini){ state.answered.mini = true; addXp(10, false); }
+  } else {
+    btn.classList.add("wrong");
+    fb.className = "feedback show bad";
+    fb.innerHTML = "<b>That's the trap again — and that's fine, it's why this card came back.</b>12 m is the distance traveled. Displacement only asks: where did it end up versus where it started?";
+  }
+}
+
+function toggleSquad(){
+  var btn = document.getElementById("squad-toggle");
+  var on = btn.getAttribute("aria-pressed") !== "true";
+  btn.setAttribute("aria-pressed", on);
+  btn.textContent = "Squad sharing: " + (on ? "On" : "Off");
+  document.querySelector(".squad").classList.toggle("paused", !on);
+  document.getElementById("squad-off-note").style.display = on ? "none" : "block";
+}
+
+/* ---------- cram mode ---------- */
+function pickCram(btn, group){
+  var sel = group === "unit" ? ".cram-unit" : ".cram-when";
+  document.querySelectorAll(sel).forEach(function(b){ b.setAttribute("aria-pressed","false"); });
+  btn.setAttribute("aria-pressed","true");
+  if (group === "unit") state.cramUnit = btn.textContent.trim(); else state.cramWhen = btn.textContent.trim();
+  renderCram();
+}
+function renderCram(){
+  var plans = {
+    "Tomorrow": "Cram mode on: tonight's mission becomes a rapid-fire mix of your weakest " + state.cramUnit + " topics, plus one past-exam FRQ. Nothing new — just points you can still win.",
+    "In 3 days": "Cram mode on: your next 3 daily missions now target " + state.cramUnit + " only — weakest topics first, one boss FRQ on day 3, the night before kept light.",
+    "Next week": "Cram mode on: this week's missions lean into " + state.cramUnit + " while keeping your streak and mistake reviews alive. You'll walk in having seen every trap twice."
+  };
+  document.getElementById("cram-plan").textContent = plans[state.cramWhen];
+}
+
+/* ---------- XP / home sync ---------- */
+function addXp(n, inLesson){
+  state.xp += n;
+  document.getElementById("xp-pill").textContent = state.xp.toLocaleString();
+  if (inLesson){
+    state.lessonXp += n;
+    document.getElementById("lesson-xp").textContent = state.lessonXp;
+  }
+}
+function completeMission(){
+  if (state.missionDone) return;
+  state.missionDone = true;
+  if (!state.lessonDone) state.streak += 1;
+  state.score = Math.round((state.score + 0.1) * 10) / 10;
+  document.getElementById("streak-pill").textContent = state.streak;
+  document.getElementById("l2-streak").textContent = state.streak;
+  document.getElementById("streak-num").textContent = state.streak;
+  document.getElementById("streak-cap").textContent = "Done for today — see you tomorrow";
+  document.getElementById("score-decimal").textContent = state.score.toFixed(1);
+  document.getElementById("snap-score").textContent = state.score.toFixed(1);
+  document.getElementById("snap-streak").textContent = state.streak;
+  document.getElementById("scale-partial").style.setProperty("--fill", Math.min(95, 35 + (state.score - 3.1) * 200) + "%");
+  document.getElementById("squad-you").textContent = "Mission done · just now";
+  document.getElementById("squad-you-pts").textContent = "done ✓";
+  var total = 900 + state.lessonXp;
+  document.getElementById("squad-total").textContent = total.toLocaleString();
+  document.getElementById("squad-bar").style.width = Math.min(100, total / 1200 * 100) + "%";
+  units.unit1[4].p = 63; units.unit1[4].tag = "shaky"; units.unit1[4].s = "Improving · angle trap fixed today";
+  renderUnits(); renderWeek();
+}
+
+/* ---------- lesson flow ---------- */
+var stepLabels = [
+  "Step 1 of 7 · predict", "Step 2 of 7 · simulation challenge", "Step 3 of 7 · the idea",
+  "Step 4 of 7 · quick check", "Step 5 of 7 · spot the trap", "Step 6 of 7 · boss FRQ",
+  "Step 7 of 7 · mission complete"
+];
+function renderStep(){
+  document.querySelectorAll(".step").forEach(function(s){
+    s.classList.toggle("active", +s.dataset.step === state.step);
+  });
+  var pct = Math.round((state.step + 1) / TOTAL_STEPS * 100);
+  document.getElementById("progress-fill").style.width = pct + "%";
+  document.getElementById("progress-bar").setAttribute("aria-valuenow", pct);
+  document.getElementById("step-count").textContent = stepLabels[state.step] + (state.step < 6 ? " · about 7 minutes total" : "");
+  document.getElementById("nav-back").style.visibility = state.step === 0 ? "hidden" : "visible";
+  var next = document.getElementById("nav-next");
+  next.textContent = state.step === 6 ? "Back to home →" : (state.step === 5 ? "Finish mission →" : "Continue →");
+  if (state.step === 6) finishLesson();
+}
+function moveStep(dir){
+  if (dir > 0 && state.step === 6){ showView("home"); return; }
+  state.step = Math.max(0, Math.min(TOTAL_STEPS - 1, state.step + dir));
+  renderStep();
+  window.scrollTo({top:0, behavior: reduced ? "auto" : "smooth"});
+}
+function finishLesson(){
+  document.getElementById("finish-xp").textContent = state.lessonXp;
+  document.getElementById("finish-streak").textContent = (state.missionDone || state.lessonDone) ? state.streak : state.streak + 1;
+  document.getElementById("finish-frq").textContent = state.frqPoints === null ? "skipped" : state.frqPoints + " / 3 pts";
+  document.getElementById("finish-from").textContent = state.score.toFixed(1);
+  document.getElementById("finish-to").textContent = (state.missionDone ? state.score : state.score + 0.1).toFixed(1);
+  completeMission();
+  var host = document.getElementById("confetti");
+  if (!host.children.length && !reduced){
+    var colors = ["#12a594","#5b4bd6","#e8890c","#e5484d"];
+    for (var i = 0; i < 26; i++){
+      var p = document.createElement("i");
+      p.style.left = (4 + Math.random() * 92) + "%";
+      p.style.background = colors[i % colors.length];
+      p.style.animationDelay = (Math.random() * 0.5) + "s";
+      host.appendChild(p);
+    }
+  }
+}
+
+/* quizzes */
+var quizCopy = {
+  predict: {
+    good: "<b>Same spot — and most students get this wrong.</b>The 60° launch stays up longer but moves forward slower; the 30° launch is the mirror image. Now prove it with your own hands. +10 XP",
+    bad: "<b>That's the trap this mission exists to fix.</b>Higher isn't farther, and flatter isn't farther either — they land together. Don't take my word for it: launch both on the next screen. +5 XP for committing to a guess."
+  },
+  check1: {
+    good: "<b>Right.</b>Gravity only negotiates with the vertical component. Flight time = 2·v·sin θ / g — the horizontal half just spends that time cruising. +15 XP",
+    bad: "<b>Not quite — here's the diagnosis:</b> you're treating the launch as one motion instead of two. Gravity only acts vertically, so only v·sin θ can decide when the flight ends. This exact error type is now in your mistake notebook."
+  },
+  check2: {
+    good: "<b>Exactly — you dodged the apex trap.</b>Vertical velocity hits zero at the top; horizontal velocity never changed. The ball is moving sideways at full horizontal speed. +15 XP",
+    bad: "<b>That's the apex trap — the most-missed idea in projectile motion.</b>Only the <i>vertical</i> component is zero at the top. The horizontal component has no reason to stop, so the ball is still moving sideways. Scorr will resurface this in 3 days."
+  }
+};
+document.querySelectorAll("[data-quiz]").forEach(function(group){
+  var name = group.dataset.quiz;
+  var card = group.closest(".card");
+  var fb = card.querySelector(".feedback");
+  group.querySelectorAll(".opt").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var correct = btn.dataset.correct === "1";
+      group.querySelectorAll(".opt").forEach(function(o){ o.classList.remove("correct","wrong"); });
+      btn.classList.add(correct ? "correct" : "wrong");
+      if (correct) group.querySelector('[data-correct="1"]').classList.add("correct");
+      fb.className = "feedback show " + (correct ? "good" : "bad");
+      fb.innerHTML = correct ? quizCopy[name].good : quizCopy[name].bad;
+      if (!state.answered[name]){
+        state.answered[name] = true;
+        addXp(correct ? (name === "predict" ? 10 : 15) : (name === "predict" ? 5 : 5), true);
+      }
+    });
+  });
+});
+function nextHint(btn){
+  var hints = btn.parentElement.querySelectorAll(".hint");
+  for (var i = 0; i < hints.length; i++){
+    if (!hints[i].classList.contains("show")){
+      hints[i].classList.add("show");
+      btn.textContent = i === hints.length - 1 ? "That's every hint — you've got this" : "Another hint?";
+      return;
+    }
+  }
+}
+
+/* ---------- projectile sim ---------- */
+var G = 9.8, TARGET = 41;
+var SIM = {x0:51, y0:252, ground:262, scale:11}; /* px per meter */
+function simValues(){
+  var deg = +document.getElementById("angle").value;
+  var v = +document.getElementById("speed").value;
+  var th = deg * Math.PI / 180;
+  var vx = v * Math.cos(th), vy = v * Math.sin(th);
+  return {deg:deg, v:v, vx:vx, vy:vy,
+    range: vx * 2 * vy / G,
+    height: vy * vy / (2 * G),
+    time: 2 * vy / G};
+}
+function drawSim(ballT){
+  var s = simValues();
+  document.getElementById("angle-out").textContent = s.deg + "°";
+  document.getElementById("speed-out").textContent = s.v + " m/s";
+  document.getElementById("ro-range").textContent = s.range.toFixed(1) + " m";
+  document.getElementById("ro-height").textContent = s.height.toFixed(1) + " m";
+  document.getElementById("ro-time").textContent = s.time.toFixed(2) + " s";
+  var th = s.deg * Math.PI / 180;
+  var barrel = document.getElementById("sim-barrel");
+  barrel.setAttribute("x2", SIM.x0 + 30 * Math.cos(th));
+  barrel.setAttribute("y2", SIM.y0 - 30 * Math.sin(th));
+  var pts = [];
+  for (var i = 0; i <= 40; i++){
+    var t = s.time * i / 40;
+    var x = SIM.x0 + s.vx * t * SIM.scale;
+    var y = SIM.y0 - (s.vy * t - 0.5 * G * t * t) * SIM.scale;
+    pts.push((i === 0 ? "M" : "L") + x.toFixed(1) + " " + y.toFixed(1));
+  }
+  document.getElementById("sim-path").setAttribute("d", pts.join(" "));
+  if (ballT === undefined){
+    var ball = document.getElementById("sim-ball");
+    ball.setAttribute("cx", SIM.x0); ball.setAttribute("cy", SIM.y0);
+  }
+  return s;
+}
+(function buildTicks(){
+  var g = document.getElementById("sim-ticks"), out = "";
+  for (var m = 0; m <= 50; m += 10){
+    var x = SIM.x0 + m * SIM.scale;
+    out += '<line x1="'+x+'" y1="262" x2="'+x+'" y2="270" stroke="currentColor" stroke-width="1.5"/><text x="'+x+'" y="286" text-anchor="middle">'+m+' m</text>';
+  }
+  g.innerHTML = out;
+  document.getElementById("sim-target").setAttribute("transform",
+    "translate(" + (SIM.x0 + TARGET * SIM.scale) + ",0)");
+})();
+var animId = null;
+function launch(){
+  var s = drawSim(0);
+  var ball = document.getElementById("sim-ball");
+  var note = document.getElementById("sim-note");
+  if (animId) cancelAnimationFrame(animId);
+  function land(){
+    ball.setAttribute("cx", SIM.x0 + s.range * SIM.scale);
+    ball.setAttribute("cy", SIM.ground - 9);
+    var off = s.range - TARGET;
+    if (Math.abs(off) <= 2){
+      note.innerHTML = '<span class="hit">Target hit — ' + s.range.toFixed(1) + ' m at ' + s.deg + '°.</span> ' +
+        (s.deg === 30 || s.deg === 60 ? "Notice: 30° and 60° at this speed land in the same place." : "That's the trade-off working: enough height, enough forward speed.");
+      if (!state.simHit){ state.simHit = true; addXp(15, true); note.innerHTML += " +15 XP"; }
+    } else if (off < 0){
+      note.innerHTML = '<span class="miss">' + s.range.toFixed(1) + ' m — ' + Math.abs(off).toFixed(1) + ' m short.</span> ' +
+        (s.deg > 45 ? "Too steep: lots of air time, not enough forward speed. Flatten it or add speed." : "Add speed, or move the angle closer to 45°.");
+    } else {
+      note.innerHTML = '<span class="miss">' + s.range.toFixed(1) + ' m — ' + off.toFixed(1) + ' m too far.</span> Ease off the speed, or move the angle away from 45°.';
+    }
+  }
+  if (reduced){ land(); return; }
+  var start = null, dur = Math.max(700, s.time * 450);
+  function frame(ts){
+    if (!start) start = ts;
+    var f = Math.min(1, (ts - start) / dur);
+    var t = s.time * f;
+    ball.setAttribute("cx", SIM.x0 + s.vx * t * SIM.scale);
+    ball.setAttribute("cy", SIM.y0 - (s.vy * t - 0.5 * G * t * t) * SIM.scale);
+    if (f < 1) animId = requestAnimationFrame(frame); else land();
+  }
+  animId = requestAnimationFrame(frame);
+}
+function tryBoth(){
+  var angle = document.getElementById("angle");
+  var note = document.getElementById("sim-note");
+  angle.value = 30; launch();
+  note.innerHTML = "30° first — watch where it lands…";
+  setTimeout(function(){
+    angle.value = 60; launch();
+    setTimeout(function(){
+      note.innerHTML = '<span class="hit">Same landing spot.</span> 60° trades forward speed for air time; 30° trades air time for forward speed. The product — range — is identical.';
+    }, reduced ? 50 : 1500);
+  }, reduced ? 100 : 1700);
+}
+document.getElementById("angle").addEventListener("input", function(){ drawSim(); });
+document.getElementById("speed").addEventListener("input", function(){ drawSim(); });
+
+/* ---------- FRQ rubric ---------- */
+function gradeFrq(){
+  var text = document.getElementById("frq").value.toLowerCase();
+  var rubric = document.getElementById("rubric");
+  if (text.trim().length < 15){
+    rubric.className = "rubric show";
+    rubric.innerHTML = '<p class="rubric-total">Give it two real sentences first</p><p class="muted">Start with what changes between 30° and 60°: which component grows, and which shrinks?</p>';
+    return;
+  }
+  var checks = [
+    {label:"Identifies that 60° has the larger vertical component, so it stays in the air longer.",
+     hit:/vertical|sin|air|longer|time|height|up/.test(text) && /60|steeper|larger|greater|more/.test(text)},
+    {label:"Identifies that 30° has the larger horizontal component, so it moves forward faster.",
+     hit:/horizontal|cos|forward|faster/.test(text) && /30|flatter|larger|greater|more/.test(text)},
+    {label:"Concludes the effects cancel — range = horizontal speed × flight time is the same for both.",
+     hit:/same|equal|cancel|product|range/.test(text) && /time|speed|component|both/.test(text)}
+  ];
+  var pts = checks.filter(function(c){ return c.hit; }).length;
+  state.frqPoints = pts;
+  rubric.className = "rubric show";
+  rubric.innerHTML = '<p class="rubric-total">Rubric score: ' + pts + ' / 3 points</p>' +
+    checks.map(function(c){
+      return '<div class="rubric-row ' + (c.hit ? "earned" : "missed") + '"><span class="pt">' + (c.hit ? "+1" : "0") + '</span><span>' + c.label + (c.hit ? "" : ' <b>— not in your answer yet.</b>') + '</span></div>';
+    }).join("") +
+    '<p class="muted" style="font-size:.93rem;line-height:1.5">' +
+    (pts === 3 ? "Full credit — that's exactly how the College Board rubric reads. +20 XP." :
+     pts >= 1 ? "Partial credit, like the real thing. The missed point above is the sentence to add next time — it's saved to your mistake notebook." :
+     "No points yet — but now you can see exactly what the rubric wants. Rewrite using the three points above and grade again.") + "</p>";
+  if (!state.answered.frq && pts > 0){
+    state.answered.frq = true;
+    addXp(pts === 3 ? 20 : 10, true);
+  }
+}
+
+/* ---------- dedicated lesson: Position, Displacement & Distance ---------- */
+var L2_STEPS = 6;
+var l2Labels = [
+  "Step 1 of 6 · predict", "Step 2 of 6 · the idea", "Step 3 of 6 · number-line challenge",
+  "Step 4 of 6 · quick checks", "Step 5 of 6 · boss FRQ", "Step 6 of 6 · lesson complete"
+];
+function addLessonXp(n){
+  state.xp += n; state.l2Xp += n;
+  document.getElementById("xp-pill").textContent = state.xp.toLocaleString();
+  document.getElementById("l2-xp").textContent = state.l2Xp;
+}
+function renderLessonStep(){
+  document.querySelectorAll(".lstep").forEach(function(s){
+    s.classList.toggle("active", +s.dataset.lstep === state.l2Step);
+  });
+  var pct = Math.round((state.l2Step + 1) / L2_STEPS * 100);
+  document.getElementById("l2-progress-fill").style.width = pct + "%";
+  document.getElementById("l2-progress-bar").setAttribute("aria-valuenow", pct);
+  document.getElementById("l2-step-count").textContent = l2Labels[state.l2Step] + (state.l2Step < 5 ? " · about 7 minutes total" : "");
+  document.getElementById("l2-back").style.visibility = state.l2Step === 0 ? "hidden" : "visible";
+  var next = document.getElementById("l2-next");
+  next.textContent = state.l2Step === 5 ? "Next: Velocity & Speed →" : (state.l2Step === 4 ? "Finish lesson →" : "Continue →");
+  if (state.l2Step === 5) finishPositionLesson();
+}
+function moveLessonStep(dir){
+  if (dir > 0 && state.l2Step === 5){ nextLesson(); return; }
+  state.l2Step = Math.max(0, Math.min(L2_STEPS - 1, state.l2Step + dir));
+  renderLessonStep();
+  window.scrollTo({top:0, behavior: reduced ? "auto" : "smooth"});
+}
+function finishPositionLesson(){
+  document.getElementById("l2-finish-xp").textContent = state.l2Xp;
+  document.getElementById("l2-finish-frq").textContent = state.l2FrqPoints === null ? "skipped" : state.l2FrqPoints + " / 3 pts";
+  if (!state.lessonDone){
+    document.getElementById("l2-score-from").textContent = state.score.toFixed(1);
+    state.lessonDone = true;
+    if (!state.missionDone) state.streak += 1;
+    state.score = Math.round((state.score + 0.1) * 10) / 10;
+    document.getElementById("l2-score-to").textContent = state.score.toFixed(1);
+    document.getElementById("streak-pill").textContent = state.streak;
+    document.getElementById("l2-streak").textContent = state.streak;
+    document.getElementById("streak-num").textContent = state.streak;
+    document.getElementById("streak-cap").textContent = "Done for today — see you tomorrow";
+    document.getElementById("score-decimal").textContent = state.score.toFixed(1);
+    document.getElementById("snap-score").textContent = state.score.toFixed(1);
+    document.getElementById("snap-streak").textContent = state.streak;
+    document.getElementById("scale-partial").style.setProperty("--fill", Math.min(95, 35 + (state.score - 3.1) * 200) + "%");
+    document.getElementById("l2-mastery-pct").textContent = "88%";
+    document.getElementById("l2-mastery-bar").style.width = "88%";
+    document.getElementById("l2-mastery-progress").setAttribute("aria-valuenow", 88);
+    document.getElementById("side-pos-sub").textContent = "Topic 1.A · 88% mastery · complete ✓";
+    units.unit1[0].p = 88; units.unit1[0].s = "Strong · displacement swap fixed today";
+    document.getElementById("unit1-pct").textContent = "59%";
+    renderUnits(); renderWeek();
+  }
+  document.getElementById("l2-finish-streak").textContent = state.streak;
+  var host = document.getElementById("l2-confetti");
+  if (!host.children.length && !reduced){
+    var colors = ["#12a594","#5b4bd6","#e8890c","#e5484d"];
+    for (var i = 0; i < 26; i++){
+      var p = document.createElement("i");
+      p.style.left = (4 + Math.random() * 92) + "%";
+      p.style.background = colors[i % colors.length];
+      p.style.animationDelay = (Math.random() * 0.5) + "s";
+      host.appendChild(p);
+    }
+  }
+}
+
+/* lesson quizzes with named mistake diagnosis */
+var l2QuizCopy = {
+  posPredict: {
+    xp: 10,
+    good: "<b>Exactly — distance 400 m, displacement 0.</b>Her legs covered a full lap, but she ended where she started, so Δx = 0. That distinction is this whole lesson. +10 XP",
+    bad: "<b>That's the distance–displacement swap — the trap this lesson fixes.</b>Distance adds up the whole lap (400 m); displacement only compares finish to start (0 m). Watch them separate on the number line in step 3. +5 XP for committing to a guess."
+  },
+  posCheck1: {
+    xp: 10,
+    good: "<b>Right: +5 m.</b>Final position is 5 m east of the start, so Δx = +5 m — even though you walked 11 m to get there. +10 XP",
+    bad: "<b>Diagnosis: the distance–displacement swap.</b>11 m is how far you walked. Displacement asks where you ended up: 8 east then 3 back leaves you 5 m east of the start, so Δx = +5 m. Saved to your mistake notebook."
+  },
+  posCheck2: {
+    xp: 10,
+    good: "<b>Right: −6 m.</b>Δx = x<sub>f</sub> − x<sub>i</sub> = (−4) − (+2) = −6 m. The sign says the cart moved west overall. +10 XP",
+    bad: "<b>Diagnosis: dropped sign / final-minus-initial slip.</b>Δx = x<sub>f</sub> − x<sub>i</sub> = (−4) − (+2) = −6 m. Answering +6 loses the direction; −2 is just an average of the endpoints. The sign is part of the answer on the AP."
+  }
+};
+document.querySelectorAll("[data-lquiz]").forEach(function(group){
+  var name = group.dataset.lquiz;
+  var scope = group.closest(".qblock") || group.closest(".card");
+  var fb = scope.querySelector(".feedback");
+  group.querySelectorAll(".opt").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var correct = btn.dataset.correct === "1";
+      group.querySelectorAll(".opt").forEach(function(o){ o.classList.remove("correct","wrong"); });
+      btn.classList.add(correct ? "correct" : "wrong");
+      if (correct) group.querySelector('[data-correct="1"]').classList.add("correct");
+      fb.className = "feedback show " + (correct ? "good" : "bad");
+      fb.innerHTML = correct ? l2QuizCopy[name].good : l2QuizCopy[name].bad;
+      if (!state.l2Answered[name]){
+        state.l2Answered[name] = true;
+        addLessonXp(correct ? l2QuizCopy[name].xp : 5);
+      }
+    });
+  });
+});
+
+/* number-line simulation */
+var ball = {pos: 0, distance: 0, min: 0, max: 0};
+function ballX(pos){ return 320 + pos * 27; }
+function fmtSigned(n){ return (n > 0 ? "+" : "") + n + " m"; }
+function drawBall(){
+  var cx = ballX(ball.pos);
+  document.getElementById("nl-ball").setAttribute("cx", cx);
+  var label = document.getElementById("nl-pos-label");
+  label.setAttribute("x", cx);
+  label.textContent = "x = " + fmtSigned(ball.pos);
+  var trail = document.getElementById("nl-trail");
+  trail.setAttribute("x1", ballX(ball.min));
+  trail.setAttribute("x2", ballX(ball.max));
+  document.getElementById("nl-position").textContent = fmtSigned(ball.pos);
+  document.getElementById("nl-displacement").textContent = fmtSigned(ball.pos);
+  document.getElementById("nl-distance").textContent = ball.distance + " m";
+  document.getElementById("nl-slider").value = ball.pos;
+  document.getElementById("nl-slider-out").textContent = "x = " + fmtSigned(ball.pos);
+}
+function setBall(newPos){
+  newPos = Math.max(-10, Math.min(10, newPos));
+  ball.distance += Math.abs(newPos - ball.pos);
+  ball.pos = newPos;
+  ball.min = Math.min(ball.min, ball.pos);
+  ball.max = Math.max(ball.max, ball.pos);
+  drawBall();
+}
+function walkBall(delta){ setBall(ball.pos + delta); }
+function resetBall(){
+  ball = {pos: 0, distance: 0, min: 0, max: 0};
+  drawBall();
+  document.getElementById("nl-note").textContent = "Reset. Try 8 m east, then all the way back to the start.";
+}
+function checkBall(){
+  var note = document.getElementById("nl-note");
+  if (ball.pos === 0 && ball.distance >= 16){
+    note.innerHTML = '<span class="hit">Challenge complete — displacement 0 m, distance ' + ball.distance + ' m.</span> You traveled plenty, but ended where you started, so Δx cancels to zero while distance never goes down.';
+    if (!state.ballHit){ state.ballHit = true; addLessonXp(15); note.innerHTML += " +15 XP"; }
+  } else if (ball.pos !== 0){
+    note.innerHTML = '<span class="miss">Displacement is ' + fmtSigned(ball.pos) + ', not 0 yet.</span> Bring the ball back to the dashed start circle — distance will keep counting on the way.';
+  } else {
+    note.innerHTML = '<span class="miss">Displacement is 0, but distance is only ' + ball.distance + ' m.</span> You need 16 m of travel: head out 8 m and come back, or split it into smaller trips.';
+  }
+}
+(function buildNumberLine(){
+  var g = document.getElementById("nl-ticks"), out = "";
+  for (var m = -10; m <= 10; m += 2){
+    var x = ballX(m);
+    out += '<line x1="'+x+'" y1="110" x2="'+x+'" y2="120" stroke="currentColor" stroke-width="1.5"/><text x="'+x+'" y="138" text-anchor="middle">'+(m > 0 ? "+" + m : m)+'</text>';
+  }
+  g.innerHTML = out;
+})();
+document.getElementById("nl-slider").addEventListener("input", function(){ setBall(+this.value); });
+
+/* lesson boss FRQ rubric */
+function gradeLessonFrq(){
+  var text = document.getElementById("l2-frq").value.toLowerCase();
+  var rubric = document.getElementById("l2-rubric");
+  if (text.trim().length < 15){
+    rubric.className = "rubric show";
+    rubric.innerHTML = '<p class="rubric-total">Give it two real sentences first</p><p class="muted">Start with the two numbers: how far did she walk in total, and where did she end up?</p>';
+    return;
+  }
+  var checks = [
+    {label:"States the distance is 11 m — the total path length, 8 m + 3 m.",
+     hit:/distance/.test(text) && /11/.test(text)},
+    {label:"States the displacement is +5 m (5 m east) — final position relative to the start.",
+     hit:/displacement|Δx|delta/.test(text) && /\+?\s?5/.test(text) && /east|\+|final|end/.test(text)},
+    {label:"Explains why they differ: distance adds up the path, displacement only compares start and finish (direction/sign matters).",
+     hit:/(path|adds|total|whole|traveled|travelled)/.test(text) && /(start|finish|final|initial|ended|direction)/.test(text)}
+  ];
+  var pts = checks.filter(function(c){ return c.hit; }).length;
+  state.l2FrqPoints = pts;
+  rubric.className = "rubric show";
+  rubric.innerHTML = '<p class="rubric-total">Rubric score: ' + pts + ' / 3 points</p>' +
+    checks.map(function(c){
+      return '<div class="rubric-row ' + (c.hit ? "earned" : "missed") + '"><span class="pt">' + (c.hit ? "+1" : "0") + '</span><span>' + c.label + (c.hit ? "" : ' <b>— not in your answer yet.</b>') + '</span></div>';
+    }).join("") +
+    '<p class="muted" style="font-size:.93rem;line-height:1.5">' +
+    (pts === 3 ? "Full credit — numbers plus the reason they differ is exactly what the rubric rewards. +20 XP." :
+     pts >= 1 ? "Partial credit, like the real thing. The missed point above is the sentence to add next time — it's saved to your mistake notebook." :
+     "No points yet — but now you can see exactly what the rubric wants. Rewrite using the three points above and grade again.") + "</p>";
+  if (!state.l2Answered.frq && pts > 0){
+    state.l2Answered.frq = true;
+    addLessonXp(pts === 3 ? 20 : 10);
+  }
+}
+
+/* ---------- init ---------- */
+renderUnits();
+renderWeek();
+renderCram();
+drawSim();
+drawBall();
+renderStep();
+renderLessonStep();
+</script>
+</body>
+</html>

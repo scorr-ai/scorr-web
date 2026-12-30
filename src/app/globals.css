@@ -1,26 +1,196 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  color-scheme: light dark;
+  --bg: #eef1f8;
+  --bg2: #e3e9f6;
+  --card: #ffffff;
+  --card2: #f6f8fd;
+  --ink: #101a2e;
+  --muted: #5b6a84;
+  --line: #dbe2ef;
+  --teal: #0c7a6d;
+  --teal-bright: #12a594;
+  --mint: #dff6f0;
+  --violet: #5b4bd6;
+  --violet-soft: #e9e6ff;
+  --amber: #e8890c;
+  --amber-soft: #fdf0dc;
+  --coral: #e5484d;
+  --coral-soft: #fde8e8;
+  --green: #1a9e54;
+  --green-soft: #e2f6e9;
+  --navy: #101a2e;
+  --on-navy: #f2f5fc;
+  --on-navy-muted: #a9b7d0;
+  --shadow: 0 10px 30px rgba(16, 26, 46, 0.08);
+  --radius: 22px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --bg: #0b1120;
+    --bg2: #0e1628;
+    --card: #151f36;
+    --card2: #1a2745;
+    --ink: #eef2fb;
+    --muted: #9fb0cc;
+    --line: #28365a;
+    --teal: #2dd4bf;
+    --teal-bright: #2dd4bf;
+    --mint: #123b38;
+    --violet: #a79bff;
+    --violet-soft: #2a2560;
+    --amber: #ffb224;
+    --amber-soft: #3d2c0d;
+    --coral: #ff8589;
+    --coral-soft: #431f26;
+    --green: #4ade80;
+    --green-soft: #123524;
+    --navy: #1b2a4a;
+    --on-navy: #f2f5fc;
+    --on-navy-muted: #a9b7d0;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  background: linear-gradient(180deg, var(--bg2), var(--bg) 340px);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Prototype shared primitives */
+.scorr-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 22px;
+}
+
+.scorr-eyebrow {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--teal);
+}
+
+.scorr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--teal);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 1.02rem;
+  padding: 15px 26px;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--teal) 55%, #000);
+  transition: transform 0.12s, box-shadow 0.12s;
+  cursor: pointer;
+}
+
+@media (prefers-color-scheme: dark) {
+  .scorr-btn {
+    color: #06231f;
+  }
+}
+
+.scorr-btn:hover {
+  transform: translateY(-1px);
+}
+
+.scorr-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--teal) 55%, #000);
+}
+
+.scorr-btn-violet {
+  background: var(--violet);
+  color: #ffffff;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--violet) 55%, #000);
+}
+
+@media (prefers-color-scheme: dark) {
+  .scorr-btn-violet {
+    color: #171233;
+  }
+}
+
+.scorr-btn-ghost {
+  background: var(--card2);
+  color: var(--ink);
+  border: 1.5px solid var(--line);
+  box-shadow: none;
+}
+
+.scorr-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.scorr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--card2);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.scorr-score-card {
+  background: linear-gradient(180deg, #16233f, #123b38);
+  color: var(--on-navy);
+  border: 0;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 22px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.scorr-score-card::after {
+  content: "";
+  position: absolute;
+  right: -70px;
+  top: -70px;
+  width: 230px;
+  height: 230px;
+  border-radius: 50%;
+  border: 34px solid rgba(45, 212, 191, 0.16);
+  pointer-events: none;
+}
+
+.scorr-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }

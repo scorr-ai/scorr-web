@@ -98,6 +98,27 @@ export async function POST(request: Request) {
     )
   }
 
+  // 2b. Per-student daily FRQ grading cap
+  const DAILY_FRQ_GRADE_CAP = 5
+  const startOfDay = new Date()
+  startOfDay.setUTCHours(0, 0, 0, 0)
+
+  const { count: todayAttempts } = await supabase
+    .from('past_exam_attempts')
+    .select('*', { count: 'exact', head: true })
+    .eq('user_id', user.id)
+    .gte('created_at', startOfDay.toISOString())
+
+  if ((todayAttempts ?? 0) >= DAILY_FRQ_GRADE_CAP) {
+    return Response.json(
+      {
+        error: `You've used all ${DAILY_FRQ_GRADE_CAP} AI FRQ grades for today. Review the official rubric below or come back tomorrow!`,
+        capReached: true,
+      },
+      { status: 429 }
+    )
+  }
+
   // 3. Fetch the question + rubric from DB
   const { data: question, error: qErr } = await supabase
     .from('past_exam_questions')
@@ -171,7 +192,10 @@ export async function POST(request: Request) {
     result = JSON.parse(textBlock.text) as GradeResult
   } catch (err) {
     console.error('[grade-frq] Claude error:', err)
-    return Response.json({ error: 'AI grading failed. Please try again.' }, { status: 502 })
+    return Response.json(
+      { error: 'Grading is temporarily unavailable. Check the rubric below or try again in a moment.' },
+      { status: 502 }
+    )
   }
 
   // 6. Save attempt to DB
