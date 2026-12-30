@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getCourseStructure } from '@/lib/queries/course'
@@ -98,7 +97,6 @@ export default async function DashboardPage() {
     ? `Targeted review for: ${weakItems[0].concept}`
     : 'All lessons complete — run a quick refresher to stay sharp.'
 
-  const firstLesson = allLessons[0]
   const cramUnits: CramUnitOption[] = units
     .filter((u) => u.lessons.length > 0)
     .map((u) => {
@@ -118,53 +116,15 @@ export default async function DashboardPage() {
         totalXp={totalXp}
       />
 
-      <main className="mx-auto max-w-[1120px] px-[18px] pb-14">
-        {/* Hero */}
-        <div className="pt-[30px] pb-1.5">
-          <h1 className="max-w-[15ch] text-[clamp(2rem,5.4vw,3.3rem)] font-extrabold leading-[1.04]">
-            Know your score. Train{' '}
-            <span style={{ color: 'var(--teal)' }}>7 minutes</span> a day. Watch it move.
+      <main className="mx-auto max-w-[1280px] px-4 pb-14 min-[861px]:px-6">
+        {/* Compact Hero */}
+        <div className="pt-5 pb-1">
+          <h1 className="text-[1.45rem] font-extrabold tracking-tight sm:text-[1.75rem]">
+            Train <span style={{ color: 'var(--teal)' }}>7 minutes</span> today.
           </h1>
-          <p
-            className="mt-3 max-w-[52ch] text-[1.06rem] font-medium leading-[1.5]"
-            style={{ color: 'var(--muted)' }}
-          >
-            AP Physics 1 is your only job here. No course library to browse, no chat box. One
-            mission, picked for you, every day.
-          </p>
-
-          {/* Open Lesson Banner */}
-          {firstLesson && (
-            <div
-              className="mt-[22px] flex flex-wrap items-center gap-4 rounded-[18px] px-[18px] py-4"
-              style={{
-                background: 'var(--mint)',
-                border: '1.5px solid var(--teal-bright)',
-              }}
-            >
-              <div className="min-w-[230px] flex-1">
-                <p className="scorr-eyebrow">
-                  Lesson view · {firstLesson.unitTitle}
-                  {firstLesson.ap_topic ? ` · Topic ${firstLesson.ap_topic}` : ''}
-                </p>
-                <h2 className="mt-0.5 text-[1.22rem] font-extrabold">
-                  {firstLesson.title}
-                </h2>
-                <p className="mt-0.5 text-[0.93rem] font-semibold" style={{ color: 'var(--muted)' }}>
-                  Predict, play with the simulation, quick checks, boss FRQ. About 7 minutes.
-                </p>
-              </div>
-              <Link
-                href={`/learn/${subjectSlug}/${firstLesson.unitId}/${firstLesson.id}`}
-                className="scorr-btn ml-auto max-[560px]:ml-0 max-[560px]:w-full"
-              >
-                Open lesson →
-              </Link>
-            </div>
-          )}
 
           {/* Hero Grid: Score Hero + Today's Mission */}
-          <div className="mt-[26px] grid grid-cols-1 gap-[18px] min-[861px]:grid-cols-[1.25fr_1fr]">
+          <div className="mt-4 grid grid-cols-1 items-start gap-[18px] min-[861px]:grid-cols-[1.2fr_1fr]">
             <ScoreHero score={estimatedScore} daysToExam={daysToExam} />
 
             {missionLesson && (
@@ -198,7 +158,7 @@ export default async function DashboardPage() {
         )}
 
         {/* Mistake Notebook + Study Squad & Cram Mode */}
-        <section className="mt-[34px] grid grid-cols-1 gap-[18px] min-[861px]:grid-cols-2">
+        <section className="mt-[34px] grid grid-cols-1 items-start gap-[18px] min-[861px]:grid-cols-2">
           <MistakeNotebookCard subjectSlug={subjectSlug} items={weakItems} />
           <div className="grid content-start gap-[18px]">
             <StudySquadCard />

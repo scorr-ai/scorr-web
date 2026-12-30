@@ -141,8 +141,7 @@ export function MasteryMap({
                           className="mt-0.5 block text-[0.83rem] font-semibold"
                           style={{ color: 'var(--muted)' }}
                         >
-                          {lesson.ap_topic ? `Topic ${lesson.ap_topic} · ` : ''}
-                          {lesson.estimated_minutes} min
+                          {lesson.ap_topic ? `Topic ${lesson.ap_topic} · ` : ''}~7 min
                         </span>
                       </span>
 

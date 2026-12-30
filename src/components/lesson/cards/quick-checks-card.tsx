@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { AlertTriangle, ArrowRight, CheckCircle2, HelpCircle, Trophy } from 'lucide-react'
 import type { Problem } from '@/lib/queries/lessons'
 
 interface QuickChecksCardProps {
@@ -30,15 +29,16 @@ export function QuickChecksCard({
 
   if (problems.length === 0) {
     return (
-      <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-4 text-center">
-        <p className="text-sm text-slate-600">No quick check questions for this lesson yet.</p>
+      <div className="scorr-card space-y-4 text-center">
+        <p className="text-sm" style={{ color: 'var(--muted)' }}>
+          No quick check questions for this lesson yet.
+        </p>
         <button
           type="button"
           onClick={() => onCompleteChecks(0, 0)}
-          className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-teal-600 px-6 py-3.5 text-base font-bold text-white"
+          className="scorr-btn w-full"
         >
-          <span>Continue</span>
-          <ArrowRight className="h-5 w-5" aria-hidden="true" />
+          Continue →
         </button>
       </div>
     )
@@ -68,7 +68,8 @@ export function QuickChecksCard({
         }
       } else {
         setAnswerState('wrong')
-        const diag: string | null = data.mistakeType ?? problem.mistake_type ?? problem.concept ?? null
+        const diag: string | null =
+          data.mistakeType ?? problem.mistake_type ?? problem.concept ?? null
         setMistakeType(diag)
         if (diag) onMistakeFound(diag)
       }
@@ -95,18 +96,20 @@ export function QuickChecksCard({
   }
 
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm space-y-5 sm:p-6">
+    <div className="scorr-card space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-800 ring-1 ring-teal-200">
-          <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
-          Check {idx + 1} of {problems.length}
+        <span
+          className="inline-flex items-center rounded-full px-3 py-1.5 text-[0.78rem] font-extrabold uppercase tracking-[0.12em]"
+          style={{ background: 'var(--amber-soft)', color: 'var(--amber)' }}
+        >
+          Quick check {idx + 1} of {problems.length}
         </span>
-        <span className="text-xs font-semibold text-slate-500">
+        <span className="scorr-mono text-xs font-bold" style={{ color: 'var(--muted)' }}>
           {correctIds.size} correct
         </span>
       </div>
 
-      <p className="text-base font-bold leading-snug text-slate-900">
+      <p className="max-w-[68ch] text-base font-extrabold leading-snug" style={{ color: 'var(--ink)' }}>
         {problem.question.replace(/^\[FRQ\]\s*/, '')}
       </p>
 
@@ -117,22 +120,25 @@ export function QuickChecksCard({
             <button
               type="button"
               onClick={() => setHintLevel((h) => (h === 0 ? 1 : 2))}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              className="min-h-[40px] px-1 text-sm font-extrabold"
+              style={{ color: 'var(--violet)' }}
             >
-              <HelpCircle className="h-4 w-4 text-teal-600" aria-hidden="true" />
-              {hintLevel === 0 ? 'Need a nudge? (Hint 1)' : 'Show setup (Hint 2)'}
+              {hintLevel === 0 ? 'Need a hint?' : 'Another hint?'}
             </button>
           )}
 
           {hintLevel >= 1 && (
-            <div className="rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-950 space-y-1.5">
+            <div
+              className="max-w-[68ch] space-y-1.5 rounded-[14px] px-4 py-3 text-xs leading-relaxed"
+              style={{ background: 'var(--violet-soft)', color: 'var(--ink)' }}
+            >
               <p>
-                <span className="font-bold">Hint 1 (Nudge): </span>
+                <b>Hint 1 — </b>
                 {hints[0] ?? 'Identify what the question is asking for and list your known values.'}
               </p>
               {hintLevel >= 2 && (
                 <p>
-                  <span className="font-bold">Hint 2 (Setup): </span>
+                  <b>Hint 2 — </b>
                   {hints[1] ?? (problem.concept ? `Focus on: ${problem.concept}.` : 'Write down the key equation first.')}
                 </p>
               )}
@@ -142,17 +148,27 @@ export function QuickChecksCard({
       )}
 
       {/* Choices */}
-      <div className="space-y-2.5" role="radiogroup" aria-label="Answer choices">
+      <div className="grid gap-2.5" role="radiogroup" aria-label="Answer choices">
         {options.map((opt, i) => {
           const isSelected = selected === i
-          let style =
-            'border-slate-200 bg-white text-slate-800 hover:border-teal-400 hover:bg-teal-50/50'
+          let bg = 'var(--card2)'
+          let border = 'var(--line)'
+          let keyBg = 'var(--card)'
+          let keyFg = 'var(--ink)'
+
           if (isSelected && answerState === 'idle') {
-            style = 'border-teal-600 bg-teal-50 text-teal-950'
+            bg = 'var(--mint)'
+            border = 'var(--teal-bright)'
           } else if (answerState === 'correct' && isSelected) {
-            style = 'border-emerald-500 bg-emerald-50 text-emerald-950'
+            bg = 'var(--green-soft)'
+            border = 'var(--green)'
+            keyBg = 'var(--green)'
+            keyFg = '#fff'
           } else if (answerState === 'wrong' && isSelected) {
-            style = 'border-rose-400 bg-rose-50 text-rose-950'
+            bg = 'var(--coral-soft)'
+            border = 'var(--coral)'
+            keyBg = 'var(--coral)'
+            keyFg = '#fff'
           }
 
           return (
@@ -161,10 +177,22 @@ export function QuickChecksCard({
               type="button"
               disabled={answerState !== 'idle'}
               onClick={() => setSelected(i)}
-              className={`flex min-h-[48px] w-full items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 motion-reduce:transition-none ${style}`}
+              className="flex min-h-[48px] w-full items-start gap-3 rounded-[14px] px-4 py-3.5 text-left text-[0.99rem] font-semibold leading-[1.4] transition-colors"
+              style={{
+                background: bg,
+                border: `1.5px solid ${border}`,
+                color: 'var(--ink)',
+              }}
             >
-              <span className="font-mono text-xs text-slate-400">
-                {String.fromCharCode(65 + i)}.
+              <span
+                className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[8px] text-[0.82rem] font-extrabold"
+                style={{
+                  background: keyBg,
+                  color: keyFg,
+                  border: `1.5px solid ${border}`,
+                }}
+              >
+                {String.fromCharCode(65 + i)}
               </span>
               <span>{opt}</span>
             </button>
@@ -174,27 +202,32 @@ export function QuickChecksCard({
 
       {/* Feedback & Mistake Diagnosis */}
       {answerState === 'correct' && (
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
-          <p className="inline-flex items-center gap-1.5 font-bold">
-            <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-            Correct! +5 XP
-          </p>
-          <p className="mt-1">{explanation}</p>
+        <div
+          className="max-w-[68ch] rounded-[14px] px-4 py-3.5 text-sm leading-relaxed"
+          style={{ background: 'var(--green-soft)', color: 'var(--ink)' }}
+          role="status"
+        >
+          <b className="mb-1 block">✓ Correct! +5 XP</b>
+          <p>{explanation}</p>
         </div>
       )}
 
       {answerState === 'wrong' && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-950 space-y-2">
-          <p className="inline-flex items-center gap-1.5 font-bold">
-            <AlertTriangle className="h-4 w-4 text-rose-600" aria-hidden="true" />
-            Not quite — saved to your mistake notebook
-          </p>
+        <div
+          className="max-w-[68ch] space-y-2 rounded-[14px] px-4 py-3.5 text-sm leading-relaxed"
+          style={{ background: 'var(--amber-soft)', color: 'var(--ink)' }}
+          role="status"
+        >
+          <b className="block">Not quite — saved to your mistake notebook</b>
           {mistakeType && (
-            <p className="rounded-xl bg-white/80 px-3 py-2 text-xs font-semibold text-rose-900">
+            <p
+              className="rounded-xl px-3 py-2 text-xs font-bold"
+              style={{ background: 'var(--coral-soft)', color: 'var(--coral)' }}
+            >
               Diagnosis: {mistakeType}
             </p>
           )}
-          <p className="text-rose-900">{explanation}</p>
+          <p>{explanation}</p>
         </div>
       )}
 
@@ -204,12 +237,12 @@ export function QuickChecksCard({
           type="button"
           disabled={selected === null || loading}
           onClick={handleSubmit}
-          className="flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-teal-600 px-6 py-3.5 text-base font-bold text-white shadow-sm hover:bg-teal-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+          className="scorr-btn w-full"
         >
           {loading ? 'Checking…' : 'Check Answer'}
         </button>
       ) : (
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2.5">
           {answerState === 'wrong' && (
             <button
               type="button"
@@ -219,18 +252,13 @@ export function QuickChecksCard({
                 setExplanation('')
                 setMistakeType(null)
               }}
-              className="min-h-[52px] rounded-2xl border border-slate-200 px-4 text-sm font-bold text-slate-700 hover:bg-slate-50"
+              className="scorr-btn scorr-btn-ghost"
             >
               Try Again
             </button>
           )}
-          <button
-            type="button"
-            onClick={handleNext}
-            className="flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl bg-teal-600 px-6 py-3.5 text-base font-bold text-white shadow-sm hover:bg-teal-700"
-          >
-            <span>{idx + 1 < problems.length ? 'Next Question' : 'Continue to Boss FRQ'}</span>
-            <ArrowRight className="h-5 w-5" aria-hidden="true" />
+          <button type="button" onClick={handleNext} className="scorr-btn flex-1">
+            {idx + 1 < problems.length ? 'Next Question →' : 'Continue to Boss FRQ →'}
           </button>
         </div>
       )}

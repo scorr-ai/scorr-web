@@ -17,7 +17,7 @@ export function HomeHeader({ initials, streakDays, totalXp }: HomeHeaderProps) {
         borderColor: 'var(--line)',
       }}
     >
-      <div className="mx-auto flex max-w-[1120px] items-center gap-3 px-[18px] py-2.5">
+      <div className="mx-auto flex max-w-[1280px] items-center gap-3 px-4 py-2.5 min-[861px]:px-6">
         <Link
           href="/dashboard"
           className="flex min-h-[44px] items-center gap-2 text-[1.45rem] font-extrabold tracking-[-0.03em]"

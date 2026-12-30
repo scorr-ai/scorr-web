@@ -63,8 +63,20 @@ function splitConceptBites(conceptNote: string): string[] {
     return true
   })
 
-  if (bodySections.length > 0) return bodySections.slice(0, 5)
-  return [conceptNote]
+  // Further split long sections on ### headings so each bite stays short (1 idea per screen)
+  const bites: string[] = []
+  for (const sec of bodySections) {
+    const subParts = sec.split(/\n(?=###\s)/).map((s) => s.trim()).filter(Boolean)
+    if (subParts.length > 1) {
+      for (const part of subParts) {
+        bites.push(part)
+      }
+    } else {
+      bites.push(sec)
+    }
+  }
+
+  return bites.length > 0 ? bites : [conceptNote]
 }
 
 function buildPredictPrompt(lesson: LessonWithProblems): PredictPrompt {
@@ -157,7 +169,7 @@ export function LessonFlow({
           borderColor: 'var(--line)',
         }}
       >
-        <div className="mx-auto flex max-w-[1080px] flex-wrap items-center gap-3 px-[18px] py-2.5">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-3 px-4 py-2.5 min-[901px]:px-6">
           <Link
             href="/dashboard"
             className="inline-flex min-h-[44px] items-center rounded-[12px] px-3.5 py-2 text-[0.92rem] font-extrabold"
@@ -201,8 +213,8 @@ export function LessonFlow({
       </header>
 
       {/* 2-Column Prototype Shell (.l2-shell + .l2-grid) */}
-      <div className="mx-auto max-w-[1080px] px-[18px] pb-14 pt-[26px]">
-        <div className="grid grid-cols-1 items-start gap-[18px] min-[901px]:grid-cols-[300px_minmax(0,1fr)]">
+      <div className="mx-auto max-w-[1240px] px-4 pb-14 pt-[26px] min-[901px]:px-6">
+        <div className="grid grid-cols-1 items-start gap-7 min-[901px]:grid-cols-[310px_minmax(0,1fr)]">
           {/* Unit Context Sidebar (sticky on desktop, below card on mobile) */}
           {currentUnit && (
             <aside
@@ -262,7 +274,7 @@ export function LessonFlow({
                           style={{ color: 'var(--muted)' }}
                         >
                           {l.ap_topic ? `Topic ${l.ap_topic} · ` : ''}
-                          {l.isCompleted ? 'complete ✓' : `${l.estimated_minutes} min`}
+                          {l.isCompleted ? 'complete ✓' : '~7 min'}
                         </span>
                       </span>
                       {isCurrent && (

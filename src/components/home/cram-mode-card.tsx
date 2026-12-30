@@ -16,8 +16,8 @@ interface CramModeCardProps {
 
 const WHEN_OPTIONS = ['Tomorrow', 'In 3 days', 'Next week'] as const
 
-// TODO: Generate a custom multi-day cram schedule based on unit + daysLeft + weak_concepts.
 export function CramModeCard({ subjectSlug, units }: CramModeCardProps) {
+  const [cramActive, setCramActive] = useState(false)
   const [selectedUnitId, setSelectedUnitId] = useState(units[0]?.id ?? '')
   const [when, setWhen] = useState<(typeof WHEN_OPTIONS)[number]>('In 3 days')
 
@@ -29,22 +29,35 @@ export function CramModeCard({ subjectSlug, units }: CramModeCardProps) {
   const unitLabel = activeUnit?.title ?? 'Unit 1'
   const planCopy =
     when === 'Tomorrow'
-      ? `Cram mode on: tonight's mission becomes a rapid-fire mix of your weakest ${unitLabel} topics, plus one past-exam FRQ.`
+      ? `Cram mode on: tonight's mission focuses on your weakest ${unitLabel} topics plus one past-exam FRQ.`
       : when === 'In 3 days'
-      ? `Cram mode on: your next 3 daily missions target ${unitLabel} only — weakest topics first, one boss FRQ on day 3.`
-      : `Cram mode on: this week's missions lean into ${unitLabel} while keeping your streak and mistake reviews alive.`
+      ? `Cram mode on: your next 3 missions target ${unitLabel} — weakest topics first, boss FRQ on day 3.`
+      : `Cram mode on: this week's missions lean into ${unitLabel} while keeping your streak alive.`
 
   return (
     <section aria-labelledby="cram-mode-heading" className="scorr-card">
-      <p className="scorr-eyebrow">Test mode</p>
-      <h3 id="cram-mode-heading" className="mt-1.5 text-[1.25rem] font-extrabold">
+      <div className="flex items-center justify-between gap-2">
+        <p className="scorr-eyebrow">Test mode</p>
+        {cramActive && (
+          <button
+            type="button"
+            onClick={() => setCramActive(false)}
+            className="min-h-[36px] rounded-full px-3 text-xs font-bold"
+            style={{ background: 'var(--card2)', color: 'var(--muted)', border: '1px solid var(--line)' }}
+          >
+            Turn off
+          </button>
+        )}
+      </div>
+
+      <h3 id="cram-mode-heading" className="mt-1.5 text-[1.2rem] font-extrabold">
         Unit test coming up?
       </h3>
-      <p className="mt-1.5 text-[0.96rem] leading-[1.5]" style={{ color: 'var(--muted)' }}>
-        Tell Scorr when, and your daily missions switch to cram mode for that unit.
+      <p className="mt-1 text-[0.92rem] leading-[1.5]" style={{ color: 'var(--muted)' }}>
+        Pick your unit and timeline to focus your next session.
       </p>
 
-      <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Which unit">
+      <div className="mt-3.5 flex flex-wrap gap-2" role="group" aria-label="Which unit">
         {units.map((u) => {
           const pressed = u.id === selectedUnitId
           return (
@@ -52,8 +65,11 @@ export function CramModeCard({ subjectSlug, units }: CramModeCardProps) {
               key={u.id}
               type="button"
               aria-pressed={pressed}
-              onClick={() => setSelectedUnitId(u.id)}
-              className="min-h-[44px] rounded-full px-4 py-2 text-[0.9rem] font-bold transition-colors"
+              onClick={() => {
+                setSelectedUnitId(u.id)
+                setCramActive(true)
+              }}
+              className="min-h-[44px] rounded-full px-4 py-2 text-[0.88rem] font-bold transition-colors"
               style={
                 pressed
                   ? {
@@ -82,8 +98,11 @@ export function CramModeCard({ subjectSlug, units }: CramModeCardProps) {
               key={opt}
               type="button"
               aria-pressed={pressed}
-              onClick={() => setWhen(opt)}
-              className="min-h-[44px] rounded-full px-4 py-2 text-[0.9rem] font-bold transition-colors"
+              onClick={() => {
+                setWhen(opt)
+                setCramActive(true)
+              }}
+              className="min-h-[44px] rounded-full px-4 py-2 text-[0.88rem] font-bold transition-colors"
               style={
                 pressed
                   ? {
@@ -104,20 +123,22 @@ export function CramModeCard({ subjectSlug, units }: CramModeCardProps) {
         })}
       </div>
 
-      <div
-        className="mt-4 rounded-[14px] px-4 py-3.5 text-[0.95rem] leading-[1.55]"
-        style={{ background: 'var(--mint)' }}
-        role="status"
-      >
-        <p>{planCopy}</p>
-        <Link
-          href={href}
-          className="mt-2.5 inline-flex min-h-[44px] items-center font-extrabold"
-          style={{ color: 'var(--teal)' }}
+      {cramActive && (
+        <div
+          className="mt-3.5 rounded-[14px] px-4 py-3.5 text-[0.92rem] leading-[1.5]"
+          style={{ background: 'var(--mint)' }}
+          role="status"
         >
-          Start {unitLabel} review →
-        </Link>
-      </div>
+          <p>{planCopy}</p>
+          <Link
+            href={href}
+            className="mt-2 inline-flex min-h-[44px] items-center font-extrabold"
+            style={{ color: 'var(--teal)' }}
+          >
+            Start {unitLabel} review →
+          </Link>
+        </div>
+      )}
     </section>
   )
 }
