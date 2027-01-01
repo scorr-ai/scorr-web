@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Scorr — AP Physics AI Tutor | Score a 5",
+  metadataBase: new URL("https://scorr.ai"),
+  title: "Scorr — Know your AP Physics 1 score. Train 7 minutes a day.",
   description:
-    "The only AI tutor that grades your FRQs against the real AP rubric, tracks your weak topics, and predicts your exam score — updated after every practice session.",
+    "Scorr is AP Physics 1 score training: a personalized 7-minute daily mission, a predicted AP score estimate, a mastery map, and a mistake notebook that brings weak topics back until they stick.",
 };
 
 export default function RootLayout({
