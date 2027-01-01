@@ -132,15 +132,24 @@ export function MasteryMap({
                 <p className="text-[0.9rem]" style={{ color: 'var(--muted)' }}>
                   {unit.completedCount} of {unit.lessons.length} lessons complete
                 </p>
-                {targetLesson && (
+                <div className="flex flex-wrap items-center gap-2">
                   <Link
-                    href={`/learn/${subjectSlug}/${unit.id}/${targetLesson.id}`}
+                    href={`/learn/${subjectSlug}/${unit.id}/test`}
                     className="inline-flex min-h-[36px] items-center rounded-full px-3 py-1 text-[0.82rem] font-extrabold transition-colors hover:opacity-90"
-                    style={{ background: 'var(--mint)', color: 'var(--teal)' }}
+                    style={{ background: 'var(--violet-soft)', color: 'var(--violet)' }}
                   >
-                    {unitActionLabel}
+                    Unit test / Test out →
                   </Link>
-                )}
+                  {targetLesson && (
+                    <Link
+                      href={`/learn/${subjectSlug}/${unit.id}/${targetLesson.id}`}
+                      className="inline-flex min-h-[36px] items-center rounded-full px-3 py-1 text-[0.82rem] font-extrabold transition-colors hover:opacity-90"
+                      style={{ background: 'var(--mint)', color: 'var(--teal)' }}
+                    >
+                      {unitActionLabel}
+                    </Link>
+                  )}
+                </div>
               </div>
 
               <div>

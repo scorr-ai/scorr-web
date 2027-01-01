@@ -475,10 +475,18 @@ export function LessonFlow({
                 })}
               </div>
 
+              <Link
+                href={`/learn/${subjectSlug}/${currentUnit.id}/test`}
+                className="mt-3 flex min-h-[44px] items-center justify-between rounded-xl px-3 py-2 text-xs font-extrabold"
+                style={{ background: 'var(--mint)', color: 'var(--teal)' }}
+              >
+                <span>Unit test / Test out →</span>
+              </Link>
+
               {nextUnit && (
                 <Link
                   href={getUnitTargetHref(subjectSlug, nextUnit)}
-                  className="mt-3 flex min-h-[44px] items-center justify-between rounded-xl px-3 py-2 text-xs font-extrabold"
+                  className="mt-2 flex min-h-[44px] items-center justify-between rounded-xl px-3 py-2 text-xs font-extrabold"
                   style={{ background: 'var(--violet-soft)', color: 'var(--violet)' }}
                 >
                   <span>Skip to {nextUnit.title} →</span>
