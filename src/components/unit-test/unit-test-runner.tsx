@@ -104,7 +104,6 @@ export function UnitTestRunner({ data }: { data: UnitTestPayload }) {
       const payload = {
         subjectSlug: data.subjectSlug,
         unitId: data.unitId,
-        attemptSeed: data.attemptSeed,
         elapsedSeconds,
         answers: questions.map((q) => ({
           problemId: q.id,
@@ -135,7 +134,6 @@ export function UnitTestRunner({ data }: { data: UnitTestPayload }) {
   }
 
   function handleRetake() {
-    const nextAttempt = data.attemptSeed + 1
     setAnswers({})
     setFrqAnswerText('')
     setFlagged(new Set())
@@ -143,7 +141,6 @@ export function UnitTestRunner({ data }: { data: UnitTestPayload }) {
     setResult(null)
     setIdx(0)
     setPhase('intro')
-    router.push(`/learn/${data.subjectSlug}/${data.unitId}/test?attempt=${nextAttempt}`)
     router.refresh()
   }
 

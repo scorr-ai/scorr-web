@@ -79,6 +79,8 @@ export function CramSessionRunner({
           subjectSlug,
           unitId,
           dayIndex,
+          answeredProblemIds: problems.map((p) => p.id),
+          frqQuestionId: frq?.id ?? null,
         }),
       })
       const json = await res.json()
@@ -128,7 +130,9 @@ export function CramSessionRunner({
             className="rounded-full px-3 py-1.5 text-xs font-extrabold"
             style={{ background: 'var(--violet-soft)', color: 'var(--violet)' }}
           >
-            {persistedXp !== null
+            {isEmptySession
+              ? 'No questions yet'
+              : persistedXp !== null
               ? `+${persistedXp} XP saved`
               : cramTableAvailable
               ? 'Retrieval mode · +15 XP on finish'

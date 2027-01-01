@@ -91,7 +91,11 @@ export function CramModeCard({
       const res = await fetch('/api/cram', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan: nextPlan }),
+        body: JSON.stringify({
+          subjectSlug,
+          unitId: unit.id,
+          horizon,
+        }),
       })
       const json = await res.json()
       if (!res.ok) {
@@ -304,7 +308,7 @@ export function CramModeCard({
               const isFuture = d.dateIso > todayIso
               const href =
                 d.kind === 'unit-test'
-                  ? `/learn/${subjectSlug}/${plan.unitId}/test`
+                  ? `/learn/${subjectSlug}/${plan.unitId}/test?fromCram=1`
                   : `/learn/${subjectSlug}/${plan.unitId}/cram?day=${d.dayIndex}`
 
               return (

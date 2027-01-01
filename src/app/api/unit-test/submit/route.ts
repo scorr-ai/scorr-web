@@ -112,7 +112,6 @@ export async function POST(request: NextRequest) {
   let body: {
     subjectSlug?: unknown
     unitId?: unknown
-    attemptSeed?: unknown
     answers?: unknown
     frqSubmission?: unknown
     elapsedSeconds?: unknown
@@ -125,10 +124,6 @@ export async function POST(request: NextRequest) {
 
   const subjectSlug = typeof body.subjectSlug === 'string' ? body.subjectSlug : ''
   const unitId = typeof body.unitId === 'string' ? body.unitId : ''
-  const attemptSeed =
-    typeof body.attemptSeed === 'number' && Number.isFinite(body.attemptSeed) && body.attemptSeed > 0
-      ? Math.floor(body.attemptSeed)
-      : 1
   const rawAnswers = Array.isArray(body.answers) ? (body.answers as SubmittedAnswer[]) : []
   const elapsedSeconds =
     typeof body.elapsedSeconds === 'number' ? Math.max(0, Math.round(body.elapsedSeconds)) : 0
@@ -173,6 +168,26 @@ export async function POST(request: NextRequest) {
   }
 
   const unitLessonIds = unitLessons.map((l) => l.id)
+
+  // Derive attemptSeed strictly server-side from recorded attempts
+  let priorAttemptsCount = 0
+  let priorPassed = false
+  let bestAttemptPct = 0
+  const { data: priorAttempts, error: priorErr } = await supabase
+    .from('unit_test_attempts')
+    .select('passed, score_pct')
+    .eq('user_id', user.id)
+    .eq('unit_id', unitId)
+
+  const attemptsTableAvailable = !priorErr
+  if (attemptsTableAvailable && priorAttempts) {
+    priorAttemptsCount = priorAttempts.length
+    priorPassed = priorAttempts.some((a) => a.passed)
+    for (const a of priorAttempts) {
+      if (a.score_pct > bestAttemptPct) bestAttemptPct = a.score_pct
+    }
+  }
+  const attemptSeed = priorAttemptsCount + 1
 
   // Recompute expected problem selection server-side to validate membership, count, and no duplicates
   let { data: allUnitProblems, error: probErr } = await supabase
@@ -301,15 +316,25 @@ export async function POST(request: NextRequest) {
       answerText,
       expectedFrq.id
     )
+    if (frqResult.gradingUnavailable) {
+      return Response.json(
+        {
+          error:
+            'FRQ grading is temporarily unavailable. Your answers are preserved — please retry submitting in a moment.',
+          retryable: true,
+        },
+        { status: 503 }
+      )
+    }
   }
 
   const totalMcq = rawAnswers.length
-  const frqCountsTowardScore = frqResult !== null && !frqResult.gradingUnavailable
-  const frqMax = frqResult && frqCountsTowardScore ? frqResult.maxScore : 0
-  const frqEarned = frqResult && frqCountsTowardScore ? frqResult.totalScore : 0
+  const frqMax = frqResult ? frqResult.maxScore : 0
+  const frqEarned = frqResult ? frqResult.totalScore : 0
   const totalPoints = totalMcq + frqMax
   const earnedPoints = totalCorrect + frqEarned
   const scorePct = totalPoints > 0 ? Math.round((earnedPoints / totalPoints) * 100) : 0
+  if (scorePct > bestAttemptPct) bestAttemptPct = scorePct
 
   const minQuestionsForTestOut = Math.max(4, unitLessons.length)
   const testOutEligible = totalMcq >= minQuestionsForTestOut
@@ -322,24 +347,7 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: 'Could not verify profile' }, { status: 500 })
   }
 
-  // Prior attempts for XP dedupe and best score
-  let priorAttemptsCount = 0
-  let priorPassed = false
-  let bestAttemptPct = scorePct
-  const { data: priorAttempts, error: priorErr } = await supabase
-    .from('unit_test_attempts')
-    .select('passed, score_pct')
-    .eq('user_id', user.id)
-    .eq('unit_id', unitId)
-
-  const attemptsTableAvailable = !priorErr
-  if (attemptsTableAvailable && priorAttempts) {
-    priorAttemptsCount = priorAttempts.length
-    priorPassed = priorAttempts.some((a) => a.passed)
-    for (const a of priorAttempts) {
-      if (a.score_pct > bestAttemptPct) bestAttemptPct = a.score_pct
-    }
-  } else {
+  if (!attemptsTableAvailable) {
     priorPassed = unitLessons.every((l) => existingByLesson.get(l.id)?.completed)
   }
 
@@ -425,9 +433,11 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  const cookieStore = await cookies()
+  const studentTodayIso = getTodayIsoForTimeZone(cookieStore.get('scorr_tz')?.value)
+
   if (xpAwarded > 0) {
-    const cookieStore = await cookies()
-    const today = getTodayIsoForTimeZone(cookieStore.get('scorr_tz')?.value)
+    const today = studentTodayIso
     const { data: dayRow, error: dayErr } = await supabase
       .from('daily_activity')
       .select('missions_completed, xp_earned')
@@ -448,7 +458,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // If an active cram plan for this subject targets this unit's final unit-test day, mark it complete
+  // Only complete a cram plan's final day if this test matches its unit AND the final day is due today or earlier
   const { data: cramRow } = await supabase
     .from('cram_plans')
     .select('id, unit_id, plan_json')
@@ -456,18 +466,27 @@ export async function POST(request: NextRequest) {
     .eq('subject_slug', subjectSlug)
     .maybeSingle()
   if (cramRow && cramRow.unit_id === unitId && cramRow.plan_json) {
-    const planJson = cramRow.plan_json as { days?: Array<{ kind: string; completed: boolean }> }
+    const planJson = cramRow.plan_json as {
+      days?: Array<{ kind: string; dateIso: string; completed: boolean }>
+    }
     if (Array.isArray(planJson.days)) {
-      const updatedPlan = {
-        ...planJson,
-        days: planJson.days.map((d) =>
-          d.kind === 'unit-test' ? { ...d, completed: true } : d
-        ),
+      const hasDueFinalDay = planJson.days.some(
+        (d) => d.kind === 'unit-test' && d.dateIso <= studentTodayIso
+      )
+      if (hasDueFinalDay) {
+        const updatedPlan = {
+          ...planJson,
+          days: planJson.days.map((d) =>
+            d.kind === 'unit-test' && d.dateIso <= studentTodayIso
+              ? { ...d, completed: true }
+              : d
+          ),
+        }
+        await supabase
+          .from('cram_plans')
+          .update({ plan_json: updatedPlan, updated_at: nowIso })
+          .eq('id', cramRow.id)
       }
-      await supabase
-        .from('cram_plans')
-        .update({ plan_json: updatedPlan, updated_at: nowIso })
-        .eq('id', cramRow.id)
     }
   }
 

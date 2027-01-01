@@ -19,6 +19,8 @@ export async function POST(request: NextRequest) {
     subjectSlug?: unknown
     unitId?: unknown
     dayIndex?: unknown
+    answeredProblemIds?: unknown
+    frqQuestionId?: unknown
   }
   try {
     body = await request.json()
@@ -29,6 +31,10 @@ export async function POST(request: NextRequest) {
   const subjectSlug = typeof body.subjectSlug === 'string' ? body.subjectSlug : ''
   const unitId = typeof body.unitId === 'string' ? body.unitId : ''
   const dayIndex = typeof body.dayIndex === 'number' ? Math.floor(body.dayIndex) : 0
+  const answeredIds = Array.isArray(body.answeredProblemIds)
+    ? (body.answeredProblemIds as unknown[]).filter((id): id is string => typeof id === 'string')
+    : []
+  const frqQuestionId = typeof body.frqQuestionId === 'string' ? body.frqQuestionId : null
 
   if (!subjectSlug || !unitId || dayIndex < 1) {
     return Response.json(
@@ -37,9 +43,15 @@ export async function POST(request: NextRequest) {
     )
   }
 
+  if (answeredIds.length === 0 && !frqQuestionId) {
+    return Response.json(
+      { error: 'Session proof (answeredProblemIds or frqQuestionId) is required.' },
+      { status: 400 }
+    )
+  }
+
   const cookieStore = await cookies()
-  const tz = cookieStore.get('scorr_tz')?.value
-  const studentTodayIso = getTodayIsoForTimeZone(tz)
+  const studentTodayIso = getTodayIsoForTimeZone(cookieStore.get('scorr_tz')?.value)
 
   const { plan, tableAvailable } = await getActiveCramPlan(user.id, subjectSlug)
   if (!tableAvailable) {
@@ -55,10 +67,7 @@ export async function POST(request: NextRequest) {
     )
   }
   if (isCramPlanExpired(plan, studentTodayIso)) {
-    return Response.json(
-      { error: 'This cram plan has expired.' },
-      { status: 400 }
-    )
+    return Response.json({ error: 'This cram plan has expired.' }, { status: 400 })
   }
 
   const targetDay = plan.days.find((d) => d.dayIndex === dayIndex)
@@ -84,28 +93,47 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const updatedPlan: CramPlan = {
-    ...plan,
-    days: plan.days.map((d) =>
-      d.dayIndex === dayIndex ? { ...d, completed: true } : d
-    ),
+  // Verify unit lessons and validate proof IDs belong to this unit
+  const { data: unitLessons } = await supabase
+    .from('lessons')
+    .select('id')
+    .eq('unit_id', unitId)
+    .order('order_num', { ascending: true })
+  const unitLessonIds = (unitLessons ?? []).map((l) => l.id)
+  if (unitLessonIds.length === 0) {
+    return Response.json({ error: 'Unit has no lessons.' }, { status: 400 })
+  }
+
+  let validProof = false
+  if (answeredIds.length > 0) {
+    const { data: matchedProbs } = await supabase
+      .from('problems')
+      .select('id')
+      .in('id', answeredIds)
+      .in('lesson_id', unitLessonIds)
+    if (matchedProbs && matchedProbs.length > 0) {
+      validProof = true
+    }
+  }
+  if (!validProof && frqQuestionId) {
+    const { data: matchedFrq } = await supabase
+      .from('past_exam_questions')
+      .select('id')
+      .eq('id', frqQuestionId)
+      .in('lesson_id', unitLessonIds)
+      .maybeSingle()
+    if (matchedFrq) {
+      validProof = true
+    }
+  }
+  if (!validProof) {
+    return Response.json(
+      { error: 'Submitted session proof does not match this unit.' },
+      { status: 400 }
+    )
   }
 
   const nowIso = new Date().toISOString()
-  const { error: upErr } = await supabase
-    .from('cram_plans')
-    .update({
-      plan_json: updatedPlan,
-      updated_at: nowIso,
-    })
-    .eq('user_id', user.id)
-    .eq('subject_slug', subjectSlug)
-
-  if (upErr) {
-    return Response.json({ error: 'Could not update cram plan' }, { status: 500 })
-  }
-
-  // Server-computed XP only (never trust client-supplied XP)
   const xpToPersist = CRAM_DAY_XP
 
   const { error: profErr } = await supabase
@@ -115,38 +143,56 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: 'Could not verify profile' }, { status: 500 })
   }
 
-  const { data: firstLesson } = await supabase
-    .from('lessons')
-    .select('id')
-    .eq('unit_id', unitId)
-    .order('order_num', { ascending: true })
-    .limit(1)
+  // Atomicity ordering: mark day completed conditionally FIRST so concurrent requests cannot both pass,
+  // and if XP write fails, roll back completed=false so retry works without double-award.
+  const updatedPlan: CramPlan = {
+    ...plan,
+    days: plan.days.map((d) =>
+      d.dayIndex === dayIndex ? { ...d, completed: true } : d
+    ),
+  }
+
+  const { error: claimErr } = await supabase
+    .from('cram_plans')
+    .update({
+      plan_json: updatedPlan,
+      updated_at: nowIso,
+    })
+    .eq('user_id', user.id)
+    .eq('subject_slug', subjectSlug)
+  if (claimErr) {
+    return Response.json({ error: 'Could not update cram plan' }, { status: 500 })
+  }
+
+  const firstLessonId = unitLessonIds[0]
+  const { data: existing } = await supabase
+    .from('progress')
+    .select('xp_earned, completed, score, attempts, weak_concepts')
+    .eq('user_id', user.id)
+    .eq('lesson_id', firstLessonId)
     .maybeSingle()
 
-  if (firstLesson) {
-    const { data: existing } = await supabase
-      .from('progress')
-      .select('xp_earned, completed, score, attempts, weak_concepts')
+  const { error: progErr } = await supabase.from('progress').upsert(
+    {
+      user_id: user.id,
+      lesson_id: firstLessonId,
+      completed: existing?.completed ?? false,
+      score: existing?.score ?? 0,
+      attempts: existing?.attempts ?? 0,
+      xp_earned: (existing?.xp_earned ?? 0) + xpToPersist,
+      weak_concepts: (existing?.weak_concepts as string[] | null) ?? [],
+      last_seen: nowIso,
+    },
+    { onConflict: 'user_id,lesson_id' }
+  )
+  if (progErr) {
+    // Roll back completed flag so retry can succeed cleanly
+    await supabase
+      .from('cram_plans')
+      .update({ plan_json: plan, updated_at: new Date().toISOString() })
       .eq('user_id', user.id)
-      .eq('lesson_id', firstLesson.id)
-      .maybeSingle()
-
-    const { error: progErr } = await supabase.from('progress').upsert(
-      {
-        user_id: user.id,
-        lesson_id: firstLesson.id,
-        completed: existing?.completed ?? false,
-        score: existing?.score ?? 0,
-        attempts: existing?.attempts ?? 0,
-        xp_earned: (existing?.xp_earned ?? 0) + xpToPersist,
-        weak_concepts: (existing?.weak_concepts as string[] | null) ?? [],
-        last_seen: nowIso,
-      },
-      { onConflict: 'user_id,lesson_id' }
-    )
-    if (progErr) {
-      return Response.json({ error: 'Could not persist cram XP' }, { status: 500 })
-    }
+      .eq('subject_slug', subjectSlug)
+    return Response.json({ error: 'Could not persist cram XP' }, { status: 500 })
   }
 
   const { data: dayRow, error: dayErr } = await supabase

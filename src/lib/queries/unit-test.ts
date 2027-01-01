@@ -102,8 +102,7 @@ export function selectUnitTestFrq<T extends { id: string }>(
 export async function getUnitTestData(
   subjectSlug: string,
   unitId: string,
-  userId: string,
-  requestedSeed?: number
+  userId: string
 ): Promise<UnitTestPayload | null> {
   const supabase = await createClient()
 
@@ -146,10 +145,8 @@ export async function getUnitTestData(
     if (attempts.length > 0) bestAttemptPct = attempts[0].score_pct
   }
 
-  const attemptSeed =
-    typeof requestedSeed === 'number' && Number.isFinite(requestedSeed) && requestedSeed > 0
-      ? Math.floor(requestedSeed)
-      : attemptCount + 1
+  // Server-derived seed from recorded attempt count (student cannot enumerate/tamper)
+  const attemptSeed = attemptCount + 1
 
   // Fetch problems WITHOUT correct_index, explanation, or hints during test
   const { data: rawProblems } = await supabase

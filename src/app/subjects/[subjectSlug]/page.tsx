@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { getTodayIsoForTimeZone } from '@/lib/date/local-today'
@@ -48,12 +48,16 @@ export default async function SubjectPage({ params }: Props) {
     />
   )
 
-  if (!course || !course.units.some((u) => u.lessons.length > 0)) {
+  if (!course) {
+    notFound()
+  }
+
+  if (!course.units.some((u) => u.lessons.length > 0)) {
     return (
       <div className="min-h-screen">
         {header}
         <main className="mx-auto max-w-[1280px] px-4 pb-14 pt-6 min-[861px]:px-6">
-          <Breadcrumbs items={[{ label: 'Dashboard', href: '/dashboard' }, { label: 'Subject' }]} />
+          <Breadcrumbs items={[{ label: 'Dashboard', href: '/dashboard' }, { label: course.subjectTitle }]} />
           <section className="scorr-card mt-4">
             <h1 className="text-[1.4rem] font-extrabold">This subject is not live yet</h1>
             <p className="mt-2 text-[0.98rem]" style={{ color: 'var(--muted)' }}>
@@ -68,7 +72,9 @@ export default async function SubjectPage({ params }: Props) {
     )
   }
 
-  const home = buildSubjectHome(course, progressRows)
+  const cookieStore = await cookies()
+  const studentTodayIso = getTodayIsoForTimeZone(cookieStore.get('scorr_tz')?.value)
+  const home = buildSubjectHome(course, progressRows, studentTodayIso)
   const { mission, estimatedScore } = home
 
   const weakByLesson = new Map(
@@ -94,15 +100,13 @@ export default async function SubjectPage({ params }: Props) {
       })),
     }))
 
-  const cookieStore = await cookies()
-  const studentTodayIso = getTodayIsoForTimeZone(cookieStore.get('scorr_tz')?.value)
   const activeCramDay = cramResult.plan
     ? getTodaysCramDay(cramResult.plan, studentTodayIso)
     : null
   const cramHref =
     cramResult.plan && activeCramDay
       ? activeCramDay.kind === 'unit-test'
-        ? `/learn/${subjectSlug}/${cramResult.plan.unitId}/test`
+        ? `/learn/${subjectSlug}/${cramResult.plan.unitId}/test?fromCram=1`
         : `/learn/${subjectSlug}/${cramResult.plan.unitId}/cram?day=${activeCramDay.dayIndex}`
       : undefined
 

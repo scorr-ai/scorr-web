@@ -68,6 +68,12 @@ export function QuickChecksCard({
         ),
       })
       const data = await res.json()
+      if (!res.ok) {
+        setAnswerState('wrong')
+        setMistakeType(null)
+        setExplanation(data.error ?? 'Could not check answer right now. Please try again.')
+        return
+      }
       setExplanation(data.explanation ?? problem.explanation ?? '')
       if (typeof data.correctIndex === 'number') setCorrectIndex(data.correctIndex)
 
@@ -244,8 +250,12 @@ export function QuickChecksCard({
         >
           <b className="block">
             {answerState === 'revealed'
-              ? 'Shown — saved to your mistake notebook'
-              : 'Not quite — saved to your mistake notebook'}
+              ? mistakeType
+                ? 'Shown — saved to your mistake notebook'
+                : 'Shown'
+              : mistakeType
+              ? 'Not quite — saved to your mistake notebook'
+              : 'Could not verify answer'}
           </b>
           {mistakeType && (
             <p

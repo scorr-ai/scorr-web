@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ChevronDown, Flame } from 'lucide-react'
+import { TimezoneSync } from '@/components/nav/timezone-sync'
 import type { LessonWithProblems, Problem } from '@/lib/queries/lessons'
 import type { CourseStructure, CourseUnit } from '@/lib/queries/course'
 import { getScenariosForLesson, resolveSimType, type SimScenario } from '@/lib/lesson/scenarios'
@@ -152,9 +153,9 @@ function splitConceptBites(conceptNote: string): string[] {
     }
   }
 
-  const list = cleaned.length > 0 ? cleaned : [conceptNote.slice(0, MAX_BITE_CHARS)]
+  const list = cleaned.length > 0 ? cleaned : [conceptNote]
 
-  // Group adjacent chunks up to MAX_BITE_CHARS and cap at 3 bites (never fold all remaining into one mega-bite)
+  // Group adjacent chunks up to MAX_BITE_CHARS
   const budgeted: string[] = []
   for (const c of list) {
     const lastIdx = budgeted.length - 1
@@ -165,7 +166,21 @@ function splitConceptBites(conceptNote: string): string[] {
     }
   }
 
-  return budgeted.slice(0, 3)
+  // Never discard content past bite 3: merge smallest adjacent pair until <= 4 bites (keeps flow <= 12 steps)
+  while (budgeted.length > 4) {
+    let bestIdx = 0
+    let bestLen = Infinity
+    for (let i = 0; i < budgeted.length - 1; i++) {
+      const pairLen = budgeted[i].length + budgeted[i + 1].length
+      if (pairLen < bestLen) {
+        bestLen = pairLen
+        bestIdx = i
+      }
+    }
+    budgeted.splice(bestIdx, 2, `${budgeted[bestIdx]}\n\n${budgeted[bestIdx + 1]}`)
+  }
+
+  return budgeted
 }
 
 const UNIT1_PREDICT: Record<string, PredictPrompt> = {
@@ -438,6 +453,7 @@ export function LessonFlow({
 
   return (
     <div className="min-h-screen">
+      <TimezoneSync />
       {/* Top Bar with Subject -> Unit Switcher -> Topic */}
       <header
         className="sticky top-0 z-30 border-b backdrop-blur-md"

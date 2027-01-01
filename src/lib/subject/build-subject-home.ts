@@ -47,7 +47,8 @@ export function normalizeLessonScore(raw: number | null | undefined): number {
  */
 export function buildSubjectHome(
   course: CourseStructure,
-  allProgressRows: HomeProgressRow[]
+  allProgressRows: HomeProgressRow[],
+  studentTodayIso?: string
 ): SubjectHome {
   const units = course.units
   const allLessons: FlatLesson[] = units.flatMap((u) =>
@@ -119,6 +120,6 @@ export function buildSubjectHome(
     completedCount: allLessons.filter((l) => l.isCompleted).length,
     totalLessons: allLessons.length,
     lastActiveAt,
-    daysToExam: examDate ? getDaysUntilExam(examDate) : null,
+    daysToExam: examDate ? getDaysUntilExam(examDate, studentTodayIso) : null,
   }
 }

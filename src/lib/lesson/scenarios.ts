@@ -16,8 +16,8 @@ export function resolveSimType(
   simType: string | null,
   subjectSlug?: string
 ): string | null {
-  if (simType) return simType
   if (subjectSlug && subjectSlug !== 'ap-physics-1') return null
+  if (simType) return simType
   if (apTopic === '1.A') return 'numberline'
   if (apTopic === '1.B') return 'velocity-graph'
   if (apTopic === '1.C') return 'acceleration-graph'
@@ -274,7 +274,7 @@ export function getScenariosForLesson(
     : {}
   if (bySim[resolved]) return bySim[resolved]
 
-  const unit2Scenario = UNIT_2_SCENARIOS[resolved]
+  const unit2Scenario = isPhysics1 ? UNIT_2_SCENARIOS[resolved] : undefined
   if (unit2Scenario) {
     return [unit2Scenario]
   }

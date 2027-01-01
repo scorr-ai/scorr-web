@@ -52,6 +52,9 @@ export async function getCourseStructure(
       .select('id, title, slug')
       .eq('slug', subjectSlug)
       .single()
+    if (basic.error && basic.error.code !== 'PGRST116') {
+      throw new Error('Could not load course structure')
+    }
     subject = basic.data
   } else {
     subject = withDate.data

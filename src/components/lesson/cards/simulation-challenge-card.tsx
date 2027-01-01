@@ -33,20 +33,15 @@ export function SimulationChallengeCard({
       }
       setHistory((prev) => {
         const last = prev[prev.length - 1]
-        if (
-          last &&
-          last.type === st.type &&
-          last.position === st.position &&
-          last.displacement === st.displacement &&
-          last.distance === st.distance &&
-          last.velocity === st.velocity &&
-          last.accel === st.accel &&
-          last.angle === st.angle &&
-          last.speed === st.speed &&
-          last.cliffHeight === st.cliffHeight &&
-          last.selectedEquation === st.selectedEquation
-        ) {
-          return prev
+        if (last) {
+          const lastEntries = Object.entries(last)
+          const curEntries = Object.entries(st)
+          if (
+            lastEntries.length === curEntries.length &&
+            curEntries.every(([k, v]) => (last as unknown as Record<string, unknown>)[k] === v)
+          ) {
+            return prev
+          }
         }
         const next = [...prev.slice(-200), st]
         if (scenario.checkSuccess(st, next)) {

@@ -18,9 +18,13 @@ export function resolveExamDate(subjectSlug: string, dbExamDate: string | null |
   return FALLBACK_EXAM_DATES[subjectSlug] ?? null
 }
 
-export function getDaysUntilExam(examDateIso: string = AP_PHYSICS_1_EXAM_DATE): number {
-  const now = new Date()
-  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+export function getDaysUntilExam(
+  examDateIso: string = AP_PHYSICS_1_EXAM_DATE,
+  studentTodayIso?: string
+): number {
+  const todayStr = studentTodayIso ?? new Date().toISOString().slice(0, 10)
+  const [ty, tm, td] = todayStr.split('-').map(Number)
+  const todayUtc = Date.UTC(ty, (tm || 1) - 1, td || 1)
   const [y, m, d] = examDateIso.split('-').map(Number)
   const targetUtc = Date.UTC(y, (m || 5) - 1, d || 1)
   const diffDays = Math.ceil((targetUtc - todayUtc) / (1000 * 60 * 60 * 24))

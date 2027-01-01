@@ -1,6 +1,17 @@
 import { createClient } from '@/lib/supabase/server'
 import type { CramPlan } from '@/lib/cram/cram-plan'
 
+function isValidCalendarDate(iso: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false
+  const [y, m, d] = iso.split('-').map(Number)
+  const dt = new Date(Date.UTC(y, m - 1, d))
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  )
+}
+
 export function isValidCramPlanShape(raw: unknown): raw is CramPlan {
   if (!raw || typeof raw !== 'object') return false
   const p = raw as Partial<CramPlan>
@@ -10,22 +21,41 @@ export function isValidCramPlanShape(raw: unknown): raw is CramPlan {
     typeof p.unitId !== 'string' ||
     !p.unitId.trim() ||
     typeof p.unitTitle !== 'string' ||
+    !p.unitTitle.trim() ||
     typeof p.testDate !== 'string' ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(p.testDate) ||
+    !isValidCalendarDate(p.testDate) ||
     !Array.isArray(p.days) ||
-    p.days.length === 0
+    p.days.length < 2 ||
+    p.days.length > 14
   ) {
     return false
   }
-  return p.days.every(
-    (d) =>
-      d &&
-      typeof d === 'object' &&
-      typeof d.dayIndex === 'number' &&
-      typeof d.dateIso === 'string' &&
-      (d.kind === 'retrieval' || d.kind === 'unit-test') &&
-      Array.isArray(d.lessonIds)
-  )
+
+  const seenDates = new Set<string>()
+  const seenIndices = new Set<number>()
+  for (let i = 0; i < p.days.length; i++) {
+    const d = p.days[i]
+    if (
+      !d ||
+      typeof d !== 'object' ||
+      typeof d.dayIndex !== 'number' ||
+      d.dayIndex !== i + 1 ||
+      typeof d.dateIso !== 'string' ||
+      !isValidCalendarDate(d.dateIso) ||
+      d.dateIso > p.testDate ||
+      seenDates.has(d.dateIso) ||
+      seenIndices.has(d.dayIndex) ||
+      !Array.isArray(d.lessonIds)
+    ) {
+      return false
+    }
+    const isLast = i === p.days.length - 1
+    if (isLast && (d.kind !== 'unit-test' || d.dateIso !== p.testDate)) return false
+    if (!isLast && d.kind !== 'retrieval') return false
+    seenDates.add(d.dateIso)
+    seenIndices.add(d.dayIndex)
+  }
+  return true
 }
 
 export async function getActiveCramPlan(

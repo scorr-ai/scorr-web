@@ -50,7 +50,7 @@ export default async function DashboardPage() {
   const cookieStore = await cookies()
   const studentTodayIso = getTodayIsoForTimeZone(cookieStore.get('scorr_tz')?.value)
 
-  const homes = courses.map((c) => buildSubjectHome(c, progressRows))
+  const homes = courses.map((c) => buildSubjectHome(c, progressRows, studentTodayIso))
   const focus = pickFocusSubject(homes)
   const firstName = getStudentFirstName(user)
   const focusCram = focus ? await getActiveCramPlan(user.id, focus.course.subjectSlug) : null
@@ -59,7 +59,7 @@ export default async function DashboardPage() {
   const cramHref =
     focus && focusCram?.plan && activeCramDay
       ? activeCramDay.kind === 'unit-test'
-        ? `/learn/${focus.course.subjectSlug}/${focusCram.plan.unitId}/test`
+        ? `/learn/${focus.course.subjectSlug}/${focusCram.plan.unitId}/test?fromCram=1`
         : `/learn/${focus.course.subjectSlug}/${focusCram.plan.unitId}/cram?day=${activeCramDay.dayIndex}`
       : undefined
 

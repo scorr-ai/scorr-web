@@ -17,6 +17,21 @@ export async function completeLessonAction(
   } = await supabase.auth.getUser()
   if (!user) return { error: 'Unauthorized' }
 
+  // Fetch authoritative lesson xp_reward & problem count so client cannot pass arbitrary XP/score
+  const [{ data: lessonRow }, { count: probCount }] = await Promise.all([
+    supabase.from('lessons').select('id, xp_reward').eq('id', lessonId).single(),
+    supabase.from('problems').select('id', { count: 'exact', head: true }).eq('lesson_id', lessonId),
+  ])
+  if (!lessonRow) return { error: 'Lesson not found' }
+
+  const baseXp = Math.max(0, Math.min(100, lessonRow.xp_reward ?? 20))
+  const maxCheckXp = Math.min(5, probCount ?? 0) * 5
+  const maxFrqBonus = 25
+  const maxAllowedXp = baseXp + maxCheckXp + maxFrqBonus
+
+  const boundedXp = Math.min(maxAllowedXp, Math.max(0, Math.round(Number(xpEarned) || 0)))
+  const boundedScore = Math.min(100, Math.max(0, Math.round(Number(score) || 0)))
+
   // Ensure a profiles row exists (progress.user_id and daily_activity.user_id FK to profiles.id)
   await supabase
     .from('profiles')
@@ -33,8 +48,8 @@ export async function completeLessonAction(
     .single()
 
   // Prevent double-counting XP or lowering best score on revisit
-  const bestXp = Math.max(existing?.xp_earned ?? 0, xpEarned)
-  const bestScore = Math.max(existing?.score ?? 0, score)
+  const bestXp = Math.max(existing?.xp_earned ?? 0, boundedXp)
+  const bestScore = Math.max(existing?.score ?? 0, boundedScore)
   const deltaXp = Math.max(0, bestXp - (existing?.xp_earned ?? 0))
   const isFirstCompletion = !existing?.completed
 
