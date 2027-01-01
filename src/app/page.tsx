@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { ScorrLogo } from '@/components/brand/scorr-logo'
 import {
   ArrowRight,
   BookOpen,
@@ -31,11 +32,13 @@ export const metadata: Metadata = {
     url: '/',
     siteName: 'Scorr',
     type: 'website',
+    images: [{ url: '/scorr-icon.svg', width: 512, height: 512, alt: 'Scorr Orbit S logo' }],
   },
   twitter: {
     card: 'summary',
     title: 'Scorr — AP Physics 1 score training',
     description: DESCRIPTION,
+    images: ['/scorr-icon.svg'],
   },
 }
 
@@ -43,18 +46,7 @@ const SIGN_UP = '/auth/sign-up'
 const SIGN_IN = '/auth/sign-in'
 
 function Logo() {
-  return (
-    <span className="inline-flex items-center gap-2.5">
-      <span
-        aria-hidden="true"
-        className="grid h-9 w-9 place-items-center rounded-[11px] text-[1.05rem] font-black text-white"
-        style={{ background: 'linear-gradient(135deg, var(--teal-bright), var(--violet))' }}
-      >
-        S
-      </span>
-      <span className="text-[1.35rem] font-black tracking-tight">Scorr</span>
-    </span>
-  )
+  return <ScorrLogo size={36} />
 }
 
 function PreviewCard() {

@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Flame } from 'lucide-react'
 import { signOut } from '@/app/auth/actions'
 import { TimezoneSync } from '@/components/nav/timezone-sync'
+import { ScorrLogo } from '@/components/brand/scorr-logo'
 
 interface HomeHeaderProps {
   initials: string
@@ -25,15 +26,7 @@ export function HomeHeader({ initials, streakDays, totalXp }: HomeHeaderProps) {
           className="flex min-h-[44px] items-center gap-2 text-[1.45rem] font-extrabold tracking-[-0.03em]"
           style={{ color: 'var(--ink)' }}
         >
-          <span
-            aria-hidden="true"
-            className="h-[11px] w-[11px] rounded-full"
-            style={{
-              background: 'var(--teal-bright)',
-              boxShadow: '0 0 0 4px var(--mint)',
-            }}
-          />
-          <span>Scorr</span>
+          <ScorrLogo size={34} wordmarkClassName="text-[1.45rem] font-extrabold tracking-[-0.03em]" />
         </Link>
 
         <div className="ml-auto flex items-center gap-2">
