@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
 
 export type Lesson = {
   id: string
@@ -66,6 +67,7 @@ export async function getLessonWithProblems(
   lessonId: string
 ): Promise<LessonWithProblems | null> {
   const supabase = await createClient()
+  const service = createServiceClient()
 
   const { data: lesson, error: lessonError } = await supabase
     .from('lessons')
@@ -73,10 +75,13 @@ export async function getLessonWithProblems(
     .eq('id', lessonId)
     .single()
 
-  if (lessonError || !lesson) return null
+  if (lessonError || !lesson) {
+    console.error('[getLessonWithProblems] lessonError:', lessonId, lessonError)
+    return null
+  }
 
   // Fetch problems WITHOUT correct_index or explanation — never send answers/explanations to client
-  let { data: problems, error: probError } = await supabase
+  let { data: problems, error: probError } = await service
     .from('problems')
     .select('id, lesson_id, question, options, difficulty, concept, hints, mistake_type')
     .eq('lesson_id', lessonId)
@@ -84,7 +89,7 @@ export async function getLessonWithProblems(
 
   // Graceful fallback if 006_problem_hints_and_mistakes.sql has not been run yet
   if (probError) {
-    const fallback = await supabase
+    const fallback = await service
       .from('problems')
       .select('id, lesson_id, question, options, difficulty, concept')
       .eq('lesson_id', lessonId)
@@ -93,10 +98,13 @@ export async function getLessonWithProblems(
     probError = fallback.error
   }
 
-  if (probError) return null
+  if (probError) {
+    console.error('[getLessonWithProblems] probError:', lessonId, probError)
+    return null
+  }
 
   // Fetch past exam questions WITHOUT rubric (rubric stays server-side only)
-  const { data: pastExamQuestions } = await supabase
+  const { data: pastExamQuestions } = await service
     .from('past_exam_questions')
     .select('id, lesson_id, year, exam_type, question_ref, points, difficulty, question_text, diagram_url, created_at')
     .eq('lesson_id', lessonId)
@@ -117,6 +125,7 @@ export async function getUserProgress(
   lessonId: string
 ): Promise<UserProgress | null> {
   const supabase = await createClient()
+  const service = createServiceClient()
 
   const { data } = await supabase
     .from('progress')
