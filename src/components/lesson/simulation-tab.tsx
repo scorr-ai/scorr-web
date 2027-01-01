@@ -91,8 +91,8 @@ function NumberLineSim({
   onSimStateChange?: (state: SimStateSnapshot) => void
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [position, setPosition] = useState(0) // x = 0 to 20
-  const [startPos] = useState(0)
+  const [position, setPosition] = useState(0)
+  const [startPos, setStartPos] = useState(0)
   const [distance, setDistance] = useState(0)
   const prevPos = useRef(0)
   const totalDist = useRef(0)
@@ -156,24 +156,23 @@ function NumberLineSim({
     }
     ctx.fillText('x (m)', right + 20, midY + 4)
 
-    // Fixed Start marker at x = 0
-    const originPx = toPixel(0)
+    // Fixed Start marker at x_i = startPos
+    const startPx = toPixel(startPos)
     ctx.save()
     ctx.setLineDash([4, 3])
     ctx.beginPath()
-    ctx.moveTo(originPx, midY - 22)
-    ctx.lineTo(originPx, midY + 14)
-    ctx.strokeStyle = '#94a3b8'
-    ctx.lineWidth = 1.5
+    ctx.moveTo(startPx, midY - 22)
+    ctx.lineTo(startPx, midY + 14)
+    ctx.strokeStyle = '#6366f1'
+    ctx.lineWidth = 1.8
     ctx.stroke()
     ctx.restore()
-    ctx.fillStyle = '#64748b'
+    ctx.fillStyle = '#6366f1'
     ctx.font = 'bold 9px sans-serif'
     ctx.textAlign = 'center'
-    ctx.fillText('START', originPx, midY + 34)
+    ctx.fillText(`START (${startPos >= 0 ? '+' : ''}${startPos})`, startPx, midY + 34)
 
     // Displacement arrow
-    const startPx = toPixel(startPos)
     const curPx = toPixel(position)
     if (Math.abs(curPx - startPx) > 2) {
       ctx.beginPath()
@@ -211,6 +210,26 @@ function NumberLineSim({
     ctx.fillText(position.toFixed(0), puckPx, midY + 3.5)
 
   }, [position, startPos])
+
+  const handleStartPosChange = (nextStart: number) => {
+    setStartPos(nextStart)
+    setPosition(nextStart)
+    prevPos.current = nextStart
+    totalDist.current = 0
+    setDistance(0)
+    onChange?.({
+      position: nextStart,
+      displacement: 0,
+      distance: 0,
+    })
+    onSimStateChange?.({
+      type: 'numberline',
+      position: nextStart,
+      displacement: 0,
+      distance: 0,
+      interacted: true,
+    })
+  }
 
   const updatePosition = (newPos: number) => {
     const clamped = Math.max(-10, Math.min(10, Math.round(newPos * 2) / 2))
@@ -251,12 +270,35 @@ function NumberLineSim({
 
   return (
     <div className="flex flex-col h-full px-4 py-4 gap-4">
-      <div>
-        <h3 className="font-semibold text-[var(--ink)] text-sm">Number Line: Position vs Displacement</h3>
-        <p className="text-xs text-[var(--muted)] mt-0.5">
-          Drag the <span className="font-bold text-[var(--violet)]">violet puck</span> on the track or use the{' '}
-          <span className="font-bold text-[var(--teal)]">teal slider</span> below.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="font-semibold text-[var(--ink)] text-sm">Number Line: Position vs Displacement</h3>
+          <p className="text-xs text-[var(--muted)] mt-0.5">
+            Drag the <span className="font-bold text-[var(--violet)]">violet puck</span> on the track or use the{' '}
+            <span className="font-bold text-[var(--teal)]">teal slider</span> below.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Starting position x_i">
+          <span className="text-[0.72rem] font-bold text-[var(--muted)]">Start x_i:</span>
+          {[-6, -3, 0, 3, 6].map((preset) => {
+            const active = startPos === preset
+            return (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => handleStartPosChange(preset)}
+                className="scorr-mono min-h-[32px] rounded-lg px-2.5 text-xs font-extrabold transition-colors"
+                style={{
+                  background: active ? 'var(--violet)' : 'var(--card2)',
+                  color: active ? '#fff' : 'var(--ink)',
+                  border: `1px solid ${active ? 'var(--violet)' : 'var(--line)'}`,
+                }}
+              >
+                {preset > 0 ? `+${preset}` : preset} m
+              </button>
+            )
+          })}
+        </div>
       </div>
 
       <canvas
@@ -297,13 +339,29 @@ function NumberLineSim({
 
       <div className="grid grid-cols-3 gap-3">
         {[
-          { label: 'Position', value: `${position.toFixed(1)} m`, color: 'text-[var(--teal)]' },
-          { label: 'Displacement', value: `${(position - startPos).toFixed(1)} m`, color: 'text-[var(--violet)]' },
-          { label: 'Distance', value: `${distance.toFixed(1)} m`, color: 'text-[var(--amber)]' },
-        ].map(({ label, value, color }) => (
+          {
+            label: 'Position (x_f)',
+            value: `${position >= 0 ? '+' : ''}${position.toFixed(1)} m`,
+            sub: `Start x_i = ${startPos >= 0 ? '+' : ''}${startPos.toFixed(1)} m`,
+            color: 'text-[var(--teal)]',
+          },
+          {
+            label: 'Displacement (Δx)',
+            value: `${position - startPos >= 0 ? '+' : ''}${(position - startPos).toFixed(1)} m`,
+            sub: 'x_f − x_i',
+            color: 'text-[var(--violet)]',
+          },
+          {
+            label: 'Distance',
+            value: `${distance.toFixed(1)} m`,
+            sub: 'Total path walked',
+            color: 'text-[var(--amber)]',
+          },
+        ].map(({ label, value, sub, color }) => (
           <div key={label} className="bg-[var(--card2)] rounded-xl p-3 text-center border border-[var(--line)]">
             <p className="text-xs text-[var(--muted)] mb-1">{label}</p>
             <p className={`font-bold text-sm ${color}`}>{value}</p>
+            <p className="text-[0.7rem] text-[var(--muted)] mt-0.5">{sub}</p>
           </div>
         ))}
       </div>
