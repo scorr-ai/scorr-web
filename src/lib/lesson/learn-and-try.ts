@@ -433,6 +433,27 @@ export const LEARN_TRY_BITES_BY_TOPIC: Record<string, LearnTryBite[]> = {
         hints: ['Use K = ½mv².', 'Square 6.0 first (36), then multiply by ½(4.0) = 2.0.'],
       },
     },
+    {
+      id: 'ap-physics-1-3a-scale',
+      title: 'Computing ΔK without the (Δv)² trap',
+      diagram: 'kinetic-energy',
+      summary:
+        'To find the change in kinetic energy, square each speed before subtracting: ΔK = ½m(v_f² − v_i²). Never compute ½m(v_f − v_i)².',
+      skillLabel: 'Compute ΔK = ½m(v_f² − v_i²) accurately',
+      workedExample: {
+        prompt: 'A 2.0 kg cart speeds up from 3.0 m/s to 5.0 m/s. Find ΔK.',
+        steps: [
+          { label: 'Formula', text: 'ΔK = ½ m (v_f² − v_i²)' },
+          { label: 'Substitute', text: 'ΔK = ½(2.0)(25 − 9) = 16 J' },
+        ],
+      },
+      tryIt: {
+        numericId: 'ap-physics-1-3a-scale',
+        question: 'A 1.0 kg cart accelerates from 2.0 m/s to 6.0 m/s. What is ΔK?',
+        unit: 'J',
+        hints: ['Square 6.0 and 2.0 before subtracting.', 'ΔK = ½(1.0)(36 − 4).'],
+      },
+    },
   ],
   '3.2': [
     {
@@ -454,6 +475,27 @@ export const LEARN_TRY_BITES_BY_TOPIC: Record<string, LearnTryBite[]> = {
         question: 'A 30 N rope pulls a crate 4.0 m at 60° above the horizontal. How much work does the rope do?',
         unit: 'J',
         hints: ['Use W = F d cos 60°.', 'cos 60° = 0.5.'],
+      },
+    },
+    {
+      id: 'ap-physics-1-3b-wet',
+      title: 'Work-Energy Theorem & F–x graph area',
+      diagram: 'work-angle',
+      summary:
+        'Net work equals ΔK (W_net = K_f − K_i). When force varies with position x, work equals the area under the F–x graph.',
+      skillLabel: 'Find work from F–x area and apply W_net = ΔK',
+      workedExample: {
+        prompt: 'A force increases linearly from 0 N to 10 N over 4.0 m. Find the work done.',
+        steps: [
+          { label: 'Shape', text: 'Triangle under F–x graph: Area = ½ × base × height' },
+          { label: 'Calculate', text: 'W = ½(4.0)(10) = +20 J' },
+        ],
+      },
+      tryIt: {
+        numericId: 'ap-physics-1-3b-wet',
+        question: 'A horizontal force increases linearly from 0 N to 12 N over 5.0 m. How much work is done?',
+        unit: 'J',
+        hints: ['Find the area of the triangle under the F–x graph.', '½ × 5.0 × 12.'],
       },
     },
   ],
@@ -479,6 +521,27 @@ export const LEARN_TRY_BITES_BY_TOPIC: Record<string, LearnTryBite[]> = {
         hints: ['Use U_s = ½ k x².', '0.20² = 0.04, and ½(800) = 400.'],
       },
     },
+    {
+      id: 'ap-physics-1-3c-ug',
+      title: 'ΔU_g and system choice',
+      diagram: 'potential-energy',
+      summary:
+        'Near Earth, ΔU_g = mg(y_f − y_i) depends only on height change Δy, never on where you place y = 0. Without Earth in the system, U_g is zero.',
+      skillLabel: 'Calculate ΔU_g and connect it to system boundaries',
+      workedExample: {
+        prompt: 'A 3.0 kg box is lifted from y = 1.0 m to y = 3.0 m (g = 10 m/s²). Find ΔU_g.',
+        steps: [
+          { label: 'Height change', text: 'Δy = 3.0 − 1.0 = +2.0 m' },
+          { label: 'Calculate', text: 'ΔU_g = (3.0)(10)(2.0) = +60 J' },
+        ],
+      },
+      tryIt: {
+        numericId: 'ap-physics-1-3c-ug',
+        question: 'A 2.0 kg book is lifted from y = 1.0 m to y = 3.5 m (g = 10 m/s²). What is ΔU_g of the book–Earth system?',
+        unit: 'J',
+        hints: ['Find Δy = 3.5 − 1.0 = 2.5 m first.', 'Multiply 2.0 × 10 × 2.5.'],
+      },
+    },
   ],
   '3.4': [
     {
@@ -500,6 +563,27 @@ export const LEARN_TRY_BITES_BY_TOPIC: Record<string, LearnTryBite[]> = {
         question: 'A motor lifts a 40 kg load 5.0 m vertically in 5.0 s (g = 10 m/s²). What average power does it deliver?',
         unit: 'W',
         hints: ['First find work W = mgh.', 'Then divide W by Δt = 5.0 s.'],
+      },
+    },
+    {
+      id: 'ap-physics-1-3d-fric',
+      title: 'Open systems with friction & bar charts',
+      diagram: 'energy-bar-chart',
+      summary:
+        'When kinetic friction acts, E_i + W_f = E_f: the missing mechanical energy appears as thermal energy on an energy bar chart.',
+      skillLabel: 'Track mechanical energy lost to friction on bar charts',
+      workedExample: {
+        prompt: 'A sled starts with U_i = 100 J and reaches the bottom with K_f = 64 J. How much energy did friction dissipate?',
+        steps: [
+          { label: 'Equation', text: 'E_lost = U_i − K_f' },
+          { label: 'Calculate', text: 'E_lost = 100 − 64 = 36 J' },
+        ],
+      },
+      tryIt: {
+        numericId: 'ap-physics-1-3d-fric',
+        question: 'A 2.0 kg sled starts from rest at height 5.0 m (g = 10 m/s²) and reaches the bottom with 70 J of kinetic energy. How much energy was dissipated by friction?',
+        unit: 'J',
+        hints: ['Compute initial U_i = mgh = 2.0 × 10 × 5.0.', 'Subtract K_f = 70 J from U_i.'],
       },
     },
   ],
@@ -526,6 +610,8 @@ export const TOPIC_ALIASES: Record<string, string> = {
   '3.3': '3.C',
   '3.D': '3.4',
   '3.4': '3.D',
+  '3.4–3.5': '3.4',
+  '3.5': '3.4',
 }
 
 export function normalizeApTopicKey(apTopic: string | null): string | null {

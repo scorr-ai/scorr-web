@@ -130,6 +130,12 @@ export const NUMERIC_ANSWER_KEYS: Record<string, NumericAnswerKey> = {
     explanation: 'K = ½ m v² = 0.5 × 4 × 6² = 2 × 36 = 72 J.',
     mistakeType: 'Forgot to square v or dropped ½ in K = ½mv²',
   },
+  'ap-physics-1-3a-scale': {
+    expectedValue: 16,
+    tolerance: 0.2,
+    explanation: 'ΔK = ½ m (v_f² − v_i²) = 0.5 × 1.0 × (6.0² − 2.0²) = 0.5 × (36 − 4) = 16 J.',
+    mistakeType: 'Computed ½m(v_f − v_i)² instead of ½m(v_f² − v_i²)',
+  },
 
   // 3.2 — Work
   '3b-work': {
@@ -137,6 +143,12 @@ export const NUMERIC_ANSWER_KEYS: Record<string, NumericAnswerKey> = {
     tolerance: 0.5,
     explanation: 'W = F d cos θ = 30 × 4 × cos 60° = 120 × 0.5 = 60 J.',
     mistakeType: 'Multiplied F × d without cos θ in W = Fd cos θ',
+  },
+  'ap-physics-1-3b-wet': {
+    expectedValue: 30,
+    tolerance: 0.5,
+    explanation: 'Area under the triangular F–x graph is W = ½ × base × height = ½ × 5.0 × 12 = 30 J.',
+    mistakeType: 'Used rectangle area F_max × d instead of triangle area ½ F_max × d',
   },
 
   // 3.3 — Potential Energy
@@ -146,6 +158,12 @@ export const NUMERIC_ANSWER_KEYS: Record<string, NumericAnswerKey> = {
     explanation: 'U_s = ½ k x² = 0.5 × 800 × (0.20)² = 400 × 0.04 = 16 J.',
     mistakeType: 'Forgot to square x or dropped ½ in U_s = ½kx²',
   },
+  'ap-physics-1-3c-ug': {
+    expectedValue: 50,
+    tolerance: 0.5,
+    explanation: 'ΔU_g = m g (y_f − y_i) = 2.0 × 10 × (3.5 − 1.0) = 20 × 2.5 = 50 J.',
+    mistakeType: 'Used final height 3.5 m instead of Δy = y_f − y_i = 2.5 m',
+  },
 
   // 3.4 — Conservation of Energy & Power
   '3d-power': {
@@ -153,5 +171,11 @@ export const NUMERIC_ANSWER_KEYS: Record<string, NumericAnswerKey> = {
     tolerance: 5,
     explanation: 'P = W / Δt = (m g h) / Δt = (40 × 10 × 5) / 5 = 2000 / 5 = 400 W.',
     mistakeType: 'Forgot to divide work by Δt when calculating power',
+  },
+  'ap-physics-1-3d-fric': {
+    expectedValue: 30,
+    tolerance: 0.5,
+    explanation: 'Initial potential energy U_i = 2.0 × 10 × 5.0 = 100 J. Final K_f = 70 J, so friction dissipated 100 − 70 = 30 J.',
+    mistakeType: 'Confused remaining kinetic energy with energy dissipated by friction',
   },
 }

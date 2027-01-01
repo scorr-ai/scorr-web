@@ -264,46 +264,139 @@ const UNIT_2_SCENARIOS: Record<string, SimScenario> = {
     checkSuccess: (s) => (s.speed ?? 0) >= 24,
     takeaway: 'F_c = mv²/r depends on v², so doubling speed quadruples the required grip.',
   },
-  'kinetic-energy': {
-    id: 'kinetic-energy-s1',
-    predictQuestion: 'If you double an object’s speed, what happens to its kinetic energy?',
-    predictOptions: ['Quadruples (4×)', 'Doubles (2×)'],
-    predictCorrectIndex: 0,
-    instruction: 'Adjust mass and speed until kinetic energy reaches at least 72 J, then try negative velocity.',
-    targetDescription: 'Reach K ≥ 72 J',
-    checkSuccess: (s) => (s.ke ?? 0) >= 72,
-    takeaway: 'K = ½mv² grows with v² and stays non-negative even when velocity is negative.',
-  },
-  'work-force-angle': {
-    id: 'work-force-angle-s1',
-    predictQuestion: 'At what angle between force and displacement does a nonzero force do ZERO work?',
-    predictOptions: ['90° (perpendicular)', '0° (parallel)', '180° (opposite)'],
-    predictCorrectIndex: 0,
-    instruction: 'Set θ = 90° to see zero work, then push θ past 90° to see negative work.',
-    targetDescription: 'Hit W = 0 J (90°) and W < 0 J',
-    checkSuccess: (_s, h) => h.some((x) => x.angle === 90) && h.some((x) => (x.work ?? 0) < 0),
-    takeaway: 'Only the parallel component F cos θ does work; perpendicular forces do zero work.',
-  },
-  'potential-energy': {
-    id: 'potential-energy-s1',
-    predictQuestion: 'If you compress a spring (x < 0) instead of stretching it, what sign is U_s?',
-    predictOptions: ['Positive (U_s = ½kx² ≥ 0)', 'Negative'],
-    predictCorrectIndex: 0,
-    instruction: 'Switch to Spring mode and compress or stretch the spring until U_s ≥ 18 J.',
-    targetDescription: 'Spring mode with U_s ≥ 18 J',
-    checkSuccess: (s) => s.peMode === 'spring' && (s.pe ?? 0) >= 18,
-    takeaway: 'Because x is squared in ½kx², both stretching and compressing store positive energy.',
-  },
-  'energy-conservation': {
-    id: 'energy-conservation-s1',
-    predictQuestion: 'When friction acts on a sliding sled, what happens to total mechanical energy K + U_g?',
-    predictOptions: ['Decreases (dissipated as thermal energy)', 'Stays constant'],
-    predictCorrectIndex: 0,
-    instruction: 'Turn Friction ON and compare Bottom K_f with Initial U_i.',
-    targetDescription: 'Observe K_f < U_i with Friction ON',
-    checkSuccess: (s) => Boolean(s.friction) && (s.eMech ?? 999) < (s.eInit ?? 0),
-    takeaway: 'Without friction K + U is conserved; with friction, W_f < 0 reduces mechanical energy.',
-  },
+}
+
+const UNIT_3_SCENARIOS: Record<string, SimScenario[]> = {
+  '3.1': [
+    {
+      id: '3a-s1',
+      predictQuestion: 'If you double an object’s speed, what happens to its kinetic energy?',
+      predictOptions: ['Quadruples (4×)', 'Doubles (2×)'],
+      predictCorrectIndex: 0,
+      instruction: 'Adjust mass and speed until kinetic energy reaches at least 72 J.',
+      targetDescription: 'Reach K ≥ 72 J',
+      checkSuccess: (s) => (s.ke ?? 0) >= 72,
+      takeaway: 'K = ½mv² grows with v², so doubling speed quadruples kinetic energy.',
+    },
+    {
+      id: '3a-s2',
+      predictQuestion: 'If velocity becomes negative (moving backward), what sign does kinetic energy have?',
+      predictOptions: ['Positive (K ≥ 0)', 'Negative (K < 0)'],
+      predictCorrectIndex: 0,
+      instruction: 'Drag velocity to −5 m/s or slower and check the sign of K.',
+      targetDescription: 'Test negative velocity (v ≤ −5 m/s) with K > 0',
+      checkSuccess: (s) => (s.velocity ?? 0) <= -5 && (s.ke ?? 0) > 0,
+      takeaway: 'Kinetic energy is a scalar proportional to v², so it is never negative.',
+    },
+    {
+      id: '3a-s3',
+      predictQuestion: 'Keep mass constant and double velocity from 4 m/s to 8 m/s. How does K change?',
+      predictOptions: ['Increases by 4×', 'Increases by 2×'],
+      predictCorrectIndex: 0,
+      instruction: 'Set velocity to 4 m/s, then raise it to 8 m/s and compare K.',
+      targetDescription: 'Compare v = 4 m/s and v = 8 m/s',
+      checkSuccess: (_s, h) => h.some((x) => x.velocity === 4) && h.some((x) => x.velocity === 8),
+      takeaway: 'Every 2× jump in speed produces a 4× jump in kinetic energy.',
+    },
+  ],
+  '3.2': [
+    {
+      id: '3b-s1',
+      predictQuestion: 'At what angle between force and displacement does a nonzero force do ZERO work?',
+      predictOptions: ['90° (perpendicular)', '0° (parallel)', '180° (opposite)'],
+      predictCorrectIndex: 0,
+      instruction: 'Set θ = 90° to see zero work, then push θ past 90° to see negative work.',
+      targetDescription: 'Hit W = 0 J (90°) and W < 0 J',
+      checkSuccess: (_s, h) => h.some((x) => x.angle === 90) && h.some((x) => (x.work ?? 0) < 0),
+      takeaway: 'Only the parallel component F cos θ does work; perpendicular forces do zero work.',
+    },
+    {
+      id: '3b-s2',
+      predictQuestion: 'When force and displacement point in the same direction (θ = 0°), how do you maximize work?',
+      predictOptions: ['Increase F and d at θ = 0°', 'Increase θ toward 90°'],
+      predictCorrectIndex: 0,
+      instruction: 'Keep θ = 0° and adjust Force and Distance until W = +120 J.',
+      targetDescription: 'Reach W = +120 J at θ = 0°',
+      checkSuccess: (s) => s.angle === 0 && Math.abs((s.work ?? 0) - 120) < 0.5,
+      takeaway: 'At θ = 0°, cos 0° = 1 so the entire force transfers energy along the motion.',
+    },
+    {
+      id: '3b-s3',
+      predictQuestion: 'At θ = 60°, what fraction of F × d goes into work?',
+      predictOptions: ['Half (cos 60° = 0.5)', 'All of it'],
+      predictCorrectIndex: 0,
+      instruction: 'Set θ = 60° with Force ≥ 20 N and Distance ≥ 4 m and compare W to F × d.',
+      targetDescription: 'θ = 60° with F ≥ 20 N and d ≥ 4 m',
+      checkSuccess: (s) => s.angle === 60 && (s.force ?? 0) >= 20 && (s.distance ?? 0) >= 4,
+      takeaway: 'At 60°, only 50% of the force is parallel to displacement.',
+    },
+  ],
+  '3.3': [
+    {
+      id: '3c-s1',
+      predictQuestion: 'If you compress a spring (x < 0) instead of stretching it, what sign is U_s?',
+      predictOptions: ['Positive (U_s = ½kx² ≥ 0)', 'Negative'],
+      predictCorrectIndex: 0,
+      instruction: 'Switch to Spring mode and stretch or compress until U_s ≥ 18 J.',
+      targetDescription: 'Spring mode with U_s ≥ 18 J',
+      checkSuccess: (s) => s.peMode === 'spring' && (s.pe ?? 0) >= 18,
+      takeaway: 'Because x is squared in ½kx², both stretching and compressing store positive energy.',
+    },
+    {
+      id: '3c-s2',
+      predictQuestion: 'Does compressing a spring by −0.30 m store negative or positive energy?',
+      predictOptions: ['Positive (+18 J)', 'Negative (−18 J)'],
+      predictCorrectIndex: 0,
+      instruction: 'In Spring mode, drag displacement x to −0.25 m or less and observe U_s.',
+      targetDescription: 'Compress spring to x ≤ −0.25 m',
+      checkSuccess: (s) => s.peMode === 'spring' && (s.position ?? 0) <= -0.25,
+      takeaway: 'Squaring negative compression gives positive elastic potential energy.',
+    },
+    {
+      id: '3c-s3',
+      predictQuestion: 'In the Block+Earth system, what happens to U_g as height y increases?',
+      predictOptions: ['Increases linearly (U_g = mgy)', 'Increases with y²'],
+      predictCorrectIndex: 0,
+      instruction: 'Switch to Gravity mode and raise height y until U_g ≥ 120 J.',
+      targetDescription: 'Gravity mode with U_g ≥ 120 J',
+      checkSuccess: (s) => s.peMode === 'gravity' && (s.pe ?? 0) >= 120,
+      takeaway: 'Gravitational potential energy near Earth grows linearly with height: ΔU_g = mgΔy.',
+    },
+  ],
+  '3.4': [
+    {
+      id: '3d-s1',
+      predictQuestion: 'When friction acts on a sliding sled, what happens to total mechanical energy K + U_g?',
+      predictOptions: ['Decreases (dissipated as thermal energy)', 'Stays constant'],
+      predictCorrectIndex: 0,
+      instruction: 'Turn Friction ON and compare Bottom K_f with Initial U_i.',
+      targetDescription: 'Observe K_f < U_i with Friction ON',
+      checkSuccess: (s) => Boolean(s.friction) && (s.eMech ?? 999) < (s.eInit ?? 0),
+      takeaway: 'Without friction K + U is conserved; with friction, W_f < 0 reduces mechanical energy.',
+    },
+    {
+      id: '3d-s2',
+      predictQuestion: 'On a frictionless ramp, how can you reach a higher speed at the bottom?',
+      predictOptions: ['Start from a greater height h', 'Only by increasing mass'],
+      predictCorrectIndex: 0,
+      instruction: 'Keep Friction OFF and raise Start Height h until bottom speed reaches ≥ 12 m/s.',
+      targetDescription: 'Friction OFF with bottom speed ≥ 12 m/s',
+      checkSuccess: (s) => !s.friction && (s.finalVelocity ?? 0) >= 12,
+      takeaway: 'With no friction, v = √(2gh) depends only on height h and g, not mass.',
+    },
+    {
+      id: '3d-s3',
+      predictQuestion: 'From the same height h = 6 m, compare Friction OFF vs Friction ON.',
+      predictOptions: ['Friction ON reduces K_f by 24 J', 'Both give the same K_f'],
+      predictCorrectIndex: 0,
+      instruction: 'Set height h = 6 m and test both Friction OFF and Friction ON.',
+      targetDescription: 'Test h = 6 m with Friction OFF and ON',
+      checkSuccess: (_s, h) =>
+        h.some((x) => x.eInit === 120 && !x.friction) &&
+        h.some((x) => x.eInit === 120 && Boolean(x.friction)),
+      takeaway: 'Friction removes a fixed thermal amount from mechanical energy.',
+    },
+  ],
 }
 
 export function getScenariosForLesson(
@@ -318,6 +411,9 @@ export function getScenariosForLesson(
   if (isPhysics1 && apTopic && UNIT_1_SCENARIOS[apTopic]) {
     return UNIT_1_SCENARIOS[apTopic]
   }
+  if (isPhysics1 && apTopic && UNIT_3_SCENARIOS[apTopic]) {
+    return UNIT_3_SCENARIOS[apTopic]
+  }
 
   const bySim: Record<string, SimScenario[]> = isPhysics1
     ? {
@@ -326,6 +422,10 @@ export function getScenariosForLesson(
         'acceleration-graph': UNIT_1_SCENARIOS['1.C'],
         'kinematic-equations': UNIT_1_SCENARIOS['1.D'],
         projectile: UNIT_1_SCENARIOS['1.E'],
+        'kinetic-energy': UNIT_3_SCENARIOS['3.1'],
+        'work-force-angle': UNIT_3_SCENARIOS['3.2'],
+        'potential-energy': UNIT_3_SCENARIOS['3.3'],
+        'energy-conservation': UNIT_3_SCENARIOS['3.4'],
       }
     : {}
   if (bySim[resolved]) return bySim[resolved]

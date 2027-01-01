@@ -1332,8 +1332,8 @@ function PotentialEnergySim({ onSimStateChange }: { onSimStateChange?: (state: S
   const pe = peMode === 'gravity' ? 2 * 10 * height : 0.5 * 400 * stretch * stretch
 
   useEffect(() => {
-    onSimStateChange?.({ type: 'potential-energy', peMode, pe })
-  }, [peMode, pe, onSimStateChange])
+    onSimStateChange?.({ type: 'potential-energy', peMode, pe, position: stretch })
+  }, [peMode, pe, stretch, onSimStateChange])
 
   return (
     <div className="flex flex-col h-full px-4 py-4 gap-4">
