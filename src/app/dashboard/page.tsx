@@ -10,6 +10,8 @@ import { StreakStrip } from '@/components/home/streak-strip'
 import { SubjectCard } from '@/components/home/subject-card'
 import { StudySquadCard } from '@/components/home/study-squad-card'
 import { ComingSoonSubjects } from '@/components/home/coming-soon-subjects'
+import { getActiveCramPlan } from '@/app/api/cram/route'
+import { getTodaysCramDay } from '@/lib/cram/cram-plan'
 
 export const dynamic = 'force-dynamic'
 
@@ -46,6 +48,14 @@ export default async function DashboardPage() {
   const homes = courses.map((c) => buildSubjectHome(c, progressRows))
   const focus = pickFocusSubject(homes)
   const firstName = getStudentFirstName(user)
+  const focusCram = focus ? await getActiveCramPlan(user.id, focus.course.subjectSlug) : null
+  const activeCramDay = focusCram?.plan ? getTodaysCramDay(focusCram.plan) : null
+  const cramHref =
+    focus && focusCram?.plan && activeCramDay
+      ? activeCramDay.kind === 'unit-test'
+        ? `/learn/${focus.course.subjectSlug}/${focusCram.plan.unitId}/test`
+        : `/learn/${focus.course.subjectSlug}/${focusCram.plan.unitId}/cram?day=${activeCramDay.dayIndex}`
+      : undefined
 
   return (
     <div className="min-h-screen">
@@ -63,7 +73,25 @@ export default async function DashboardPage() {
           </h1>
 
           <div className="mt-4 grid grid-cols-1 items-start gap-[18px] min-[861px]:grid-cols-[1fr_1fr]">
-            {focus?.mission ? (
+            {focus && focusCram?.plan && activeCramDay && cramHref ? (
+              <TodaysMissionCard
+                subjectSlug={focus.course.subjectSlug}
+                unitId={focusCram.plan.unitId}
+                apTopic={null}
+                lessonId={activeCramDay.lessonIds[0] ?? ''}
+                lessonTitle={`Cram: ${focusCram.plan.unitTitle}`}
+                reason={
+                  activeCramDay.kind === 'unit-test'
+                    ? `Test day (${focusCram.plan.testDate}) — take the unit test now.`
+                    : `Day ${activeCramDay.dayIndex} retrieval queue: ${activeCramDay.lessonTitles.join(', ')}.`
+                }
+                xpReward={25}
+                isDiagnostic={false}
+                eyebrow={`Today's cram session · ${focus.course.subjectTitle}`}
+                hrefOverride={cramHref}
+                ctaLabel={activeCramDay.kind === 'unit-test' ? 'Start unit test →' : "Start today's cram →"}
+              />
+            ) : focus?.mission ? (
               <TodaysMissionCard
                 subjectSlug={focus.course.subjectSlug}
                 unitId={focus.mission.lesson.unitId}

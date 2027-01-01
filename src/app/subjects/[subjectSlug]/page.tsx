@@ -13,6 +13,8 @@ import { StreakStrip } from '@/components/home/streak-strip'
 import { MistakeNotebookCard } from '@/components/home/mistake-notebook-card'
 import { MasteryMap } from '@/components/home/mastery-map'
 import { CramModeCard, type CramUnitOption } from '@/components/home/cram-mode-card'
+import { getActiveCramPlan } from '@/app/api/cram/route'
+import { getTodaysCramDay } from '@/lib/cram/cram-plan'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,10 +31,11 @@ export default async function SubjectPage({ params }: Props) {
   } = await supabase.auth.getUser()
   if (!user) redirect('/auth/sign-in')
 
-  const [course, progressRows, activity] = await Promise.all([
+  const [course, progressRows, activity, cramResult] = await Promise.all([
     getCourseStructure(subjectSlug, user.id),
     getHomeProgress(user.id),
     getDailyActivitySummary(user.id),
+    getActiveCramPlan(user.id, subjectSlug),
   ])
 
   const header = (
@@ -66,13 +69,36 @@ export default async function SubjectPage({ params }: Props) {
   const home = buildSubjectHome(course, progressRows)
   const { mission, estimatedScore } = home
 
+  const weakByLesson = new Map(
+    home.subjectProgress.map((r) => [
+      r.lesson_id,
+      Array.isArray(r.weak_concepts) ? r.weak_concepts : [],
+    ])
+  )
+
   const cramUnits: CramUnitOption[] = course.units
     .filter((u) => u.lessons.length > 0)
     .map((u) => ({
       id: u.id,
       title: u.title,
       targetLessonId: (u.lessons.find((l) => !l.isCompleted) ?? u.lessons[0]).id,
+      lessons: u.lessons.map((l) => ({
+        id: l.id,
+        title: l.title,
+        apTopic: l.ap_topic,
+        score: home.scoreByLesson.get(l.id) ?? 0,
+        weakConcepts: weakByLesson.get(l.id) ?? [],
+        isCompleted: l.isCompleted,
+      })),
     }))
+
+  const activeCramDay = cramResult.plan ? getTodaysCramDay(cramResult.plan) : null
+  const cramHref =
+    cramResult.plan && activeCramDay
+      ? activeCramDay.kind === 'unit-test'
+        ? `/learn/${subjectSlug}/${cramResult.plan.unitId}/test`
+        : `/learn/${subjectSlug}/${cramResult.plan.unitId}/cram?day=${activeCramDay.dayIndex}`
+      : undefined
 
   return (
     <div className="min-h-screen">
@@ -93,17 +119,37 @@ export default async function SubjectPage({ params }: Props) {
               daysToExam={home.daysToExam}
               subjectTitle={course.subjectTitle}
             />
-            {mission && (
+            {cramResult.plan && activeCramDay && cramHref ? (
               <TodaysMissionCard
                 subjectSlug={subjectSlug}
-                unitId={mission.lesson.unitId}
-                apTopic={mission.lesson.ap_topic}
-                lessonId={mission.lesson.id}
-                lessonTitle={mission.lesson.title}
-                reason={mission.reason}
-                xpReward={mission.lesson.xp_reward}
-                isDiagnostic={mission.isDiagnostic}
+                unitId={cramResult.plan.unitId}
+                apTopic={null}
+                lessonId={activeCramDay.lessonIds[0] ?? ''}
+                lessonTitle={`Cram: ${cramResult.plan.unitTitle}`}
+                reason={
+                  activeCramDay.kind === 'unit-test'
+                    ? `Test day (${cramResult.plan.testDate}) — take the unit test now.`
+                    : `Day ${activeCramDay.dayIndex} retrieval queue: ${activeCramDay.lessonTitles.join(', ')}.`
+                }
+                xpReward={25}
+                isDiagnostic={false}
+                eyebrow={`Today's cram session · ${course.subjectTitle}`}
+                hrefOverride={cramHref}
+                ctaLabel={activeCramDay.kind === 'unit-test' ? 'Start unit test →' : "Start today's cram →"}
               />
+            ) : (
+              mission && (
+                <TodaysMissionCard
+                  subjectSlug={subjectSlug}
+                  unitId={mission.lesson.unitId}
+                  apTopic={mission.lesson.ap_topic}
+                  lessonId={mission.lesson.id}
+                  lessonTitle={mission.lesson.title}
+                  reason={mission.reason}
+                  xpReward={mission.lesson.xp_reward}
+                  isDiagnostic={mission.isDiagnostic}
+                />
+              )
             )}
           </div>
 
@@ -119,7 +165,14 @@ export default async function SubjectPage({ params }: Props) {
 
         <section className="mt-[34px] grid grid-cols-1 items-start gap-[18px] min-[861px]:grid-cols-2">
           <MistakeNotebookCard subjectSlug={subjectSlug} items={home.weakItems} />
-          {cramUnits.length > 0 && <CramModeCard subjectSlug={subjectSlug} units={cramUnits} />}
+          {cramUnits.length > 0 && (
+            <CramModeCard
+              subjectSlug={subjectSlug}
+              units={cramUnits}
+              initialPlan={cramResult.plan}
+              initialStorage={cramResult.tableAvailable ? 'supabase' : 'local_fallback'}
+            />
+          )}
         </section>
       </main>
     </div>

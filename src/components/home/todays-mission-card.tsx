@@ -11,6 +11,9 @@ interface TodaysMissionCardProps {
   isDiagnostic: boolean
   /** e.g. "Today's mission · AP Physics 1" on the all-subjects dashboard */
   eyebrow?: string
+  /** Optional direct href override (used when an active cram session replaces the default mission) */
+  hrefOverride?: string
+  ctaLabel?: string
 }
 
 export function TodaysMissionCard({
@@ -23,7 +26,10 @@ export function TodaysMissionCard({
   xpReward,
   isDiagnostic,
   eyebrow = "Today's mission",
+  hrefOverride,
+  ctaLabel,
 }: TodaysMissionCardProps) {
+  const targetHref = hrefOverride ?? `/learn/${subjectSlug}/${unitId}/${lessonId}`
   return (
     <section aria-labelledby="todays-mission-heading" className="scorr-card flex flex-col">
       <p className="scorr-eyebrow">{eyebrow}</p>
@@ -72,10 +78,10 @@ export function TodaysMissionCard({
       </div>
 
       <Link
-        href={`/learn/${subjectSlug}/${unitId}/${lessonId}`}
+        href={targetHref}
         className="scorr-btn mt-auto w-full"
       >
-        {isDiagnostic ? 'Start 7-min check →' : "Start today's mission →"}
+        {ctaLabel ?? (isDiagnostic ? 'Start 7-min check →' : "Start today's mission →")}
       </Link>
     </section>
   )

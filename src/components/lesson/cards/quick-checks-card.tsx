@@ -8,6 +8,8 @@ interface QuickChecksCardProps {
   onXpEarned: (xp: number, source: string) => void
   onMistakeFound: (diagnosis: string) => void
   onCompleteChecks: (correctCount: number, totalCount: number) => void
+  /** In cram retrieval mode, hints are locked until after the first attempt. */
+  retrievalMode?: boolean
 }
 
 type AnswerState = 'idle' | 'correct' | 'wrong' | 'revealed'
@@ -17,6 +19,7 @@ export function QuickChecksCard({
   onXpEarned,
   onMistakeFound,
   onCompleteChecks,
+  retrievalMode = false,
 }: QuickChecksCardProps) {
   const [idx, setIdx] = useState(0)
   const [selected, setSelected] = useState<number | null>(null)
@@ -129,8 +132,8 @@ export function QuickChecksCard({
         {problem.question.replace(/^\[FRQ\]\s*/, '')}
       </p>
 
-      {/* Pre-written Hint Ladder */}
-      {answerState === 'idle' && (
+      {/* Pre-written Hint Ladder (in retrieval mode, unlocked only after first attempt) */}
+      {answerState === 'idle' && (!retrievalMode || attemptedIds.has(problem.id)) && (
         <div className="space-y-2">
           {hintLevel < 2 && (
             <button
