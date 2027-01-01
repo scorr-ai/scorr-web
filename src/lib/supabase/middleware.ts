@@ -33,7 +33,10 @@ export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   // Redirect unauthenticated users away from protected routes
-  const isProtectedRoute = pathname.startsWith('/dashboard') || pathname.startsWith('/account')
+  const isProtectedRoute =
+    pathname.startsWith('/dashboard') ||
+    pathname.startsWith('/subjects') ||
+    pathname.startsWith('/account')
   if (!user && isProtectedRoute) {
     const url = request.nextUrl.clone()
     url.pathname = '/auth/sign-in'

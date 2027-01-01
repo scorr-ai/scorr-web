@@ -17,6 +17,8 @@ interface FinishCardProps {
   podcastUrl: string | null
   nextLessonHref: string
   nextLessonTitle: string | null
+  /** Subject page for this lesson — the "home" of a subject */
+  subjectHref: string
 }
 
 export function FinishCard({
@@ -31,6 +33,7 @@ export function FinishCard({
   podcastUrl,
   nextLessonHref,
   nextLessonTitle,
+  subjectHref,
 }: FinishCardProps) {
   const savedRef = useRef(false)
   const [xpDelta, setXpDelta] = useState<number | null>(null)
@@ -61,7 +64,7 @@ export function FinishCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lessonId, totalLessonXp, masteryPct])
 
-  const hasNextLesson = nextLessonHref !== '/dashboard' && nextLessonTitle
+  const hasNextLesson = Boolean(nextLessonTitle) && nextLessonHref !== subjectHref
 
   return (
     <div className="scorr-card space-y-5">
@@ -167,12 +170,12 @@ export function FinishCard({
       )}
 
       <div className="flex flex-wrap gap-3">
-        <Link href={nextLessonHref} className="scorr-btn flex-1">
-          {hasNextLesson ? `Next: ${nextLessonTitle} →` : 'Back to home →'}
+        <Link href={hasNextLesson ? nextLessonHref : subjectHref} className="scorr-btn flex-1">
+          {hasNextLesson ? `Next: ${nextLessonTitle} →` : 'Back to subject →'}
         </Link>
         {hasNextLesson && (
-          <Link href="/dashboard" className="scorr-btn scorr-btn-ghost">
-            Back to home
+          <Link href={subjectHref} className="scorr-btn scorr-btn-ghost">
+            Back to subject
           </Link>
         )}
       </div>

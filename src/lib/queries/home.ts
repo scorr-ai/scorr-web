@@ -30,6 +30,11 @@ export async function getHomeProgress(userId: string): Promise<HomeProgressRow[]
   return (data ?? []) as HomeProgressRow[]
 }
 
+/** Global XP across all subjects (shared habit loop). */
+export function sumProgressXp(rows: HomeProgressRow[]): number {
+  return rows.reduce((sum, r) => sum + (r.xp_earned ?? 0), 0)
+}
+
 export async function getDailyActivitySummary(userId: string): Promise<DailyActivitySummary> {
   const supabase = await createClient()
   const { data, error } = await supabase

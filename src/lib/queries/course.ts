@@ -23,8 +23,11 @@ export type CourseUnit = {
 }
 
 export type CourseStructure = {
+  subjectId: string
   subjectTitle: string
   subjectSlug: string
+  /** subjects.ap_exam_date when the column exists and is set */
+  examDate: string | null
   units: CourseUnit[]
 }
 
@@ -36,12 +39,23 @@ export async function getCourseStructure(
 ): Promise<CourseStructure | null> {
   const supabase = await createClient()
 
-  // 1. Get subject
-  const { data: subject } = await supabase
+  // 1. Get subject (ap_exam_date is optional — fall back if the column is missing)
+  let subject: { id: string; title: string; slug: string; ap_exam_date?: string | null } | null = null
+  const withDate = await supabase
     .from('subjects')
-    .select('id, title, slug')
+    .select('id, title, slug, ap_exam_date')
     .eq('slug', subjectSlug)
     .single()
+  if (withDate.error && withDate.error.code !== 'PGRST116') {
+    const basic = await supabase
+      .from('subjects')
+      .select('id, title, slug')
+      .eq('slug', subjectSlug)
+      .single()
+    subject = basic.data
+  } else {
+    subject = withDate.data
+  }
 
   if (!subject) return null
 
@@ -110,8 +124,10 @@ export async function getCourseStructure(
   })
 
   return {
+    subjectId: subject.id,
     subjectTitle: subject.title,
     subjectSlug: subject.slug,
+    examDate: subject.ap_exam_date ?? null,
     units: courseUnits,
   }
 }

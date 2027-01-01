@@ -24,7 +24,7 @@ export function CramModeCard({ subjectSlug, units }: CramModeCardProps) {
   const activeUnit = units.find((u) => u.id === selectedUnitId)
   const href = activeUnit
     ? `/learn/${subjectSlug}/${activeUnit.id}/${activeUnit.targetLessonId}`
-    : '/dashboard'
+    : `/subjects/${subjectSlug}`
 
   const unitLabel = activeUnit?.title ?? 'Unit 1'
   const planCopy =

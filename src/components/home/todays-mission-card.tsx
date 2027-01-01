@@ -9,6 +9,8 @@ interface TodaysMissionCardProps {
   reason: string
   xpReward: number
   isDiagnostic: boolean
+  /** e.g. "Today's mission · AP Physics 1" on the all-subjects dashboard */
+  eyebrow?: string
 }
 
 export function TodaysMissionCard({
@@ -20,10 +22,11 @@ export function TodaysMissionCard({
   reason,
   xpReward,
   isDiagnostic,
+  eyebrow = "Today's mission",
 }: TodaysMissionCardProps) {
   return (
     <section aria-labelledby="todays-mission-heading" className="scorr-card flex flex-col">
-      <p className="scorr-eyebrow">Today&apos;s mission</p>
+      <p className="scorr-eyebrow">{eyebrow}</p>
       <h2
         id="todays-mission-heading"
         className="mt-1.5 text-[1.65rem] font-extrabold leading-[1.15]"

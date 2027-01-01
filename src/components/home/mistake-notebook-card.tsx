@@ -1,11 +1,7 @@
 import Link from 'next/link'
+import type { WeakConceptItem } from '@/lib/subject/build-subject-home'
 
-export interface WeakConceptItem {
-  concept: string
-  lessonId: string
-  unitId: string
-  lessonTitle: string
-}
+export type { WeakConceptItem }
 
 interface MistakeNotebookCardProps {
   subjectSlug: string

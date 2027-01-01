@@ -1,8 +1,22 @@
 /**
- * Single configurable AP exam date constant (YYYY-MM-DD).
- * Update this once per academic year rather than hardcoding dates in components.
+ * AP exam dates (YYYY-MM-DD).
+ *
+ * Source of truth order:
+ *   1. subjects.ap_exam_date in the database (set per subject in admin)
+ *   2. this fallback map, keyed by subject slug (update once per school year)
+ *   3. null — the UI hides the countdown rather than guessing a date
  */
 export const AP_PHYSICS_1_EXAM_DATE = '2027-05-07'
+
+const FALLBACK_EXAM_DATES: Record<string, string> = {
+  // Only dates we have actually confirmed. Do not add guesses here.
+  'ap-physics-1': AP_PHYSICS_1_EXAM_DATE,
+}
+
+export function resolveExamDate(subjectSlug: string, dbExamDate: string | null | undefined): string | null {
+  if (dbExamDate && /^\d{4}-\d{2}-\d{2}/.test(dbExamDate)) return dbExamDate.slice(0, 10)
+  return FALLBACK_EXAM_DATES[subjectSlug] ?? null
+}
 
 export function getDaysUntilExam(examDateIso: string = AP_PHYSICS_1_EXAM_DATE): number {
   const now = new Date()

@@ -2,10 +2,12 @@ import type { EstimatedApScore } from '@/lib/scoring/estimate-ap-score'
 
 interface ScoreHeroProps {
   score: EstimatedApScore
-  daysToExam: number
+  /** null when no confirmed exam date exists for this subject */
+  daysToExam: number | null
+  subjectTitle: string
 }
 
-export function ScoreHero({ score, daysToExam }: ScoreHeroProps) {
+export function ScoreHero({ score, daysToExam, subjectTitle }: ScoreHeroProps) {
   const band = score.band ?? 1
 
   return (
@@ -13,7 +15,7 @@ export function ScoreHero({ score, daysToExam }: ScoreHeroProps) {
       <div className="relative z-[1] flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="scorr-eyebrow" style={{ color: '#5eead4' }}>
-            AP Physics 1 · predicted score
+            {subjectTitle} · predicted score
           </p>
 
           {score.hasData && score.band !== null ? (
@@ -59,18 +61,20 @@ export function ScoreHero({ score, daysToExam }: ScoreHeroProps) {
           )}
         </div>
 
-        <div
-          className="shrink-0 rounded-2xl px-3 py-2 text-right"
-          style={{ background: 'rgba(255,255,255,0.08)' }}
-        >
-          <b className="scorr-mono block text-[1.35rem] leading-none">{daysToExam}</b>
-          <span
-            className="mt-1 block text-[0.75rem] font-semibold leading-tight"
-            style={{ color: 'var(--on-navy-muted)' }}
+        {daysToExam !== null && (
+          <div
+            className="shrink-0 rounded-2xl px-3 py-2 text-right"
+            style={{ background: 'rgba(255,255,255,0.08)' }}
           >
-            days to May
-          </span>
-        </div>
+            <b className="scorr-mono block text-[1.35rem] leading-none">{daysToExam}</b>
+            <span
+              className="mt-1 block text-[0.75rem] font-semibold leading-tight"
+              style={{ color: 'var(--on-navy-muted)' }}
+            >
+              days to exam
+            </span>
+          </div>
+        )}
       </div>
 
       {/* 5-segment AP scale */}

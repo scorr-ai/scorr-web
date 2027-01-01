@@ -87,6 +87,7 @@ export async function completeLessonAction(
   }
 
   revalidatePath('/dashboard')
+  revalidatePath('/subjects', 'layout')
   revalidatePath('/learn', 'layout')
   return { ok: true, xpAdded: deltaXp, alreadyCompleted: Boolean(existing?.completed) }
 }

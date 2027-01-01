@@ -119,7 +119,7 @@ function buildPredictPrompt(lesson: LessonWithProblems): PredictPrompt {
 
 function getUnitTargetHref(subjectSlug: string, unit: CourseUnit): string {
   const target = unit.lessons.find((l) => !l.isCompleted) ?? unit.lessons[0]
-  return target ? `/learn/${subjectSlug}/${unit.id}/${target.id}` : '/dashboard'
+  return target ? `/learn/${subjectSlug}/${unit.id}/${target.id}` : `/subjects/${subjectSlug}`
 }
 
 export function LessonFlow({
@@ -308,7 +308,7 @@ export function LessonFlow({
       >
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-3 px-4 py-2.5 min-[901px]:px-6">
           <Link
-            href="/dashboard"
+            href={`/subjects/${subjectSlug}`}
             className="inline-flex min-h-[44px] items-center rounded-[12px] px-3.5 py-2 text-[0.92rem] font-extrabold"
             style={{
               background: 'var(--card)',
@@ -316,11 +316,17 @@ export function LessonFlow({
               color: 'var(--ink)',
             }}
           >
-            ← Home
+            ← Subject
           </Link>
 
           <div ref={unitMenuRef} className="relative flex min-w-0 flex-wrap items-center gap-1.5 text-[0.92rem] font-extrabold">
-            <span className="truncate">{courseStructure.subjectTitle}</span>
+            <Link href="/dashboard" className="truncate hover:underline" style={{ color: 'var(--muted)' }}>
+              Dashboard
+            </Link>
+            <span aria-hidden="true" style={{ color: 'var(--muted)' }}>→</span>
+            <Link href={`/subjects/${subjectSlug}`} className="truncate hover:underline" style={{ color: 'var(--teal)' }}>
+              {courseStructure.subjectTitle}
+            </Link>
             <span aria-hidden="true" style={{ color: 'var(--muted)' }}>→</span>
             <button
               type="button"
@@ -604,6 +610,7 @@ export function LessonFlow({
                   podcastUrl={lesson.podcast_url}
                   nextLessonHref={nextLessonHref}
                   nextLessonTitle={nextLessonTitle}
+                  subjectHref={`/subjects/${subjectSlug}`}
                 />
               )}
             </div>

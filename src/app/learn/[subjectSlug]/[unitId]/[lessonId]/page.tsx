@@ -28,10 +28,10 @@ export default async function LessonPage({ params }: Props) {
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
         <p className="text-lg font-extrabold">Lesson not found</p>
         <p className="max-w-sm text-sm" style={{ color: 'var(--muted)' }}>
-          This lesson may have moved. Head back home and pick up today&apos;s mission.
+          This lesson may have moved. Head back to the subject and pick up today&apos;s mission.
         </p>
-        <a href="/dashboard" className="scorr-btn">
-          Back to home →
+        <a href={`/subjects/${subjectSlug}`} className="scorr-btn">
+          Back to subject →
         </a>
       </div>
     )
@@ -53,7 +53,7 @@ export default async function LessonPage({ params }: Props) {
   const nextLesson = currentIdx >= 0 ? flatLessons[currentIdx + 1] : undefined
   const nextLessonHref = nextLesson
     ? `/learn/${subjectSlug}/${nextLesson.unitId}/${nextLesson.id}`
-    : '/dashboard'
+    : `/subjects/${subjectSlug}`
 
   const emailPrefix = user.email?.split('@')[0] ?? 'U'
   const userInitials = emailPrefix.slice(0, 2).toUpperCase()
