@@ -20,7 +20,7 @@ import type { LessonWithProblems, Problem } from '@/lib/queries/lessons'
 import type { CourseStructure, CourseUnit } from '@/lib/queries/course'
 import { getScenariosForLesson, resolveSimType, type SimScenario } from '@/lib/lesson/scenarios'
 import {
-  AP_STANDARDS_BY_TOPIC,
+  getApStandardForTopic,
   getLearnTryBitesForLesson,
   type LearnTryBite,
 } from '@/lib/lesson/learn-and-try'
@@ -637,12 +637,12 @@ export function LessonFlow({
                 </span>
               </>
             )}
-            {lesson.ap_topic && AP_STANDARDS_BY_TOPIC[lesson.ap_topic] && (
+            {getApStandardForTopic(lesson.ap_topic) && (
               <span
                 className="hidden basis-full text-[0.74rem] font-semibold sm:block"
                 style={{ color: 'var(--muted)' }}
               >
-                {AP_STANDARDS_BY_TOPIC[lesson.ap_topic]}
+                {getApStandardForTopic(lesson.ap_topic)}
               </span>
             )}
 

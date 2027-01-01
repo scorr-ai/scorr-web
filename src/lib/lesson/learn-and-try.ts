@@ -409,10 +409,48 @@ export const LEARN_TRY_BITES_BY_TOPIC: Record<string, LearnTryBite[]> = {
   ],
 }
 
+export const TOPIC_ALIASES: Record<string, string> = {
+  '2.A': '2.1',
+  '2.1': '2.A',
+  '2.B': '2.2',
+  '2.2': '2.B',
+  '2.C': '2.3',
+  '2.3': '2.C',
+  '2.D': '2.4',
+  '2.4': '2.D',
+  '2.E': '2.5',
+  '2.5': '2.E',
+  '2.F': '2.6',
+  '2.6': '2.F',
+}
+
+export function normalizeApTopicKey(apTopic: string | null): string | null {
+  if (!apTopic) return null
+  const trimmed = apTopic.trim()
+  if (LEARN_TRY_BITES_BY_TOPIC[trimmed] || AP_STANDARDS_BY_TOPIC[trimmed]) {
+    return trimmed
+  }
+  const upper = trimmed.toUpperCase()
+  if (LEARN_TRY_BITES_BY_TOPIC[upper] || AP_STANDARDS_BY_TOPIC[upper]) {
+    return upper
+  }
+  const alias = TOPIC_ALIASES[upper] ?? TOPIC_ALIASES[trimmed]
+  if (alias && (LEARN_TRY_BITES_BY_TOPIC[alias] || AP_STANDARDS_BY_TOPIC[alias])) {
+    return alias
+  }
+  return trimmed
+}
+
+export function getApStandardForTopic(apTopic: string | null): string | null {
+  const key = normalizeApTopicKey(apTopic)
+  return key ? AP_STANDARDS_BY_TOPIC[key] ?? null : null
+}
+
 export function getLearnTryBitesForLesson(
   apTopic: string | null,
   subjectSlug: string
 ): LearnTryBite[] {
   if (subjectSlug !== 'ap-physics-1' || !apTopic) return []
-  return LEARN_TRY_BITES_BY_TOPIC[apTopic] ?? []
+  const key = normalizeApTopicKey(apTopic)
+  return key ? LEARN_TRY_BITES_BY_TOPIC[key] ?? [] : []
 }

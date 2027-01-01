@@ -24,6 +24,7 @@ export function SimulationChallengeCard({
   const [history, setHistory] = useState<SimStateSnapshot[]>([])
   const [targetHit, setTargetHit] = useState(false)
   const [resetKey, setResetKey] = useState(0)
+  const [numberLineStartPos, setNumberLineStartPos] = useState(0)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const initialRef = useRef<SimStateSnapshot | null>(null)
@@ -223,6 +224,8 @@ export function SimulationChallengeCard({
           simType={effectiveSimType}
           lessonTitle={lessonTitle}
           onSimStateChange={handleSimStateChange}
+          numberLineStartPos={effectiveSimType === 'numberline' ? numberLineStartPos : undefined}
+          onNumberLineStartPosChange={effectiveSimType === 'numberline' ? setNumberLineStartPos : undefined}
         />
       </div>
 

@@ -45,13 +45,6 @@ export async function POST(request: NextRequest) {
     : []
   const frqQuestionId = typeof body.frqQuestionId === 'string' ? body.frqQuestionId : null
   const frqAnswerText = typeof body.frqAnswerText === 'string' ? body.frqAnswerText.trim() : ''
-  const rawWeak = Array.isArray(body.weakConcepts)
-    ? (body.weakConcepts as unknown[])
-        .filter((w): w is string => typeof w === 'string')
-        .map((w) => w.trim())
-        .filter(Boolean)
-    : []
-
   if (!subjectSlug || !unitId || dayIndex < 1) {
     return Response.json(
       { error: 'subjectSlug, unitId, and dayIndex are required' },
@@ -59,10 +52,11 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const hasFrqProof = Boolean(frqQuestionId && frqAnswerText.length > 0)
-  if (rawAnswered.length === 0 && !hasFrqProof) {
+  const hasFrqProof = Boolean(frqQuestionId && frqAnswerText.length >= 40)
+  const hasProblemProof = rawAnswered.length >= 3
+  if (!hasProblemProof && !hasFrqProof) {
     return Response.json(
-      { error: 'Graded answers (or written FRQ response) for this day are required.' },
+      { error: 'Answer at least 3 served questions (or submit a ≥40-character FRQ response) to complete this cram day.' },
       { status: 400 }
     )
   }
@@ -139,10 +133,11 @@ export async function POST(request: NextRequest) {
   const allowedLessons = dayLessonSet.size > 0 ? Array.from(dayLessonSet) : unitLessonIds
 
   let correctCount = 0
-  const derivedWeakConcepts = new Set<string>(rawWeak)
+  // Derive weak concepts strictly server-side from wrong/revealed answers (ignore client-supplied list)
+  const derivedWeakConcepts = new Set<string>()
 
   if (answeredIds.length > 0) {
-    // Reject if ALL submitted problems were already used on an earlier cram day
+    // Reject if fewer than 3 fresh (not previously used) problems are submitted without FRQ proof
     const { data: priorUses } = await service
       .from('cram_problem_uses')
       .select('problem_id, used_date')
@@ -156,7 +151,7 @@ export async function POST(request: NextRequest) {
         .map((u) => u.problem_id)
     )
     const freshProblemCount = answeredIds.filter((id) => !priorUsedBeforeToday.has(id)).length
-    if (freshProblemCount === 0 && !hasFrqProof) {
+    if (freshProblemCount < Math.min(3, answeredIds.length) && !hasFrqProof) {
       return Response.json(
         { error: 'These problems were already used to complete an earlier cram day.' },
         { status: 400 }

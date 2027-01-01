@@ -47,9 +47,18 @@ interface SimulationTabProps {
   lessonTitle: string
   onNumberLineChange?: (state: NumberLineState) => void
   onSimStateChange?: (state: SimStateSnapshot) => void
+  numberLineStartPos?: number
+  onNumberLineStartPosChange?: (startPos: number) => void
 }
 
-export function SimulationTab({ simType, lessonTitle, onNumberLineChange, onSimStateChange }: SimulationTabProps) {
+export function SimulationTab({
+  simType,
+  lessonTitle,
+  onNumberLineChange,
+  onSimStateChange,
+  numberLineStartPos,
+  onNumberLineStartPosChange,
+}: SimulationTabProps) {
   if (!simType) {
     return (
       <div className="flex flex-col items-center justify-center h-full gap-4 text-center px-8">
@@ -63,7 +72,16 @@ export function SimulationTab({ simType, lessonTitle, onNumberLineChange, onSimS
     )
   }
 
-  if (simType === 'numberline') return <NumberLineSim onChange={onNumberLineChange} onSimStateChange={onSimStateChange} />
+  if (simType === 'numberline') {
+    return (
+      <NumberLineSim
+        onChange={onNumberLineChange}
+        onSimStateChange={onSimStateChange}
+        controlledStartPos={numberLineStartPos}
+        onStartPosChange={onNumberLineStartPosChange}
+      />
+    )
+  }
   if (simType === 'velocity-graph') return <VelocityGraphSim onSimStateChange={onSimStateChange} />
   if (simType === 'relative-velocity') return <RelativeVelocitySim onSimStateChange={onSimStateChange} />
   if (simType === 'acceleration-graph') return <AccelerationGraphSim onSimStateChange={onSimStateChange} />
@@ -86,25 +104,22 @@ export function SimulationTab({ simType, lessonTitle, onNumberLineChange, onSimS
 function NumberLineSim({
   onChange,
   onSimStateChange,
+  controlledStartPos,
+  onStartPosChange,
 }: {
   onChange?: (state: NumberLineState) => void
   onSimStateChange?: (state: SimStateSnapshot) => void
+  controlledStartPos?: number
+  onStartPosChange?: (startPos: number) => void
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [position, setPosition] = useState(0)
-  const [startPos, setStartPos] = useState(0)
+  const initialStart = controlledStartPos ?? 0
+  const [internalStartPos, setInternalStartPos] = useState(initialStart)
+  const startPos = controlledStartPos ?? internalStartPos
+  const [position, setPosition] = useState(initialStart)
   const [distance, setDistance] = useState(0)
-  const prevPos = useRef(0)
+  const prevPos = useRef(initialStart)
   const totalDist = useRef(0)
-
-  useEffect(() => {
-    onSimStateChange?.({
-      type: 'numberline',
-      position,
-      displacement: position - startPos,
-      distance,
-    })
-  }, [position, startPos, distance, onSimStateChange])
 
   useEffect(() => {
     onSimStateChange?.({
@@ -212,7 +227,11 @@ function NumberLineSim({
   }, [position, startPos])
 
   const handleStartPosChange = (nextStart: number) => {
-    setStartPos(nextStart)
+    if (onStartPosChange) {
+      onStartPosChange(nextStart)
+    } else {
+      setInternalStartPos(nextStart)
+    }
     setPosition(nextStart)
     prevPos.current = nextStart
     totalDist.current = 0
@@ -287,7 +306,7 @@ function NumberLineSim({
                 key={preset}
                 type="button"
                 onClick={() => handleStartPosChange(preset)}
-                className="scorr-mono min-h-[32px] rounded-lg px-2.5 text-xs font-extrabold transition-colors"
+                className="scorr-mono min-h-[44px] min-w-[44px] rounded-xl px-3 text-xs font-extrabold transition-colors"
                 style={{
                   background: active ? 'var(--violet)' : 'var(--card2)',
                   color: active ? '#fff' : 'var(--ink)',
