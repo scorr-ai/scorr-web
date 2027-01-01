@@ -57,7 +57,12 @@ export default async function DashboardPage() {
   )
 
   const totalXp = progressRows.reduce((sum, r) => sum + (r.xp_earned ?? 0), 0)
-  const scoreByLesson = new Map(progressRows.map((r) => [r.lesson_id, r.score ?? 0]))
+  const scoreByLesson = new Map(
+    progressRows.map((r) => {
+      const raw = r.score ?? 0
+      return [r.lesson_id, raw > 0 && raw <= 10 ? raw * 10 : Math.min(100, raw)]
+    })
+  )
   const estimatedScore = estimateApScore(allLessons.length, progressRows)
   const daysToExam = getDaysUntilExam()
 
@@ -127,7 +132,7 @@ export default async function DashboardPage() {
           <div className="mt-4 grid grid-cols-1 items-start gap-[18px] min-[861px]:grid-cols-[1.2fr_1fr]">
             <ScoreHero score={estimatedScore} daysToExam={daysToExam} />
 
-            {missionLesson && (
+            {missionLesson ? (
               <TodaysMissionCard
                 subjectSlug={subjectSlug}
                 unitId={missionLesson.unitId}
@@ -138,6 +143,18 @@ export default async function DashboardPage() {
                 xpReward={missionLesson.xp_reward}
                 isDiagnostic={!estimatedScore.hasData}
               />
+            ) : (
+              <section className="scorr-card" aria-labelledby="no-lessons-heading">
+                <p className="scorr-eyebrow">AP Physics 1</p>
+                <h2 id="no-lessons-heading" className="mt-1.5 text-[1.4rem] font-extrabold">
+                  Lessons are being loaded
+                </h2>
+                <p className="mt-2 text-[0.98rem] leading-[1.55]" style={{ color: 'var(--muted)' }}>
+                  No lessons are available for your account yet, so there is no
+                  mission to start. Refresh in a moment — if this stays empty,
+                  tell us through Support and we will check your course setup.
+                </p>
+              </section>
             )}
           </div>
 

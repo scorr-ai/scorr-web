@@ -25,24 +25,34 @@ export default async function LessonPage({ params }: Props) {
 
   if (!lesson || !courseStructure) {
     return (
-      <div className="flex items-center justify-center h-screen text-slate-500 text-sm">
-        Lesson not found.
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
+        <p className="text-lg font-extrabold">Lesson not found</p>
+        <p className="max-w-sm text-sm" style={{ color: 'var(--muted)' }}>
+          This lesson may have moved. Head back home and pick up today&apos;s mission.
+        </p>
+        <a href="/dashboard" className="scorr-btn">
+          Back to home →
+        </a>
       </div>
     )
   }
 
-  // Find next lesson in same unit
-  const { data: nextLessonRow } = await supabase
-    .from('lessons')
-    .select('id, title')
-    .eq('unit_id', lesson.unit_id)
-    .gt('order_num', lesson.order_num)
-    .order('order_num', { ascending: true })
-    .limit(1)
-    .single()
+  // Canonicalize the unit segment so shared/stale links land correctly.
+  const flatLessons = courseStructure.units.flatMap((u) =>
+    u.lessons.map((l) => ({ ...l, unitId: u.id }))
+  )
+  const currentIdx = flatLessons.findIndex((l) => l.id === lesson.id)
+  const canonicalUnitId =
+    currentIdx >= 0 ? flatLessons[currentIdx].unitId : lesson.unit_id
+  if (canonicalUnitId !== unitId) {
+    redirect(`/learn/${subjectSlug}/${canonicalUnitId}/${lessonId}`)
+  }
 
-  const nextLessonHref = nextLessonRow
-    ? `/learn/${subjectSlug}/${unitId}/${nextLessonRow.id}`
+  // Next lesson in course order, crossing into the next unit at the end
+  // of Unit 1 instead of dropping the student back home.
+  const nextLesson = currentIdx >= 0 ? flatLessons[currentIdx + 1] : undefined
+  const nextLessonHref = nextLesson
+    ? `/learn/${subjectSlug}/${nextLesson.unitId}/${nextLesson.id}`
     : '/dashboard'
 
   const emailPrefix = user.email?.split('@')[0] ?? 'U'
@@ -54,7 +64,7 @@ export default async function LessonPage({ params }: Props) {
       initialWeakConcepts={progress?.weak_concepts ?? []}
       streakDays={activity.streakDays}
       nextLessonHref={nextLessonHref}
-      nextLessonTitle={nextLessonRow?.title ?? null}
+      nextLessonTitle={nextLesson?.title ?? null}
       courseStructure={courseStructure}
       subjectSlug={subjectSlug}
       userInitials={userInitials}

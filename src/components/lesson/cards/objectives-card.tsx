@@ -28,14 +28,14 @@ export function ObjectivesCard({
     <div className="scorr-card space-y-5">
       <div>
         <p className="scorr-eyebrow">
-          {apTopic ? `AP Topic ${apTopic}` : 'Lesson'} · About {Math.min(7, estimatedMinutes)} minutes
+          {apTopic ? `AP Topic ${apTopic}` : 'Lesson'}
         </p>
         <h2 className="mt-2 text-[clamp(1.7rem,4.8vw,2.4rem)] font-extrabold leading-[1.08]">
           {lessonTitle}
         </h2>
         <div className="mt-3.5 flex flex-wrap gap-2">
           <span className="scorr-chip">About {Math.min(7, estimatedMinutes)} minutes</span>
-          <span className="scorr-chip">Up to +{xpReward} XP</span>
+          <span className="scorr-chip">Earn up to +{xpReward} XP</span>
           <span className="scorr-chip">No reading wall</span>
         </div>
       </div>
@@ -86,9 +86,11 @@ export function ObjectivesCard({
         </div>
       )}
 
-      <button type="button" onClick={onStart} className="scorr-btn w-full">
-        Start lesson →
-      </button>
+      <div className="scorr-sticky-cta">
+        <button type="button" onClick={onStart} className="scorr-btn w-full">
+          Start lesson →
+        </button>
+      </div>
     </div>
   )
 }

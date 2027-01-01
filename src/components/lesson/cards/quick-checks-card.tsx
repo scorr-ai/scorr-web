@@ -5,7 +5,7 @@ import type { Problem } from '@/lib/queries/lessons'
 
 interface QuickChecksCardProps {
   problems: Problem[]
-  onXpEarned: (xp: number) => void
+  onXpEarned: (xp: number, source: string) => void
   onMistakeFound: (diagnosis: string) => void
   onCompleteChecks: (correctCount: number, totalCount: number) => void
 }
@@ -26,6 +26,8 @@ export function QuickChecksCard({
   const [hintLevel, setHintLevel] = useState<0 | 1 | 2>(0)
   const [loading, setLoading] = useState(false)
   const [correctIds, setCorrectIds] = useState<Set<string>>(new Set())
+  const [attemptedIds, setAttemptedIds] = useState<Set<string>>(new Set())
+  const [earnedXpIds, setEarnedXpIds] = useState<Set<string>>(new Set())
 
   if (problems.length === 0) {
     return (
@@ -60,11 +62,18 @@ export function QuickChecksCard({
       const data = await res.json()
       setExplanation(data.explanation ?? problem.explanation ?? '')
 
+      const firstAttempt = !attemptedIds.has(problem.id)
+      if (firstAttempt) {
+        setAttemptedIds((prev) => new Set(prev).add(problem.id))
+      }
       if (data.correct) {
         setAnswerState('correct')
-        if (!correctIds.has(problem.id)) {
+        // Mastery + XP count first attempts only, so retrying until
+        // correct cannot inflate the score estimate.
+        if (firstAttempt && !correctIds.has(problem.id)) {
           setCorrectIds((prev) => new Set(prev).add(problem.id))
-          onXpEarned(5)
+          setEarnedXpIds((prev) => new Set(prev).add(problem.id))
+          onXpEarned(5, `quick-check:${problem.id}`)
         }
       } else {
         setAnswerState('wrong')
@@ -105,7 +114,7 @@ export function QuickChecksCard({
           Quick check {idx + 1} of {problems.length}
         </span>
         <span className="scorr-mono text-xs font-bold" style={{ color: 'var(--muted)' }}>
-          {correctIds.size} correct
+          {correctIds.size} first-try correct
         </span>
       </div>
 
@@ -120,7 +129,7 @@ export function QuickChecksCard({
             <button
               type="button"
               onClick={() => setHintLevel((h) => (h === 0 ? 1 : 2))}
-              className="min-h-[40px] px-1 text-sm font-extrabold"
+              className="min-h-[44px] px-1 text-sm font-extrabold"
               style={{ color: 'var(--violet)' }}
             >
               {hintLevel === 0 ? 'Need a hint?' : 'Another hint?'}
@@ -175,6 +184,8 @@ export function QuickChecksCard({
             <button
               key={i}
               type="button"
+              role="radio"
+              aria-checked={isSelected}
               disabled={answerState !== 'idle'}
               onClick={() => setSelected(i)}
               className="flex min-h-[48px] w-full items-start gap-3 rounded-[14px] px-4 py-3.5 text-left text-[0.99rem] font-semibold leading-[1.4] transition-colors"
@@ -207,7 +218,7 @@ export function QuickChecksCard({
           style={{ background: 'var(--green-soft)', color: 'var(--ink)' }}
           role="status"
         >
-          <b className="mb-1 block">✓ Correct! +5 XP</b>
+          <b className="mb-1 block">✓ Correct!{earnedXpIds.has(problem.id) ? ' +5 XP' : ''}</b>
           <p>{explanation}</p>
         </div>
       )}
@@ -258,7 +269,7 @@ export function QuickChecksCard({
             </button>
           )}
           <button type="button" onClick={handleNext} className="scorr-btn flex-1">
-            {idx + 1 < problems.length ? 'Next Question →' : 'Continue to Boss FRQ →'}
+            {idx + 1 < problems.length ? 'Next question →' : 'Continue →'}
           </button>
         </div>
       )}

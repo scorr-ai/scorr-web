@@ -74,7 +74,7 @@ export function HomeHeader({ initials, streakDays, totalXp }: HomeHeaderProps) {
           <div
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-extrabold"
             style={{ background: 'var(--navy)', color: 'var(--on-navy)' }}
-            aria-label="Student profile"
+            aria-hidden="true"
           >
             {initials}
           </div>

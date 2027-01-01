@@ -6,7 +6,8 @@ import { revalidatePath } from 'next/cache'
 export async function completeLessonAction(
   lessonId: string,
   xpEarned: number,
-  score: number
+  score: number,
+  newWeakConcepts: string[] = []
 ) {
   const supabase = await createClient()
   const {
@@ -16,7 +17,7 @@ export async function completeLessonAction(
 
   const { data: existing } = await supabase
     .from('progress')
-    .select('completed, xp_earned, score')
+    .select('completed, xp_earned, score, weak_concepts')
     .eq('user_id', user.id)
     .eq('lesson_id', lessonId)
     .single()
@@ -27,17 +28,29 @@ export async function completeLessonAction(
   const deltaXp = Math.max(0, bestXp - (existing?.xp_earned ?? 0))
   const isFirstCompletion = !existing?.completed
 
-  await supabase.from('progress').upsert(
+  const mergedWeakConcepts = Array.from(
+    new Set([
+      ...((existing?.weak_concepts as string[] | null) ?? []),
+      ...newWeakConcepts.map((c) => c.trim()).filter(Boolean),
+    ])
+  ).slice(0, 20)
+
+  const { error: progressError } = await supabase.from('progress').upsert(
     {
       user_id: user.id,
       lesson_id: lessonId,
       completed: true,
       xp_earned: bestXp,
       score: bestScore,
+      weak_concepts: mergedWeakConcepts,
       last_seen: new Date().toISOString(),
     },
     { onConflict: 'user_id,lesson_id' }
   )
+
+  if (progressError) {
+    return { error: 'Could not save progress' }
+  }
 
   // Best-effort update to daily_activity for streak & daily mission tracking
   if (isFirstCompletion || deltaXp > 0) {

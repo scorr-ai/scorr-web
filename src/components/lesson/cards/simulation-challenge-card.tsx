@@ -4,6 +4,17 @@ import { useState } from 'react'
 import { CheckCircle2 } from 'lucide-react'
 import { SimulationTab } from '../simulation-tab'
 
+const SIM_CHALLENGES: Record<string, string> = {
+  'velocity-graph': 'Make the position graph steep, then flat — what changed?',
+  'acceleration-graph': 'Reach the highest final velocity, then brake to zero',
+  projectile: 'Hit the longest range: try 30°, 45°, and 60° at the same speed',
+  'center-of-mass': 'Balance the system with unequal masses',
+  'incline-fbd': 'Find the angle where the normal force drops to half the weight',
+  'third-law-push': 'Push harder and watch both forces grow together',
+  'atwood-machine': 'Make the system barely accelerate, then speed it up',
+  'circular-motion': 'Double the speed — how much more centripetal force?',
+}
+
 interface SimulationChallengeCardProps {
   simType: string | null
   lessonTitle: string
@@ -24,8 +35,7 @@ export function SimulationChallengeCard({
     Math.abs(nlState.displacement) < 0.05 &&
     nlState.distance >= 15.9
 
-  const [manualComplete, setManualComplete] = useState(false)
-  const challengeMet = numberLineChallengeMet || manualComplete
+  const challengeMet = numberLineChallengeMet
 
   if (!simType) {
     return (
@@ -86,11 +96,38 @@ export function SimulationChallengeCard({
           <p className="mt-1.5 text-[0.95rem]" style={{ color: 'var(--muted)' }}>
             Drag the ball to +8 m (or −8 m), then bring it back to 0 m. Watch which readout refuses to go down.
           </p>
+          <div className="mt-3 flex flex-wrap gap-2" aria-live="polite">
+            <span
+              className="scorr-chip"
+              style={
+                Math.abs(nlState.displacement) < 0.05 && nlState.distance > 0
+                  ? { background: 'var(--green-soft)', color: 'var(--green)', borderColor: 'var(--green)' }
+                  : undefined
+              }
+            >
+              Displacement {nlState.displacement.toFixed(1)} m · target 0
+            </span>
+            <span
+              className="scorr-chip"
+              style={
+                nlState.distance >= 15.9
+                  ? { background: 'var(--green-soft)', color: 'var(--green)', borderColor: 'var(--green)' }
+                  : undefined
+              }
+            >
+              Distance {nlState.distance.toFixed(1)} m · target 16
+            </span>
+          </div>
         </div>
       ) : (
-        <h2 className="text-[clamp(1.35rem,4vw,1.8rem)] font-extrabold leading-[1.18]">
-          Test two settings and observe how the physics responds
-        </h2>
+        <div>
+          <h2 className="text-[clamp(1.35rem,4vw,1.8rem)] font-extrabold leading-[1.18]">
+            {SIM_CHALLENGES[simType] ?? 'Test two settings and observe how the physics responds'}
+          </h2>
+          <p className="mt-1.5 text-[0.95rem]" style={{ color: 'var(--muted)' }}>
+            Change one thing at a time and predict the result before you move the slider.
+          </p>
+        </div>
       )}
 
       <div
@@ -104,18 +141,9 @@ export function SimulationChallengeCard({
         />
       </div>
 
-      <div className="flex flex-wrap gap-3">
-        {simType !== 'numberline' && !manualComplete && (
-          <button
-            type="button"
-            onClick={() => setManualComplete(true)}
-            className="scorr-btn scorr-btn-ghost flex-1"
-          >
-            Mark challenge done
-          </button>
-        )}
-        <button type="button" onClick={onContinue} className="scorr-btn flex-1">
-          {challengeMet ? 'Continue to Quick Checks →' : 'Continue →'}
+      <div className="scorr-sticky-cta">
+        <button type="button" onClick={onContinue} className="scorr-btn w-full">
+          {challengeMet ? 'Challenge complete — continue →' : 'Continue →'}
         </button>
       </div>
     </div>

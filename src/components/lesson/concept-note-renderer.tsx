@@ -13,6 +13,8 @@ import { getDiagramForSection, LessonDiagram } from './lesson-diagrams'
 
 interface ConceptNoteRendererProps {
   conceptNote: string
+  /** 'bite' = one lesson step: no reading-progress bar, no completion card. */
+  variant?: 'full' | 'bite'
   onNavigateToSim?: () => void
   onNavigateToPractice?: () => void
   /** The scrollable container ref for progress tracking */
@@ -125,8 +127,8 @@ function SelfCheckSection({ children }: { children: React.ReactNode }) {
   return (
     <div
       style={{
-        background: '#EFF6FF',
-        border: '1px solid #BFDBFE',
+        background: 'var(--violet-soft)',
+        border: '1px solid var(--line)',
         borderRadius: '12px',
         padding: '20px',
         margin: '20px 0',
@@ -136,7 +138,7 @@ function SelfCheckSection({ children }: { children: React.ReactNode }) {
         <span style={{ fontSize: '18px' }}>🧠</span>
         <span
           style={{
-            color: '#1E40AF',
+            color: 'var(--violet)',
             fontWeight: 700,
             fontSize: '14px',
             letterSpacing: '0.04em',
@@ -146,7 +148,7 @@ function SelfCheckSection({ children }: { children: React.ReactNode }) {
           Self-Check
         </span>
       </div>
-      <div style={{ color: '#1E3A5F', fontSize: '14px', lineHeight: 1.7 }}>{children}</div>
+      <div style={{ color: 'var(--ink)', fontSize: '14px', lineHeight: 1.7 }}>{children}</div>
       <button
         onClick={() => setShowAnswers(v => !v)}
         style={{
@@ -169,16 +171,16 @@ function SelfCheckSection({ children }: { children: React.ReactNode }) {
           style={{
             marginTop: '12px',
             padding: '14px 16px',
-            background: '#F0FDF4',
+            background: 'var(--green-soft)',
             borderRadius: '8px',
-            border: '1px solid #BBF7D0',
-            color: '#14532D',
+            border: '1px solid var(--line)',
+            color: 'var(--ink)',
             fontSize: '14px',
             lineHeight: 1.7,
             animation: 'fadeSlideIn 0.25s ease',
           }}
         >
-          <span style={{ fontWeight: 700, color: '#15803D', display: 'block', marginBottom: '6px' }}>
+          <span style={{ fontWeight: 700, color: 'var(--green)', display: 'block', marginBottom: '6px' }}>
             ✓ Answers
           </span>
           Refer to your notes and the simulation to verify your work.
@@ -197,7 +199,7 @@ function WorkedExampleSection({ label, children }: { label: string; children: Re
   return (
     <div
       style={{
-        background: '#FAFFFE',
+        background: 'var(--card2)',
         border: '1px solid rgba(13,148,136,0.25)',
         borderRadius: '12px',
         overflow: 'hidden',
@@ -221,7 +223,7 @@ function WorkedExampleSection({ label, children }: { label: string; children: Re
           {label || 'Worked Example'}
         </span>
       </div>
-      <div style={{ padding: '16px 20px', fontSize: '14px', color: '#0F172A', lineHeight: 1.75 }}>
+      <div style={{ padding: '16px 20px', fontSize: '14px', color: 'var(--ink)', lineHeight: 1.75 }}>
         {children}
       </div>
     </div>
@@ -234,7 +236,7 @@ function ApExamTrapsSection({ children }: { children: React.ReactNode }) {
   return (
     <div
       style={{
-        background: '#FFFBEB',
+        background: 'var(--amber-soft)',
         borderLeft: '4px solid #F59E0B',
         borderRadius: '0 8px 8px 0',
         padding: '14px 18px',
@@ -245,7 +247,7 @@ function ApExamTrapsSection({ children }: { children: React.ReactNode }) {
         <span style={{ fontSize: '16px' }}>⚠️</span>
         <span
           style={{
-            color: '#92400E',
+            color: 'var(--amber)',
             fontWeight: 700,
             fontSize: '13px',
             letterSpacing: '0.04em',
@@ -255,7 +257,7 @@ function ApExamTrapsSection({ children }: { children: React.ReactNode }) {
           AP Exam Traps
         </span>
       </div>
-      <div style={{ color: '#78350F', fontSize: '14px', lineHeight: 1.7 }}>{children}</div>
+      <div style={{ color: 'var(--ink)', fontSize: '14px', lineHeight: 1.7 }}>{children}</div>
     </div>
   )
 }
@@ -311,17 +313,17 @@ function ConnectionSection({ children }: { children: React.ReactNode }) {
   return (
     <div
       style={{
-        background: '#F3F4F6',
+        background: 'var(--card2)',
         borderRadius: '8px',
         padding: '14px 18px',
         margin: '16px 0',
         fontSize: '13px',
-        color: '#374151',
+        color: 'var(--ink)',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
         <span style={{ fontSize: '15px' }}>🔗</span>
-        <span style={{ fontWeight: 700, color: '#0F172A', fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+        <span style={{ fontWeight: 700, color: 'var(--ink)', fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
           Connections
         </span>
       </div>
@@ -401,7 +403,7 @@ function CompletionCard({
               transition: 'all 0.2s ease',
             }}
             onMouseEnter={e => {
-              e.currentTarget.style.background = '#F0FDFA'
+              e.currentTarget.style.background = 'var(--mint)'
               e.currentTarget.style.color = '#065F46'
             }}
             onMouseLeave={e => {
@@ -447,7 +449,7 @@ function StepBadgeParagraph({ text, rest }: { text: string; rest: React.ReactNod
       <span
         style={{
           fontSize: '14px',
-          color: '#0F172A',
+          color: 'var(--ink)',
           lineHeight: 1.75,
           paddingLeft: '0',
         }}
@@ -476,6 +478,7 @@ interface RenderContext {
 
 export function ConceptNoteRenderer({
   conceptNote,
+  variant = 'full',
   onNavigateToSim,
   onNavigateToPractice,
   scrollContainerRef,
@@ -519,7 +522,7 @@ export function ConceptNoteRenderer({
             <div
               style={{
                 borderLeft: '4px solid #F59E0B',
-                background: '#FFFBEB',
+                background: 'var(--amber-soft)',
                 padding: '10px 16px',
                 marginTop: '24px',
                 marginBottom: '12px',
@@ -530,7 +533,7 @@ export function ConceptNoteRenderer({
               }}
             >
               <span style={{ fontSize: '16px' }}>⚠️</span>
-              <span style={{ color: '#92400E', fontWeight: 700, fontSize: '15px', letterSpacing: '0.02em' }}>
+              <span style={{ color: 'var(--amber)', fontWeight: 700, fontSize: '15px', letterSpacing: '0.02em' }}>
                 {text}
               </span>
             </div>
@@ -546,7 +549,7 @@ export function ConceptNoteRenderer({
             <div
               style={{
                 borderLeft: '4px solid #3B82F6',
-                background: '#EFF6FF',
+                background: 'var(--violet-soft)',
                 padding: '10px 16px',
                 marginTop: '24px',
                 marginBottom: '12px',
@@ -557,7 +560,7 @@ export function ConceptNoteRenderer({
               }}
             >
               <span style={{ fontSize: '16px' }}>🧠</span>
-              <span style={{ color: '#1E40AF', fontWeight: 700, fontSize: '15px' }}>
+              <span style={{ color: 'var(--violet)', fontWeight: 700, fontSize: '15px' }}>
                 {text}
               </span>
             </div>
@@ -573,7 +576,7 @@ export function ConceptNoteRenderer({
             <div
               style={{
                 borderLeft: '4px solid #0D9488',
-                background: '#F8FAFC',
+                background: 'var(--card2)',
                 padding: '10px 16px',
                 marginTop: '24px',
                 marginBottom: '4px',
@@ -584,7 +587,7 @@ export function ConceptNoteRenderer({
               }}
             >
               <span style={{ fontSize: '16px' }}>📐</span>
-              <span style={{ color: '#0F172A', fontWeight: 700, fontSize: '15px' }}>
+              <span style={{ color: 'var(--ink)', fontWeight: 700, fontSize: '15px' }}>
                 {text}
               </span>
             </div>
@@ -642,7 +645,7 @@ export function ConceptNoteRenderer({
             <div
               style={{
                 borderLeft: '4px solid #6B7280',
-                background: '#F3F4F6',
+                background: 'var(--card2)',
                 padding: '10px 16px',
                 marginTop: '24px',
                 marginBottom: '12px',
@@ -653,7 +656,7 @@ export function ConceptNoteRenderer({
               }}
             >
               <span style={{ fontSize: '16px' }}>🔗</span>
-              <span style={{ color: '#111827', fontWeight: 700, fontSize: '15px' }}>
+              <span style={{ color: 'var(--ink)', fontWeight: 700, fontSize: '15px' }}>
                 {text}
               </span>
             </div>
@@ -668,14 +671,14 @@ export function ConceptNoteRenderer({
           <div
             style={{
               borderLeft: '4px solid #0D9488',
-              background: '#F8FAFC',
+              background: 'var(--card2)',
               padding: '10px 16px',
               marginTop: '24px',
               marginBottom: '12px',
               borderRadius: '0 8px 8px 0',
             }}
           >
-            <span style={{ color: '#0F172A', fontWeight: 600, fontSize: '16px' }}>
+            <span style={{ color: 'var(--ink)', fontWeight: 600, fontSize: '16px' }}>
               {children}
             </span>
           </div>
@@ -696,7 +699,7 @@ export function ConceptNoteRenderer({
             <div
               style={{
                 borderLeft: '4px solid #F59E0B',
-                background: '#FFFBEB',
+                background: 'var(--amber-soft)',
                 padding: '10px 14px',
                 marginBottom: '10px',
                 marginTop: '8px',
@@ -707,7 +710,7 @@ export function ConceptNoteRenderer({
               }}
             >
               <span style={{ fontSize: '14px' }}>⚠️</span>
-              <span style={{ color: '#92400E', fontWeight: 600, fontSize: '14px' }}>
+              <span style={{ color: 'var(--amber)', fontWeight: 600, fontSize: '14px' }}>
                 {children}
               </span>
             </div>
@@ -737,7 +740,7 @@ export function ConceptNoteRenderer({
                 flexShrink: 0,
               }}
             />
-            <span style={{ color: '#0F172A', fontWeight: 600, fontSize: '14px' }}>
+            <span style={{ color: 'var(--ink)', fontWeight: 600, fontSize: '14px' }}>
               {children}
             </span>
           </div>
@@ -760,7 +763,7 @@ export function ConceptNoteRenderer({
           <div
             style={{
               borderLeft: '4px solid #0D9488',
-              background: '#E6FFFA',
+              background: 'var(--mint)',
               padding: '10px 14px',
               marginBottom: '14px',
               marginTop: '4px',
@@ -785,7 +788,7 @@ export function ConceptNoteRenderer({
             >
               AP TIP
             </span>
-            <span style={{ fontSize: '14px', color: '#134E4A', lineHeight: 1.75 }}>
+            <span style={{ fontSize: '14px', color: 'var(--ink)', lineHeight: 1.75 }}>
               {cleaned}
             </span>
           </div>
@@ -818,7 +821,7 @@ export function ConceptNoteRenderer({
               >
                 {label}
               </div>
-              <span style={{ fontSize: '14px', color: '#0F172A', lineHeight: 1.75 }}>
+              <span style={{ fontSize: '14px', color: 'var(--ink)', lineHeight: 1.75 }}>
                 {remainder}
               </span>
             </div>
@@ -832,7 +835,7 @@ export function ConceptNoteRenderer({
           style={{
             fontSize: '15px',
             lineHeight: 1.75,
-            color: '#374151',
+            color: 'var(--ink)',
             marginBottom: '12px',
           }}
         >
@@ -843,7 +846,7 @@ export function ConceptNoteRenderer({
 
     // ── Bold ─────────────────────────────────────────────────────────────────
     strong: ({ children }) => (
-      <strong style={{ color: '#0F172A', fontWeight: 600 }}>{children}</strong>
+      <strong style={{ color: 'var(--ink)', fontWeight: 600 }}>{children}</strong>
     ),
 
     // ── Inline code ──────────────────────────────────────────────────────────
@@ -868,7 +871,7 @@ export function ConceptNoteRenderer({
       return (
         <code
           style={{
-            background: '#E6FFFA',
+            background: 'var(--mint)',
             color: '#0D9488',
             fontFamily: 'monospace',
             padding: '2px 8px',
@@ -924,11 +927,11 @@ export function ConceptNoteRenderer({
       <div
         style={{
           borderLeft: '4px solid #F59E0B',
-          background: '#FFFBEB',
+          background: 'var(--amber-soft)',
           padding: '12px 16px',
           borderRadius: '0 8px 8px 0',
           margin: '12px 0',
-          color: '#78350F',
+          color: 'var(--ink)',
           fontSize: '14px',
           lineHeight: 1.7,
         }}
@@ -942,10 +945,10 @@ export function ConceptNoteRenderer({
       <div
         className="cnr-card-white"
         style={{
-          background: '#fff',
+          background: 'var(--card)',
           borderRadius: '8px',
           overflow: 'hidden',
-          border: '0.5px solid #E5E7EB',
+          border: '0.5px solid var(--line)',
           margin: '16px 0',
           fontSize: '14px',
         }}
@@ -963,9 +966,9 @@ export function ConceptNoteRenderer({
     tr: ({ children }) => (
       <tr className="cnr-tr"
         style={{
-          borderBottom: '0.5px solid #E5E7EB',
+          borderBottom: '0.5px solid var(--line)',
         }}
-        onMouseEnter={e => (e.currentTarget.style.background = '#F0FDFA')}
+        onMouseEnter={e => (e.currentTarget.style.background = 'var(--mint)')}
         onMouseLeave={e => (e.currentTarget.style.background = '')}
       >
         {children}
@@ -991,8 +994,8 @@ export function ConceptNoteRenderer({
       <td
         style={{
           padding: '10px 14px',
-          color: '#374151',
-          borderRight: '0.5px solid #E5E7EB',
+          color: 'var(--ink)',
+          borderRight: '0.5px solid var(--line)',
         }}
       >
         {children}
@@ -1035,7 +1038,7 @@ export function ConceptNoteRenderer({
             gap: '10px',
             fontSize: '14px',
             lineHeight: 1.7,
-            color: '#374151',
+            color: 'var(--ink)',
             marginBottom: '4px',
             paddingLeft: '4px',
           }}
@@ -1061,7 +1064,7 @@ export function ConceptNoteRenderer({
       <hr
         style={{
           border: 'none',
-          borderTop: '1.5px solid #E5E7EB',
+          borderTop: '1.5px solid var(--line)',
           margin: '20px 0',
         }}
       />
@@ -1071,7 +1074,7 @@ export function ConceptNoteRenderer({
   return (
     <div style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
       {/* Reading progress bar */}
-      <ReadingProgressBar scrollContainerRef={scrollContainerRef} />
+      {variant === 'full' && <ReadingProgressBar scrollContainerRef={scrollContainerRef} />}
 
       {/* Animated keyframes injection */}
       <style>{`
@@ -1079,8 +1082,8 @@ export function ConceptNoteRenderer({
           from { opacity: 0; transform: translateY(-6px); }
           to   { opacity: 1; transform: translateY(0); }
         }
-        .cnr-tr:nth-child(even) { background: #F9FAFB; }
-        .cnr-tr:nth-child(odd) { background: #fff; }
+        .cnr-tr:nth-child(even) { background: var(--card2); }
+        .cnr-tr:nth-child(odd) { background: var(--card); }
         @media (prefers-color-scheme: dark) {
           .cnr-card-white   { background: #1E293B !important; }
           .cnr-bg-gray      { background: #1E293B !important; }
@@ -1099,11 +1102,13 @@ export function ConceptNoteRenderer({
         </ReactMarkdown>
       </div>
 
-      {/* Completion card */}
+      {/* Completion card (full note only — never inside a lesson bite) */}
+      {variant === 'full' && (
       <CompletionCard
         onNavigateToSim={onNavigateToSim}
         onNavigateToPractice={onNavigateToPractice}
       />
+      )}
     </div>
   )
 }

@@ -19,7 +19,7 @@ interface GradeResponse {
 
 interface BossFrqCardProps {
   question: PastExamQuestion | null
-  onXpEarned: (xp: number) => void
+  onXpEarned: (xp: number, source: string) => void
   onContinue: () => void
 }
 
@@ -66,7 +66,7 @@ export function BossFrqCard({ question, onXpEarned, onContinue }: BossFrqCardPro
         return
       }
       setResult(data as GradeResponse)
-      onXpEarned((data.totalScore ?? 0) * 5)
+      onXpEarned((data.totalScore ?? 0) * 5, `boss-frq:${question.id}`)
     } catch {
       setErrorMsg('Connection issue — check the official rubric below to self-score.')
       setShowRubric(true)
@@ -144,6 +144,7 @@ export function BossFrqCard({ question, onXpEarned, onContinue }: BossFrqCardPro
             </button>
             <button
               type="button"
+              aria-expanded={showRubric}
               onClick={() => setShowRubric((s) => !s)}
               className="scorr-btn scorr-btn-ghost"
             >
@@ -211,9 +212,11 @@ export function BossFrqCard({ question, onXpEarned, onContinue }: BossFrqCardPro
         </div>
       )}
 
-      <button type="button" onClick={onContinue} className="scorr-btn w-full">
-        {result ? 'Finish lesson →' : 'Skip to finish →'}
-      </button>
+      <div className="scorr-sticky-cta">
+        <button type="button" onClick={onContinue} className="scorr-btn w-full">
+          {result ? 'Finish lesson →' : 'Skip to finish →'}
+        </button>
+      </div>
     </div>
   )
 }

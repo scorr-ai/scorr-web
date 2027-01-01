@@ -28,9 +28,15 @@ export function StreakStrip({ streakDays, doneToday }: StreakStripProps) {
       <div className="ml-auto flex gap-2 max-[560px]:ml-0" aria-label="This week">
         {DAY_SHORT.map((letter, i) => {
           const isToday = i === todayIdx
-          const isDone = (isToday && doneToday) || (i < todayIdx && streakDays > todayIdx - i)
+          const lastActiveIdx = doneToday ? todayIdx : todayIdx - 1
+          const isDone =
+            streakDays > 0 && i <= lastActiveIdx && i > lastActiveIdx - streakDays
           return (
-            <div key={DAY_LABELS[i]} className="text-center">
+            <div
+              key={DAY_LABELS[i]}
+              className="text-center"
+              aria-label={`${DAY_LABELS[i]}${isToday ? ' (today)' : ''}${isDone ? ': trained' : ''}`}
+            >
               <i
                 className="grid h-10 w-10 place-items-center rounded-full text-[0.85rem] font-extrabold not-italic max-[560px]:h-9 max-[560px]:w-9"
                 style={

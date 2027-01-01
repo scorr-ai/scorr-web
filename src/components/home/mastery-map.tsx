@@ -8,14 +8,14 @@ interface MasteryMapProps {
   scoreByLesson: Map<string, number>
 }
 
-type TagKind = 'strong' | 'shaky' | 'weak' | 'new' | 'today'
+type TagKind = 'strong' | 'shaky' | 'weak' | 'new' | 'today' | 'done'
 
 function getLessonTag(
   isDone: boolean,
   isCurrent: boolean,
   score: number
 ): { kind: TagKind; label: string; pct: number; ringColor: string; bg: string; fg: string } {
-  const pct = isDone ? (score > 0 ? Math.min(100, score) : 80) : 0
+  const pct = score > 0 ? Math.min(100, score) : isDone ? 100 : 0
   if (isCurrent) {
     return {
       kind: 'today',
@@ -34,6 +34,18 @@ function getLessonTag(
       ringColor: 'var(--muted)',
       bg: 'var(--card2)',
       fg: 'var(--muted)',
+    }
+  }
+  if (score <= 0) {
+    // Completed without a recorded mastery score — say "Done", do not
+    // invent a percentage.
+    return {
+      kind: 'done',
+      label: 'Done',
+      pct,
+      ringColor: 'var(--teal-bright)',
+      bg: 'var(--mint)',
+      fg: 'var(--teal)',
     }
   }
   if (pct >= 75) {
@@ -84,7 +96,7 @@ export function MasteryMap({
       </div>
 
       <div className="grid grid-cols-1 gap-[18px] md:grid-cols-2">
-        {units.map((unit) => {
+        {units.map((unit, unitIdx) => {
           const unitPct =
             unit.lessons.length > 0
               ? Math.round((unit.completedCount / unit.lessons.length) * 100)
@@ -93,7 +105,17 @@ export function MasteryMap({
           return (
             <div key={unit.id} className="scorr-card">
               <div className="mb-1.5 flex items-baseline justify-between gap-2.5">
-                <h3 className="text-[1.12rem] font-extrabold">{unit.title}</h3>
+                <h3 className="flex flex-wrap items-center gap-2 text-[1.12rem] font-extrabold">
+                  {unit.title}
+                  {unitIdx === 0 && (
+                    <span
+                      className="rounded-full px-2.5 py-1 text-[0.7rem] font-extrabold uppercase tracking-[0.04em]"
+                      style={{ background: 'var(--mint)', color: 'var(--teal)' }}
+                    >
+                      Start here
+                    </span>
+                  )}
+                </h3>
                 <span className="scorr-mono font-bold" style={{ color: 'var(--teal)' }}>
                   {unitPct}%
                 </span>
@@ -130,7 +152,7 @@ export function MasteryMap({
                           className="absolute inset-[4px] rounded-full"
                           style={{ background: 'var(--card)' }}
                         />
-                        <span className="relative z-[1]">{tag.pct}%</span>
+                        <span className="relative z-[1]">{tag.kind === 'done' ? '✓' : `${tag.pct}%`}</span>
                       </span>
 
                       <span className="min-w-0">

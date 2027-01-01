@@ -64,6 +64,8 @@ export function PredictCard({ prompt, onContinue }: PredictCardProps) {
             <button
               key={idx}
               type="button"
+              role="radio"
+              aria-checked={isSelected}
               disabled={answered}
               onClick={() => setSelected(idx)}
               className="flex min-h-[48px] w-full items-start gap-3 rounded-[14px] px-4 py-3.5 text-left text-[0.99rem] font-semibold leading-[1.4] transition-colors"
@@ -107,14 +109,16 @@ export function PredictCard({ prompt, onContinue }: PredictCardProps) {
         </div>
       )}
 
-      <button
-        type="button"
-        disabled={!answered}
-        onClick={onContinue}
-        className="scorr-btn w-full"
-      >
-        Continue →
-      </button>
+      <div className="scorr-sticky-cta">
+        <button
+          type="button"
+          disabled={!answered}
+          onClick={onContinue}
+          className="scorr-btn w-full"
+        >
+          {answered ? 'Continue →' : 'Pick a prediction to continue'}
+        </button>
+      </div>
     </div>
   )
 }

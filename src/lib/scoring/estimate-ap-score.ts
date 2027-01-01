@@ -37,14 +37,25 @@ export function estimateApScore(
     }
   }
 
-  // Normalize each lesson's score (0..100). Completed lessons with score 0 count as 60% baseline mastery.
-  const masterySum = activeRows.reduce((sum, row) => {
+  // Normalize each recorded score (0..100). A completed lesson with no
+  // recorded score contributes coverage only — never an invented mastery.
+  const scoredRows = activeRows.filter((r) => (r.score ?? 0) > 0)
+  if (scoredRows.length === 0) {
+    return {
+      hasData: false,
+      band: null,
+      rawScore: null,
+      nextBand: null,
+      progressToNextPct: 0,
+      averageMasteryPct: 0,
+    }
+  }
+  const masterySum = scoredRows.reduce((sum, row) => {
     const raw = row.score ?? 0
-    const normalized = raw > 0 ? Math.min(100, raw <= 10 ? raw * 10 : raw) : row.completed ? 60 : 0
-    return sum + normalized
+    return sum + Math.min(100, raw <= 10 ? raw * 10 : raw)
   }, 0)
 
-  const avgAttemptedMastery = masterySum / activeRows.length
+  const avgAttemptedMastery = masterySum / scoredRows.length
   const coverage = Math.min(1, activeRows.length / totalLessons)
 
   // Weighted blend: 70% mastery quality on attempted lessons + 30% curriculum coverage

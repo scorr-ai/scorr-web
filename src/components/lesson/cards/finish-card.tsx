@@ -35,20 +35,30 @@ export function FinishCard({
   const savedRef = useRef(false)
   const [xpDelta, setXpDelta] = useState<number | null>(null)
   const [alreadyDone, setAlreadyDone] = useState(false)
+  const [saveState, setSaveState] = useState<'saving' | 'saved' | 'error'>('saving')
 
-  const masteryPct =
-    checksTotal > 0 ? Math.round((checksCorrect / checksTotal) * 100) : 100
+  const hasChecks = checksTotal > 0
+  const masteryPct = hasChecks
+    ? Math.round((checksCorrect / checksTotal) * 100)
+    : 0
   const totalLessonXp = xpReward + sessionXp
 
   useEffect(() => {
     if (savedRef.current) return
     savedRef.current = true
-    completeLessonAction(lessonId, totalLessonXp, masteryPct).then((res) => {
-      if (res && 'ok' in res && res.ok) {
-        setXpDelta(res.xpAdded ?? 0)
-        setAlreadyDone(Boolean(res.alreadyCompleted))
-      }
-    })
+    completeLessonAction(lessonId, totalLessonXp, masteryPct, weakConcepts)
+      .then((res) => {
+        if (res && 'ok' in res && res.ok) {
+          setXpDelta(res.xpAdded ?? 0)
+          setAlreadyDone(Boolean(res.alreadyCompleted))
+          setSaveState('saved')
+        } else {
+          setSaveState('error')
+        }
+      })
+      .catch(() => setSaveState('error'))
+    // weakConcepts is fixed for this finish screen; save exactly once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lessonId, totalLessonXp, masteryPct])
 
   const hasNextLesson = nextLessonHref !== '/dashboard' && nextLessonTitle
@@ -69,10 +79,16 @@ export function FinishCard({
           className="mt-2 text-[3.8rem] font-extrabold leading-none"
           style={{ color: 'var(--teal)' }}
         >
-          {masteryPct}%
+          {hasChecks ? `${masteryPct}%` : 'Done'}
         </div>
-        <p className="mx-auto mt-2.5 max-w-[44ch] text-[0.95rem] leading-[1.55]" style={{ color: 'var(--muted)' }}>
-          Lesson mastery saved. Your estimated AP Physics 1 score updates on Home.
+        <p className="mx-auto mt-2.5 max-w-[44ch] text-[0.95rem] leading-[1.55]" style={{ color: 'var(--muted)' }} role="status">
+          {saveState === 'saving'
+            ? 'Saving your progress…'
+            : saveState === 'error'
+            ? 'We could not save this session — your XP and mastery may not appear on Home yet. Check your connection and reopen the lesson to retry.'
+            : hasChecks
+            ? 'First-try mastery saved. Your estimated AP Physics 1 score updates on Home.'
+            : 'Lesson complete. Your progress is saved on Home.'}
         </p>
       </div>
 
@@ -82,10 +98,16 @@ export function FinishCard({
           style={{ background: 'var(--card2)', border: '1px solid var(--line)' }}
         >
           <b className="block whitespace-nowrap text-[1.32rem]">
-            {alreadyDone && xpDelta === 0 ? 'Earned' : `+${xpDelta ?? totalLessonXp}`}
+            {saveState === 'saving'
+              ? '…'
+              : saveState === 'error'
+              ? '—'
+              : alreadyDone && xpDelta === 0
+              ? 'Banked'
+              : `+${xpDelta ?? 0}`}
           </b>
           <span className="text-[0.8rem] font-bold" style={{ color: 'var(--muted)' }}>
-            XP earned
+            {alreadyDone && xpDelta === 0 ? 'XP already earned' : 'new XP'}
           </span>
         </div>
         <div
@@ -93,7 +115,8 @@ export function FinishCard({
           style={{ background: 'var(--card2)', border: '1px solid var(--line)' }}
         >
           <b className="block whitespace-nowrap text-[1.32rem]">
-            {Math.max(1, streakDays)} days
+            {saveState === 'saved' ? Math.max(1, streakDays) : streakDays}{' '}
+            {streakDays === 1 && saveState !== 'saved' ? 'day' : 'days'}
           </b>
           <span className="text-[0.8rem] font-bold" style={{ color: 'var(--muted)' }}>
             streak
@@ -107,7 +130,7 @@ export function FinishCard({
             {checksCorrect}/{checksTotal}
           </b>
           <span className="text-[0.8rem] font-bold" style={{ color: 'var(--muted)' }}>
-            quick checks
+            first-try checks
           </span>
         </div>
       </div>

@@ -36,9 +36,9 @@ export function TodaysMissionCard({
 
       <ul className="my-[18px] grid list-none gap-2.5 p-0">
         {[
-          { n: 1, label: 'Predict, then play the simulation', time: '3 min' },
+          { n: 1, label: 'Predict first, then learn in short bites', time: '3 min' },
           { n: 2, label: 'Quick checks with instant feedback', time: '2 min' },
-          { n: 3, label: 'Boss FRQ, graded on the rubric', time: '2 min' },
+          { n: 3, label: 'Boss challenge, graded on the rubric', time: '2 min' },
         ].map((step) => (
           <li
             key={step.n}
@@ -63,8 +63,8 @@ export function TodaysMissionCard({
       </ul>
 
       <div className="mb-3.5 flex flex-wrap gap-2">
-        <span className="scorr-chip">+{xpReward} XP</span>
-        <span className="scorr-chip">Keeps your streak</span>
+        <span className="scorr-chip">Earn up to +{xpReward} XP</span>
+        <span className="scorr-chip">Counts toward your streak</span>
         {apTopic && <span className="scorr-chip">Topic {apTopic}</span>}
       </div>
 

@@ -19,8 +19,8 @@ export function SimulationTab({ simType, lessonTitle, onNumberLineChange }: Simu
     return (
       <div className="flex flex-col items-center justify-center h-full gap-4 text-center px-8">
         <div className="text-5xl">⚗️</div>
-        <h3 className="font-semibold text-slate-700">Simulation coming soon</h3>
-        <p className="text-sm text-slate-400 max-w-xs">
+        <h3 className="font-semibold text-[var(--ink)]">Simulation coming soon</h3>
+        <p className="text-sm text-[var(--muted)] max-w-xs">
           An interactive simulation for &ldquo;{lessonTitle}&rdquo; is in development.
           Continue to the quick checks to test your understanding.
         </p>
@@ -39,7 +39,7 @@ export function SimulationTab({ simType, lessonTitle, onNumberLineChange }: Simu
   if (simType === 'circular-motion') return <CircularMotionSim />
 
   return (
-    <div className="flex items-center justify-center h-full text-slate-400 text-sm">
+    <div className="flex items-center justify-center h-full text-[var(--muted)] text-sm">
       Simulation &ldquo;{simType}&rdquo; not yet implemented.
     </div>
   )
@@ -85,10 +85,10 @@ function NumberLineSim({ onChange }: { onChange?: (state: NumberLineState) => vo
       ctx.beginPath()
       ctx.moveTo(px, midY - 8)
       ctx.lineTo(px, midY + 8)
-      ctx.strokeStyle = '#cbd5e1'
+      ctx.strokeStyle = '#94a3b8'
       ctx.lineWidth = 1
       ctx.stroke()
-      ctx.fillStyle = '#64748b'
+      ctx.fillStyle = '#94a3b8'
       ctx.font = '11px sans-serif'
       ctx.textAlign = 'center'
       ctx.fillText(String(x), px, midY + 22)
@@ -156,11 +156,11 @@ function NumberLineSim({ onChange }: { onChange?: (state: NumberLineState) => vo
   return (
     <div className="flex flex-col h-full px-4 py-4 gap-4">
       <div>
-        <h3 className="font-semibold text-slate-700 text-sm">Number Line: Position vs Displacement</h3>
-        <p className="text-xs text-slate-400 mt-0.5">Drag the slider to move the object and observe displacement vs. distance.</p>
+        <h3 className="font-semibold text-[var(--ink)] text-sm">Number Line: Position vs Displacement</h3>
+        <p className="text-xs text-[var(--muted)] mt-0.5">Drag the slider to move the object and observe displacement vs. distance.</p>
       </div>
 
-      <canvas ref={canvasRef} className="w-full h-32 rounded-xl bg-slate-50 border border-slate-100" />
+      <canvas ref={canvasRef} className="w-full h-32 rounded-xl bg-[var(--card2)] border border-[var(--line)]" />
 
       <input
         type="range"
@@ -175,18 +175,18 @@ function NumberLineSim({ onChange }: { onChange?: (state: NumberLineState) => vo
 
       <div className="grid grid-cols-3 gap-3">
         {[
-          { label: 'Position', value: `${position.toFixed(1)} m`, color: 'text-teal-600' },
-          { label: 'Displacement', value: `${(position - startPos).toFixed(1)} m`, color: 'text-indigo-600' },
-          { label: 'Distance', value: `${distance.toFixed(1)} m`, color: 'text-orange-600' },
+          { label: 'Position', value: `${position.toFixed(1)} m`, color: 'text-[var(--teal)]' },
+          { label: 'Displacement', value: `${(position - startPos).toFixed(1)} m`, color: 'text-[var(--violet)]' },
+          { label: 'Distance', value: `${distance.toFixed(1)} m`, color: 'text-[var(--amber)]' },
         ].map(({ label, value, color }) => (
-          <div key={label} className="bg-slate-50 rounded-xl p-3 text-center border border-slate-100">
-            <p className="text-xs text-slate-400 mb-1">{label}</p>
+          <div key={label} className="bg-[var(--card2)] rounded-xl p-3 text-center border border-[var(--line)]">
+            <p className="text-xs text-[var(--muted)] mb-1">{label}</p>
             <p className={`font-bold text-sm ${color}`}>{value}</p>
           </div>
         ))}
       </div>
 
-      <p className="text-xs text-slate-400 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
+      <p className="text-xs text-[var(--muted)] bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
         💡 Notice: when you move right then left, <strong>distance keeps increasing</strong> but displacement can return to 0.
       </p>
     </div>
@@ -201,14 +201,14 @@ function VelocityGraphSim() {
   return (
     <div className="flex flex-col h-full px-4 py-4 gap-4">
       <div>
-        <h3 className="font-semibold text-slate-700 text-sm">Velocity-Time Graph</h3>
-        <p className="text-xs text-slate-400 mt-0.5">Adjust velocity and observe the x-t and v-t graphs.</p>
+        <h3 className="font-semibold text-[var(--ink)] text-sm">Velocity-Time Graph</h3>
+        <p className="text-xs text-[var(--muted)] mt-0.5">Adjust velocity and observe the x-t and v-t graphs.</p>
       </div>
 
       <div className="grid grid-cols-2 gap-3 flex-1">
         {/* x-t graph */}
-        <div className="bg-slate-50 border border-slate-100 rounded-xl p-3 flex flex-col">
-          <p className="text-xs font-medium text-slate-500 mb-2">Position vs Time (x-t)</p>
+        <div className="bg-[var(--card2)] border border-[var(--line)] rounded-xl p-3 flex flex-col">
+          <p className="text-xs font-medium text-[var(--muted)] mb-2">Position vs Time (x-t)</p>
           <svg viewBox="0 0 120 80" className="flex-1">
             <line x1="10" y1="70" x2="110" y2="70" stroke="#cbd5e1" strokeWidth="1.5"/>
             <line x1="10" y1="10" x2="10" y2="70" stroke="#cbd5e1" strokeWidth="1.5"/>
@@ -220,12 +220,12 @@ function VelocityGraphSim() {
               stroke="#0d9488" strokeWidth="2.5"
             />
           </svg>
-          <p className="text-xs text-center text-slate-400 mt-1">slope = v = {velocity} m/s</p>
+          <p className="text-xs text-center text-[var(--muted)] mt-1">slope = v = {velocity} m/s</p>
         </div>
 
         {/* v-t graph */}
-        <div className="bg-slate-50 border border-slate-100 rounded-xl p-3 flex flex-col">
-          <p className="text-xs font-medium text-slate-500 mb-2">Velocity vs Time (v-t)</p>
+        <div className="bg-[var(--card2)] border border-[var(--line)] rounded-xl p-3 flex flex-col">
+          <p className="text-xs font-medium text-[var(--muted)] mb-2">Velocity vs Time (v-t)</p>
           <svg viewBox="0 0 120 80" className="flex-1">
             <line x1="10" y1="70" x2="110" y2="70" stroke="#cbd5e1" strokeWidth="1.5"/>
             <line x1="10" y1="10" x2="10" y2="70" stroke="#cbd5e1" strokeWidth="1.5"/>
@@ -246,12 +246,12 @@ function VelocityGraphSim() {
               fill="#6366f1" fillOpacity="0.15"
             />
           </svg>
-          <p className="text-xs text-center text-slate-400 mt-1">area = Δx = {velocity * time} m</p>
+          <p className="text-xs text-center text-[var(--muted)] mt-1">area = Δx = {velocity * time} m</p>
         </div>
       </div>
 
       <div>
-        <label className="text-xs text-slate-500 font-medium">Velocity: {velocity} m/s</label>
+        <label className="text-xs text-[var(--muted)] font-medium">Velocity: {velocity} m/s</label>
         <input
           type="range" min="-10" max="15" step="1" value={velocity}
           onChange={e => setVelocity(Number(e.target.value))}
@@ -259,8 +259,8 @@ function VelocityGraphSim() {
         />
       </div>
 
-      <p className="text-xs text-slate-400 bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2">
-        💡 The <span className="text-indigo-600 font-medium">shaded area</span> under the v-t graph equals displacement ({velocity} × {time} = {velocity * time} m).
+      <p className="text-xs text-[var(--muted)] bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2">
+        💡 The <span className="text-[var(--violet)] font-medium">shaded area</span> under the v-t graph equals displacement ({velocity} × {time} = {velocity * time} m).
       </p>
     </div>
   )
@@ -276,12 +276,12 @@ function AccelerationGraphSim() {
   return (
     <div className="flex flex-col h-full px-4 py-4 gap-4">
       <div>
-        <h3 className="font-semibold text-slate-700 text-sm">Acceleration & Velocity</h3>
-        <p className="text-xs text-slate-400">Adjust initial velocity and acceleration to see how velocity changes.</p>
+        <h3 className="font-semibold text-[var(--ink)] text-sm">Acceleration & Velocity</h3>
+        <p className="text-xs text-[var(--muted)]">Adjust initial velocity and acceleration to see how velocity changes.</p>
       </div>
 
-      <div className="bg-slate-50 border border-slate-100 rounded-xl p-3">
-        <p className="text-xs font-medium text-slate-500 mb-2">Velocity vs Time (v-t)</p>
+      <div className="bg-[var(--card2)] border border-[var(--line)] rounded-xl p-3">
+        <p className="text-xs font-medium text-[var(--muted)] mb-2">Velocity vs Time (v-t)</p>
         <svg viewBox="0 0 220 100" className="w-full">
           <line x1="20" y1="80" x2="200" y2="80" stroke="#cbd5e1" strokeWidth="1.5"/>
           <line x1="20" y1="10" x2="20" y2="80" stroke="#cbd5e1" strokeWidth="1.5"/>
@@ -310,13 +310,13 @@ function AccelerationGraphSim() {
 
       <div className="grid grid-cols-2 gap-3 text-center">
         {[
-          { label: 'Initial velocity v₀', value: `${v0} m/s`, color: 'text-indigo-600' },
+          { label: 'Initial velocity v₀', value: `${v0} m/s`, color: 'text-[var(--violet)]' },
           { label: 'Acceleration a', value: `${accel} m/s²`, color: accel >= 0 ? 'text-green-600' : 'text-red-500' },
-          { label: `Final velocity (t=${t}s)`, value: `${vf.toFixed(1)} m/s`, color: 'text-teal-600' },
-          { label: 'Speeding up?', value: (v0 >= 0 && vf > v0) || (v0 < 0 && vf < v0) ? 'Yes' : 'No', color: 'text-slate-600' },
+          { label: `Final velocity (t=${t}s)`, value: `${vf.toFixed(1)} m/s`, color: 'text-[var(--teal)]' },
+          { label: 'Speeding up?', value: (v0 >= 0 && vf > v0) || (v0 < 0 && vf < v0) ? 'Yes' : 'No', color: 'text-[var(--ink)]' },
         ].map(({ label, value, color }) => (
-          <div key={label} className="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
-            <p className="text-xs text-slate-400">{label}</p>
+          <div key={label} className="bg-[var(--card2)] rounded-xl p-2.5 border border-[var(--line)]">
+            <p className="text-xs text-[var(--muted)]">{label}</p>
             <p className={`font-bold text-sm ${color}`}>{value}</p>
           </div>
         ))}
@@ -324,11 +324,11 @@ function AccelerationGraphSim() {
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="text-xs text-slate-500">v₀: {v0} m/s</label>
+          <label className="text-xs text-[var(--muted)]">v₀: {v0} m/s</label>
           <input type="range" min="-15" max="15" value={v0} onChange={e => setV0(Number(e.target.value))} className="w-full accent-indigo-500"/>
         </div>
         <div>
-          <label className="text-xs text-slate-500">a: {accel} m/s²</label>
+          <label className="text-xs text-[var(--muted)]">a: {accel} m/s²</label>
           <input type="range" min="-5" max="5" step="0.5" value={accel} onChange={e => setAccel(Number(e.target.value))} className="w-full accent-teal-600"/>
         </div>
       </div>
@@ -410,7 +410,7 @@ function ProjectileSim() {
     ctx.fillStyle = '#ef4444'; ctx.fill()
 
     // Labels
-    ctx.fillStyle = '#64748b'; ctx.font = '10px sans-serif'
+    ctx.fillStyle = '#94a3b8'; ctx.font = '10px sans-serif'
     ctx.fillText('0', pad - 6, toY(0) + 14)
     ctx.fillText(`R=${range.toFixed(1)}m`, toX(xLand) - 20, toY(0) + 14)
 
@@ -419,19 +419,19 @@ function ProjectileSim() {
   return (
     <div className="flex flex-col h-full px-4 py-4 gap-4">
       <div>
-        <h3 className="font-semibold text-slate-700 text-sm">Projectile Motion Simulator</h3>
-        <p className="text-xs text-slate-400">Adjust launch angle and speed. Watch how the trajectory changes.</p>
+        <h3 className="font-semibold text-[var(--ink)] text-sm">Projectile Motion Simulator</h3>
+        <p className="text-xs text-[var(--muted)]">Adjust launch angle and speed. Watch how the trajectory changes.</p>
       </div>
 
-      <canvas ref={canvasRef} className="w-full h-36 rounded-xl bg-slate-50 border border-slate-100"/>
+      <canvas ref={canvasRef} className="w-full h-36 rounded-xl bg-[var(--card2)] border border-[var(--line)]"/>
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="text-xs text-slate-500">Angle: {angle}°</label>
+          <label className="text-xs text-[var(--muted)]">Angle: {angle}°</label>
           <input type="range" min="5" max="85" value={angle} onChange={e => setAngle(Number(e.target.value))} className="w-full accent-indigo-500"/>
         </div>
         <div>
-          <label className="text-xs text-slate-500">Speed: {speed} m/s</label>
+          <label className="text-xs text-[var(--muted)]">Speed: {speed} m/s</label>
           <input type="range" min="5" max="30" value={speed} onChange={e => setSpeed(Number(e.target.value))} className="w-full accent-teal-600"/>
         </div>
       </div>
@@ -442,14 +442,14 @@ function ProjectileSim() {
           { label: 'Time of Flight', value: `${timeOfFlight.toFixed(2)} s` },
           { label: 'Range', value: `${range.toFixed(1)} m` },
         ].map(({ label, value }) => (
-          <div key={label} className="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
-            <p className="text-xs text-slate-400">{label}</p>
-            <p className="font-bold text-sm text-slate-700">{value}</p>
+          <div key={label} className="bg-[var(--card2)] rounded-xl p-2.5 border border-[var(--line)]">
+            <p className="text-xs text-[var(--muted)]">{label}</p>
+            <p className="font-bold text-sm text-[var(--ink)]">{value}</p>
           </div>
         ))}
       </div>
 
-      <p className="text-xs text-slate-400 bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2">
+      <p className="text-xs text-[var(--muted)] bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2">
         💡 Try 45° for maximum range. Try 30° and 60° — they give the <strong>same range</strong>!
       </p>
     </div>
@@ -469,11 +469,11 @@ function CenterOfMassSim() {
   return (
     <div className="flex flex-col h-full px-4 py-4 gap-4 overflow-y-auto">
       <div>
-        <h3 className="font-semibold text-slate-700 text-sm">Center of Mass Explorer</h3>
-        <p className="text-xs text-slate-400">Adjust masses and positions to see where the system balances.</p>
+        <h3 className="font-semibold text-[var(--ink)] text-sm">Center of Mass Explorer</h3>
+        <p className="text-xs text-[var(--muted)]">Adjust masses and positions to see where the system balances.</p>
       </div>
 
-      <svg viewBox="0 0 360 120" className="w-full rounded-xl bg-slate-50 border border-slate-100">
+      <svg viewBox="0 0 360 120" className="w-full rounded-xl bg-[var(--card2)] border border-[var(--line)]">
         <line x1="40" y1="78" x2="320" y2="78" stroke="#94a3b8" strokeWidth="2" />
         {[0, 1, 2, 3, 4, 5, 6].map(t => (
           <g key={t}>
@@ -493,24 +493,24 @@ function CenterOfMassSim() {
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="text-xs text-slate-500">m₁: {m1} kg</label>
-          <input type="range" min="1" max="10" value={m1} onChange={e => setM1(Number(e.target.value))} className="w-full accent-slate-700" />
+          <label className="text-xs text-[var(--muted)]">m₁: {m1} kg</label>
+          <input type="range" min="1" max="10" value={m1} onChange={e => setM1(Number(e.target.value))} className="w-full accent-teal-600" />
         </div>
         <div>
-          <label className="text-xs text-slate-500">m₂: {m2} kg</label>
-          <input type="range" min="1" max="10" value={m2} onChange={e => setM2(Number(e.target.value))} className="w-full accent-slate-900" />
+          <label className="text-xs text-[var(--muted)]">m₂: {m2} kg</label>
+          <input type="range" min="1" max="10" value={m2} onChange={e => setM2(Number(e.target.value))} className="w-full accent-teal-600" />
         </div>
         <div>
-          <label className="text-xs text-slate-500">x₁: {x1} m</label>
+          <label className="text-xs text-[var(--muted)]">x₁: {x1} m</label>
           <input type="range" min="0" max="6" step="0.5" value={x1} onChange={e => setX1(Number(e.target.value))} className="w-full accent-teal-600" />
         </div>
         <div>
-          <label className="text-xs text-slate-500">x₂: {x2} m</label>
+          <label className="text-xs text-[var(--muted)]">x₂: {x2} m</label>
           <input type="range" min="0" max="6" step="0.5" value={x2} onChange={e => setX2(Number(e.target.value))} className="w-full accent-teal-600" />
         </div>
       </div>
 
-      <p className="text-xs text-slate-500 bg-teal-50 border border-teal-100 rounded-lg px-3 py-2">
+      <p className="text-xs text-[var(--muted)] bg-teal-50 border border-teal-100 rounded-lg px-3 py-2">
         💡 Notice x_cm always pulls closer to the heavier mass! Set m₁ = m₂ to see it land at the exact midpoint.
       </p>
     </div>
@@ -530,11 +530,11 @@ function InclineFbdSim() {
   return (
     <div className="flex flex-col h-full px-4 py-4 gap-4 overflow-y-auto">
       <div>
-        <h3 className="font-semibold text-slate-700 text-sm">Inclined Plane FBD Simulator</h3>
-        <p className="text-xs text-slate-400">Change the ramp angle θ and mass to see how F_N and mg sin θ trade off.</p>
+        <h3 className="font-semibold text-[var(--ink)] text-sm">Inclined Plane FBD Simulator</h3>
+        <p className="text-xs text-[var(--muted)]">Change the ramp angle θ and mass to see how F_N and mg sin θ trade off.</p>
       </div>
 
-      <svg viewBox="0 0 360 150" className="w-full rounded-xl bg-slate-50 border border-slate-100">
+      <svg viewBox="0 0 360 150" className="w-full rounded-xl bg-[var(--card2)] border border-[var(--line)]">
         <polygon points={`60,130 300,130 60,${130 - Math.min(95, Math.tan(rad) * 140)}`} fill="#e2e8f0" stroke="#94a3b8" strokeWidth="2" />
         <text x="255" y="124" fontSize="10" fontWeight="600" fill="#475569">θ = {angle}°</text>
         <g transform={`translate(170, ${130 - Math.min(48, Math.tan(rad) * 70)}) rotate(${angle * 0.6})`}>
@@ -548,11 +548,11 @@ function InclineFbdSim() {
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="text-xs text-slate-500">Angle θ: {angle}°</label>
+          <label className="text-xs text-[var(--muted)]">Angle θ: {angle}°</label>
           <input type="range" min="5" max="75" value={angle} onChange={e => setAngle(Number(e.target.value))} className="w-full accent-indigo-500" />
         </div>
         <div>
-          <label className="text-xs text-slate-500">Mass m: {mass} kg</label>
+          <label className="text-xs text-[var(--muted)]">Mass m: {mass} kg</label>
           <input type="range" min="1" max="15" value={mass} onChange={e => setMass(Number(e.target.value))} className="w-full accent-teal-600" />
         </div>
       </div>
@@ -560,11 +560,11 @@ function InclineFbdSim() {
       <div className="grid grid-cols-3 gap-2 text-center">
         {[
           { label: 'Weight (mg)', value: `${fg.toFixed(0)} N`, cls: 'text-red-600' },
-          { label: 'Normal (mg cos θ)', value: `${fn.toFixed(1)} N`, cls: 'text-teal-600' },
-          { label: 'Down Ramp (mg sin θ)', value: `${fpar.toFixed(1)} N`, cls: 'text-indigo-600' },
+          { label: 'Normal (mg cos θ)', value: `${fn.toFixed(1)} N`, cls: 'text-[var(--teal)]' },
+          { label: 'Down Ramp (mg sin θ)', value: `${fpar.toFixed(1)} N`, cls: 'text-[var(--violet)]' },
         ].map(({ label, value, cls }) => (
-          <div key={label} className="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
-            <p className="text-[11px] text-slate-400">{label}</p>
+          <div key={label} className="bg-[var(--card2)] rounded-xl p-2.5 border border-[var(--line)]">
+            <p className="text-[11px] text-[var(--muted)]">{label}</p>
             <p className={`font-bold text-sm ${cls}`}>{value}</p>
           </div>
         ))}
@@ -585,11 +585,11 @@ function ThirdLawPushSim() {
   return (
     <div className="flex flex-col h-full px-4 py-4 gap-4 overflow-y-auto">
       <div>
-        <h3 className="font-semibold text-slate-700 text-sm">Newton&apos;s Third Law: Equal Forces, Different Accelerations</h3>
-        <p className="text-xs text-slate-400">Two skaters push off each other on frictionless ice.</p>
+        <h3 className="font-semibold text-[var(--ink)] text-sm">Newton&apos;s Third Law: Equal Forces, Different Accelerations</h3>
+        <p className="text-xs text-[var(--muted)]">Two skaters push off each other on frictionless ice.</p>
       </div>
 
-      <svg viewBox="0 0 360 115" className="w-full rounded-xl bg-slate-50 border border-slate-100">
+      <svg viewBox="0 0 360 115" className="w-full rounded-xl bg-[var(--card2)] border border-[var(--line)]">
         <line x1="20" y1="90" x2="340" y2="90" stroke="#cbd5e1" strokeWidth="2" />
         <rect x="95" y="48" width="44" height="38" rx="6" fill="#1e293b" />
         <text x="117" y="71" textAnchor="middle" fontSize="10" fontWeight="700" fill="#fff">A: {mA}kg</text>
@@ -604,27 +604,27 @@ function ThirdLawPushSim() {
 
       <div className="space-y-2.5">
         <div>
-          <label className="text-xs text-slate-500">Mass A: {mA} kg</label>
-          <input type="range" min="1" max="10" value={mA} onChange={e => setMA(Number(e.target.value))} className="w-full accent-slate-700" />
+          <label className="text-xs text-[var(--muted)]">Mass A: {mA} kg</label>
+          <input type="range" min="1" max="10" value={mA} onChange={e => setMA(Number(e.target.value))} className="w-full accent-teal-600" />
         </div>
         <div>
-          <label className="text-xs text-slate-500">Mass B: {mB} kg</label>
-          <input type="range" min="1" max="10" value={mB} onChange={e => setMB(Number(e.target.value))} className="w-full accent-slate-700" />
+          <label className="text-xs text-[var(--muted)]">Mass B: {mB} kg</label>
+          <input type="range" min="1" max="10" value={mB} onChange={e => setMB(Number(e.target.value))} className="w-full accent-teal-600" />
         </div>
         <div>
-          <label className="text-xs text-slate-500">Push Force: {force} N</label>
+          <label className="text-xs text-[var(--muted)]">Push Force: {force} N</label>
           <input type="range" min="10" max="60" step="2" value={force} onChange={e => setForce(Number(e.target.value))} className="w-full accent-teal-600" />
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 text-center">
-        <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
-          <p className="text-xs text-slate-400">Acceleration A (F/m_A)</p>
-          <p className="font-bold text-sm text-teal-600">{aA.toFixed(1)} m/s² left</p>
+        <div className="bg-[var(--card2)] rounded-xl p-2.5 border border-[var(--line)]">
+          <p className="text-xs text-[var(--muted)]">Acceleration A (F/m_A)</p>
+          <p className="font-bold text-sm text-[var(--teal)]">{aA.toFixed(1)} m/s² left</p>
         </div>
-        <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
-          <p className="text-xs text-slate-400">Acceleration B (F/m_B)</p>
-          <p className="font-bold text-sm text-indigo-600">{aB.toFixed(1)} m/s² right</p>
+        <div className="bg-[var(--card2)] rounded-xl p-2.5 border border-[var(--line)]">
+          <p className="text-xs text-[var(--muted)]">Acceleration B (F/m_B)</p>
+          <p className="font-bold text-sm text-[var(--violet)]">{aB.toFixed(1)} m/s² right</p>
         </div>
       </div>
     </div>
@@ -643,11 +643,11 @@ function AtwoodMachineSim() {
   return (
     <div className="flex flex-col h-full px-4 py-4 gap-4 overflow-y-auto">
       <div>
-        <h3 className="font-semibold text-slate-700 text-sm">Atwood Machine Simulator</h3>
-        <p className="text-xs text-slate-400">Adjust m₁ and m₂ to see how acceleration and tension respond (g = 10 m/s²).</p>
+        <h3 className="font-semibold text-[var(--ink)] text-sm">Atwood Machine Simulator</h3>
+        <p className="text-xs text-[var(--muted)]">Adjust m₁ and m₂ to see how acceleration and tension respond (g = 10 m/s²).</p>
       </div>
 
-      <svg viewBox="0 0 360 135" className="w-full rounded-xl bg-slate-50 border border-slate-100">
+      <svg viewBox="0 0 360 135" className="w-full rounded-xl bg-[var(--card2)] border border-[var(--line)]">
         <line x1="140" y1="15" x2="220" y2="15" stroke="#64748b" strokeWidth="3" />
         <line x1="180" y1="15" x2="180" y2="38" stroke="#64748b" strokeWidth="2" />
         <circle cx="180" cy="40" r="16" fill="#e2e8f0" stroke="#475569" strokeWidth="2" />
@@ -662,23 +662,23 @@ function AtwoodMachineSim() {
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="text-xs text-slate-500">m₁: {m1} kg</label>
-          <input type="range" min="1" max="10" value={m1} onChange={e => setM1(Number(e.target.value))} className="w-full accent-slate-700" />
+          <label className="text-xs text-[var(--muted)]">m₁: {m1} kg</label>
+          <input type="range" min="1" max="10" value={m1} onChange={e => setM1(Number(e.target.value))} className="w-full accent-teal-600" />
         </div>
         <div>
-          <label className="text-xs text-slate-500">m₂: {m2} kg</label>
+          <label className="text-xs text-[var(--muted)]">m₂: {m2} kg</label>
           <input type="range" min="1" max="10" value={m2} onChange={e => setM2(Number(e.target.value))} className="w-full accent-teal-600" />
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 text-center">
-        <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
-          <p className="text-xs text-slate-400">Acceleration (a)</p>
-          <p className="font-bold text-sm text-indigo-600">{accel.toFixed(2)} m/s²</p>
+        <div className="bg-[var(--card2)] rounded-xl p-2.5 border border-[var(--line)]">
+          <p className="text-xs text-[var(--muted)]">Acceleration (a)</p>
+          <p className="font-bold text-sm text-[var(--violet)]">{accel.toFixed(2)} m/s²</p>
         </div>
-        <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
-          <p className="text-xs text-slate-400">String Tension (T)</p>
-          <p className="font-bold text-sm text-teal-600">{tension.toFixed(1)} N</p>
+        <div className="bg-[var(--card2)] rounded-xl p-2.5 border border-[var(--line)]">
+          <p className="text-xs text-[var(--muted)]">String Tension (T)</p>
+          <p className="font-bold text-sm text-[var(--teal)]">{tension.toFixed(1)} N</p>
         </div>
       </div>
     </div>
@@ -698,11 +698,11 @@ function CircularMotionSim() {
   return (
     <div className="flex flex-col h-full px-4 py-4 gap-4 overflow-y-auto">
       <div>
-        <h3 className="font-semibold text-slate-700 text-sm">Uniform Circular Motion & Curve Grip</h3>
-        <p className="text-xs text-slate-400">Explore how speed v and turn radius r affect centripetal force F_c = mv²/r.</p>
+        <h3 className="font-semibold text-[var(--ink)] text-sm">Uniform Circular Motion & Curve Grip</h3>
+        <p className="text-xs text-[var(--muted)]">Explore how speed v and turn radius r affect centripetal force F_c = mv²/r.</p>
       </div>
 
-      <svg viewBox="0 0 360 120" className="w-full rounded-xl bg-slate-50 border border-slate-100">
+      <svg viewBox="0 0 360 120" className="w-full rounded-xl bg-[var(--card2)] border border-[var(--line)]">
         <circle cx="180" cy="62" r="44" fill="none" stroke="#cbd5e1" strokeWidth="2" strokeDasharray="5,4" />
         <circle cx="180" cy="62" r="3" fill="#64748b" />
         <circle cx="180" cy="18" r="7" fill="#1e293b" />
@@ -714,31 +714,31 @@ function CircularMotionSim() {
 
       <div className="space-y-2">
         <div>
-          <label className="text-xs text-slate-500">Speed v: {speed} m/s</label>
+          <label className="text-xs text-[var(--muted)]">Speed v: {speed} m/s</label>
           <input type="range" min="4" max="30" value={speed} onChange={e => setSpeed(Number(e.target.value))} className="w-full accent-indigo-500" />
         </div>
         <div>
-          <label className="text-xs text-slate-500">Turn Radius r: {radius} m</label>
+          <label className="text-xs text-[var(--muted)]">Turn Radius r: {radius} m</label>
           <input type="range" min="10" max="100" step="5" value={radius} onChange={e => setRadius(Number(e.target.value))} className="w-full accent-teal-600" />
         </div>
         <div>
-          <label className="text-xs text-slate-500">Mass m: {mass} kg</label>
-          <input type="range" min="500" max="2000" step="100" value={mass} onChange={e => setMass(Number(e.target.value))} className="w-full accent-slate-700" />
+          <label className="text-xs text-[var(--muted)]">Mass m: {mass} kg</label>
+          <input type="range" min="500" max="2000" step="100" value={mass} onChange={e => setMass(Number(e.target.value))} className="w-full accent-teal-600" />
         </div>
       </div>
 
       <div className="grid grid-cols-3 gap-2 text-center">
-        <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
-          <p className="text-[11px] text-slate-400">a_c (v²/r)</p>
-          <p className="font-bold text-sm text-indigo-600">{ac.toFixed(2)} m/s²</p>
+        <div className="bg-[var(--card2)] rounded-xl p-2.5 border border-[var(--line)]">
+          <p className="text-[11px] text-[var(--muted)]">a_c (v²/r)</p>
+          <p className="font-bold text-sm text-[var(--violet)]">{ac.toFixed(2)} m/s²</p>
         </div>
-        <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
-          <p className="text-[11px] text-slate-400">F_c (mv²/r)</p>
-          <p className="font-bold text-sm text-teal-600">{fc.toFixed(0)} N</p>
+        <div className="bg-[var(--card2)] rounded-xl p-2.5 border border-[var(--line)]">
+          <p className="text-[11px] text-[var(--muted)]">F_c (mv²/r)</p>
+          <p className="font-bold text-sm text-[var(--teal)]">{fc.toFixed(0)} N</p>
         </div>
-        <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
-          <p className="text-[11px] text-slate-400">Min μ_s (flat)</p>
-          <p className="font-bold text-sm text-slate-700">{minMu.toFixed(2)}</p>
+        <div className="bg-[var(--card2)] rounded-xl p-2.5 border border-[var(--line)]">
+          <p className="text-[11px] text-[var(--muted)]">Min μ_s (flat)</p>
+          <p className="font-bold text-sm text-[var(--ink)]">{minMu.toFixed(2)}</p>
         </div>
       </div>
     </div>

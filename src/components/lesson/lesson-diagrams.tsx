@@ -42,12 +42,12 @@ export function getDiagramForSection(text: string): DiagramKey | null {
 function Wrap({ caption, viewBox, children }: { caption: string; viewBox: string; children: React.ReactNode }) {
   return (
     <div style={{ margin: '16px 0 20px' }}>
-      <div style={{ background: '#F9FAFB', borderRadius: '8px', padding: '12px', overflow: 'hidden', border: '1px solid #E5E7EB' }}>
+      <div style={{ background: 'var(--card2)', borderRadius: '14px', padding: '12px', overflow: 'hidden', border: '1px solid var(--line)', color: 'var(--ink)' }}>
         <svg viewBox={viewBox} width="100%" style={{ display: 'block', maxWidth: '100%' }} role="img" aria-label={caption}>
           {children}
         </svg>
       </div>
-      <p style={{ fontSize: '13px', color: '#6B7280', fontStyle: 'italic', textAlign: 'center', margin: '6px 0 0' }}>
+      <p style={{ fontSize: '13px', color: 'var(--muted)', fontStyle: 'italic', textAlign: 'center', margin: '6px 0 0' }}>
         {caption}
       </p>
     </div>
@@ -79,7 +79,7 @@ function NumberLineDiagram() {
 
   return (
     <Wrap caption="Position on a number line — teal = positive (east), gray = negative (west)" viewBox="0 0 600 200">
-      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="#374151">Position (x) — Reference Frame</text>
+      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor">Position (x) — Reference Frame</text>
 
       {/* Axis line */}
       <line x1="60" y1={yl} x2="548" y2={yl} stroke="#9CA3AF" strokeWidth="2" />
@@ -89,15 +89,15 @@ function NumberLineDiagram() {
       {/* Ticks + labels */}
       {ticks.map(n => (
         <g key={n}>
-          <line x1={px(n)} y1={yl - 6} x2={px(n)} y2={yl + 6} stroke={n === 0 ? '#374151' : '#CBD5E1'} strokeWidth={n === 0 ? 2 : 1} />
-          <text x={px(n)} y={yl + 18} textAnchor="middle" fontSize="10" fill={n === 0 ? '#374151' : '#9CA3AF'}>{n}</text>
+          <line x1={px(n)} y1={yl - 6} x2={px(n)} y2={yl + 6} stroke={n === 0 ? 'currentColor' : '#94A3B8'} strokeWidth={n === 0 ? 2 : 1} />
+          <text x={px(n)} y={yl + 18} textAnchor="middle" fontSize="10" fill={n === 0 ? 'currentColor' : '#9CA3AF'}>{n}</text>
         </g>
       ))}
       <text x={px(0)} y={yl + 30} textAnchor="middle" fontSize="9" fill="#6B7280">Origin</text>
 
       {/* Person at +5 — teal */}
       <line x1={px(5)} y1={yl - 6} x2={px(5)} y2={95} stroke="#0D9488" strokeWidth="1.5" strokeDasharray="4,3" />
-      <circle cx={px(5)} cy={84} r={11} fill="#E6FFFA" stroke="#0D9488" strokeWidth="2" />
+      <circle cx={px(5)} cy={84} r={11} style={{ fill: 'var(--mint)' }} stroke="#0D9488" strokeWidth="2" />
       <text x={px(5)} y={88} textAnchor="middle" fontSize="10" fontWeight="700" fill="#0D9488">+5</text>
       <text x={px(5)} y={62} textAnchor="middle" fontSize="10" fontWeight="600" fill="#0D9488">x = +5 m</text>
       <text x={px(5)} y={74} textAnchor="middle" fontSize="9" fill="#0D9488">(east)</text>
@@ -120,16 +120,16 @@ function NumberLineDiagram() {
 function DistanceDisplacementDiagram() {
   return (
     <Wrap caption="Same journey — different measurements. Distance counts total path; displacement counts net change." viewBox="0 0 600 200">
-      <text x="300" y="18" textAnchor="middle" fontSize="12" fontWeight="600" fill="#374151">Same journey — different measurements</text>
+      <text x="300" y="18" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor">Same journey — different measurements</text>
 
       {/* Left box */}
-      <rect x="10" y="28" width="270" height="162" rx="6" fill="#FFF5F5" stroke="#FECACA" strokeWidth="1" />
-      <text x="145" y="46" textAnchor="middle" fontSize="11" fontWeight="700" fill="#DC2626">DISTANCE</text>
+      <rect x="10" y="28" width="270" height="162" rx="10" style={{ fill: 'var(--coral-soft)' }} stroke="#F87171" strokeWidth="1" />
+      <text x="145" y="46" textAnchor="middle" fontSize="11" fontWeight="700" fill="#F87171">DISTANCE</text>
 
       {/* Journey: 8m east then 3m back */}
       {/* Forward leg: (40,110)→(200,110) = 8 units (20px/unit) */}
       <Arrow x1={44} y1={105} x2={200} y2={105} color="#DC2626" width={2.5} />
-      <text x="122" y={97} textAnchor="middle" fontSize="10" fontWeight="600" fill="#DC2626">8 m →</text>
+      <text x="122" y={97} textAnchor="middle" fontSize="10" fontWeight="600" fill="#F87171">8 m →</text>
 
       {/* Return leg: (200,130)→(140,130) = 3 units */}
       <line x1={200} y1={105} x2={200} y2={128} stroke="#DC2626" strokeWidth="1.5" strokeDasharray="3,2" />
@@ -137,19 +137,19 @@ function DistanceDisplacementDiagram() {
       <text x="172" y={145} textAnchor="middle" fontSize="10" fill="#EF4444">← 3 m</text>
 
       {/* Start / End dots */}
-      <circle cx={44} cy={105} r={5} fill="#374151" />
+      <circle cx={44} cy={105} r={5} fill="currentColor" />
       <text x={44} y={168} textAnchor="middle" fontSize="9" fill="#6B7280">Start</text>
-      <circle cx={140} cy={128} r={5} fill="#374151" />
+      <circle cx={140} cy={128} r={5} fill="currentColor" />
       <text x={140} y={168} textAnchor="middle" fontSize="9" fill="#6B7280">Finish</text>
 
-      <text x="145" y="183" textAnchor="middle" fontSize="11" fontWeight="700" fill="#DC2626">Distance = 8 + 3 = 11 m</text>
+      <text x="145" y="183" textAnchor="middle" fontSize="11" fontWeight="700" fill="#F87171">Distance = 8 + 3 = 11 m</text>
 
       {/* Right box */}
-      <rect x="320" y="28" width="270" height="162" rx="6" fill="#F0FDFA" stroke="#99F6E4" strokeWidth="1" />
+      <rect x="320" y="28" width="270" height="162" rx="10" style={{ fill: 'var(--mint)' }} stroke="#2DD4BF" strokeWidth="1" />
       <text x="455" y="46" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0D9488">DISPLACEMENT</text>
 
       {/* Single straight arrow start→finish */}
-      <circle cx={340} cy={120} r={5} fill="#374151" />
+      <circle cx={340} cy={120} r={5} fill="currentColor" />
       <Arrow x1={344} y1={120} x2={576} y2={120} color="#0D9488" width={3} />
       <circle cx={578} cy={120} r={5} fill="#0D9488" />
       <text x={340} y={145} fontSize="9" fill="#6B7280">Start</text>
@@ -175,10 +175,10 @@ function PositionTimeGraphDiagram() {
   return (
     <Wrap caption="Position-time graph: slope of each segment = velocity at that moment" viewBox="0 0 600 200">
       {/* Axes */}
-      <Arrow x1={55} y1={170} x2={570} y2={170} color="#374151" width={2} />
-      <Arrow x1={60} y1={175} x2={60} y2={12} color="#374151" width={2} />
-      <text x="578" y="174" fontSize="11" fill="#374151" fontStyle="italic">t (s)</text>
-      <text x="44" y="14" fontSize="11" fill="#374151" fontStyle="italic">x (m)</text>
+      <Arrow x1={55} y1={170} x2={570} y2={170} color="currentColor" width={2} />
+      <Arrow x1={60} y1={175} x2={60} y2={12} color="currentColor" width={2} />
+      <text x="578" y="174" fontSize="11" fill="currentColor" fontStyle="italic">t (s)</text>
+      <text x="44" y="14" fontSize="11" fill="currentColor" fontStyle="italic">x (m)</text>
 
       {/* Tick marks */}
       {[2, 4, 6].map(s => (
@@ -195,8 +195,8 @@ function PositionTimeGraphDiagram() {
       ))}
 
       {/* Faint grid */}
-      {[2, 4, 6].map(s => <line key={s} x1={tx(s)} y1={20} x2={tx(s)} y2={170} stroke="#F3F4F6" strokeWidth="1" />)}
-      {[3, 6, 9].map(m => <line key={m} x1={60} y1={py(m)} x2={560} y2={py(m)} stroke="#F3F4F6" strokeWidth="1" />)}
+      {[2, 4, 6].map(s => <line key={s} x1={tx(s)} y1={20} x2={tx(s)} y2={170} style={{ stroke: 'var(--line)' }} strokeWidth="1" />)}
+      {[3, 6, 9].map(m => <line key={m} x1={60} y1={py(m)} x2={560} y2={py(m)} style={{ stroke: 'var(--line)' }} strokeWidth="1" />)}
 
       {/* Data line */}
       <polyline
@@ -212,8 +212,8 @@ function PositionTimeGraphDiagram() {
       <text x={tx(3)} y={py(9) - 12} textAnchor="middle" fontSize="9" fill="#6B7280" fontWeight="600">Stopped</text>
       <text x={tx(3)} y={py(9) - 2} textAnchor="middle" fontSize="9" fill="#9CA3AF">(v = 0)</text>
 
-      <text x="500" y={py(6.5)} textAnchor="middle" fontSize="9" fill="#DC2626" fontWeight="600">Moving</text>
-      <text x="500" y={py(6.5) + 12} textAnchor="middle" fontSize="9" fill="#DC2626" fontWeight="600">left</text>
+      <text x="500" y={py(6.5)} textAnchor="middle" fontSize="9" fill="#F87171" fontWeight="600">Moving</text>
+      <text x="500" y={py(6.5) + 12} textAnchor="middle" fontSize="9" fill="#F87171" fontWeight="600">left</text>
       <text x="500" y={py(6.5) + 24} textAnchor="middle" fontSize="9" fill="#9CA3AF">(v {'<'} 0)</text>
 
       {/* Slope annotation */}
@@ -239,7 +239,7 @@ function AccelerationCasesDiagram() {
 
   return (
     <Wrap caption="When v and a point the same direction → speeding up. Opposite directions → slowing down." viewBox="0 0 600 200">
-      <text x="300" y="18" textAnchor="middle" fontSize="12" fontWeight="600" fill="#374151">Velocity &amp; Acceleration Directions</text>
+      <text x="300" y="18" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor">Velocity &amp; Acceleration Directions</text>
 
       {/* Dividers */}
       {[150, 300, 450].map(x => (
@@ -269,7 +269,7 @@ function AccelerationCasesDiagram() {
 
             {/* Result badge */}
             <rect x={cx - 45} y="136" width="90" height="22" rx="5"
-              fill={result === 'Speeding Up' ? '#F0FDF4' : '#FEF2F2'}
+              style={{ fill: result === 'Speeding Up' ? 'var(--green-soft)' : 'var(--coral-soft)' }}
               stroke={resultColor} strokeWidth="1.5" />
             <text x={cx} y="151" textAnchor="middle" fontSize="11" fontWeight="700" fill={resultColor}>
               {result}
@@ -341,13 +341,13 @@ function ProjectileArcDiagram() {
 function SystemBoundaryDiagram() {
   return (
     <Wrap caption="Choosing (Block A + Block B) as your system makes tension an internal force that cancels out" viewBox="0 0 600 180">
-      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="#374151">System Boundary: Internal vs External Forces</text>
+      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor">System Boundary: Internal vs External Forces</text>
 
       {/* Floor */}
       <line x1="60" y1="138" x2="540" y2="138" stroke="#9CA3AF" strokeWidth="2" />
 
       {/* Dashed system boundary */}
-      <rect x="110" y="54" width="310" height="76" rx="14" fill="#F0FDFA" stroke="#0D9488" strokeWidth="2" strokeDasharray="6,4" />
+      <rect x="110" y="54" width="310" height="76" rx="14" style={{ fill: 'var(--mint)' }} stroke="#0D9488" strokeWidth="2" strokeDasharray="6,4" />
       <text x="265" y="46" textAnchor="middle" fontSize="10" fontWeight="700" fill="#0D9488">SYSTEM = Block A + Block B + Rope</text>
 
       {/* Block A */}
@@ -376,7 +376,7 @@ function SystemBoundaryDiagram() {
 function CenterOfMassDiagram() {
   return (
     <Wrap caption="Center of mass lies closer to the heavier mass (4.0 m is 3× closer to 6.0 kg than to 2.0 kg)" viewBox="0 0 600 180">
-      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="#374151">Center of Mass (x_cm)</text>
+      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor">Center of Mass (x_cm)</text>
 
       {/* Axis */}
       <line x1="70" y1="115" x2="530" y2="115" stroke="#9CA3AF" strokeWidth="2" />
@@ -410,10 +410,10 @@ function CenterOfMassDiagram() {
 function InclineFbdDiagram() {
   return (
     <Wrap caption="On an incline of angle θ, tilt your axes: mg sin θ pulls down the ramp, mg cos θ balances F_N" viewBox="0 0 600 220">
-      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="#374151">Inclined Plane Free-Body Diagram</text>
+      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor">Inclined Plane Free-Body Diagram</text>
 
       {/* Ramp triangle */}
-      <polygon points="100,185 480,185 100,65" fill="#F1F5F9" stroke="#94A3B8" strokeWidth="2" />
+      <polygon points="100,185 480,185 100,65" style={{ fill: 'var(--card2)' }} stroke="#94A3B8" strokeWidth="2" />
       <text x="415" y="177" fontSize="11" fontWeight="600" fill="#475569">θ</text>
 
       {/* Block on ramp */}
@@ -443,7 +443,7 @@ function InclineFbdDiagram() {
 function ThirdLawPairsDiagram() {
   return (
     <Wrap caption="Third-law pairs act on DIFFERENT objects (book pushes table ↔ table pushes book)" viewBox="0 0 600 190">
-      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="#374151">Newton&apos;s Third Law Pairs vs Balanced Forces</text>
+      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor">Newton&apos;s Third Law Pairs vs Balanced Forces</text>
 
       {/* Table */}
       <rect x="130" y="120" width="340" height="18" rx="4" fill="#CBD5E1" />
@@ -472,7 +472,7 @@ function ThirdLawPairsDiagram() {
 function AtwoodMachineDiagram() {
   return (
     <Wrap caption="Atwood machine: both blocks share the same acceleration magnitude a and tension T" viewBox="0 0 600 220">
-      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="#374151">Atwood Machine</text>
+      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor">Atwood Machine</text>
 
       {/* Ceiling & pulley */}
       <line x1="250" y1="36" x2="350" y2="36" stroke="#64748B" strokeWidth="3" />
@@ -511,7 +511,7 @@ function AtwoodMachineDiagram() {
 function FrictionGraphDiagram() {
   return (
     <Wrap caption="Static friction matches applied force up to μ_s F_N, then drops to constant kinetic friction μ_k F_N" viewBox="0 0 600 200">
-      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="#374151">Friction Force vs Applied Force</text>
+      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor">Friction Force vs Applied Force</text>
 
       {/* Axes */}
       <Arrow x1={90} y1={165} x2={520} y2={165} color="#64748B" width={1.8} />
@@ -540,7 +540,7 @@ function FrictionGraphDiagram() {
 function CircularMotionDiagram() {
   return (
     <Wrap caption="In uniform circular motion, velocity is tangent to the circle while a_c and ΣF point radially inward" viewBox="0 0 600 210">
-      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="#374151">Uniform Circular Motion</text>
+      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor">Uniform Circular Motion</text>
 
       {/* Circle path */}
       <circle cx="300" cy="115" r="68" fill="none" stroke="#CBD5E1" strokeWidth="2" strokeDasharray="6,4" />
