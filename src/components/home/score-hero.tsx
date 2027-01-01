@@ -26,7 +26,7 @@ export function ScoreHero({ score, daysToExam, subjectTitle }: ScoreHeroProps) {
               >
                 {score.band}
               </span>
-              {score.nextBand !== null && (
+              {score.nextBand !== null && score.scoredLessonsCount >= 3 && (
                 <>
                   <span className="text-[1.6rem] font-extrabold" style={{ color: '#5eead4' }} aria-hidden="true">
                     →
@@ -40,7 +40,11 @@ export function ScoreHero({ score, daysToExam, subjectTitle }: ScoreHeroProps) {
                 className="text-[0.9rem] font-semibold leading-[1.35]"
                 style={{ color: 'var(--on-navy-muted)' }}
               >
-                {score.nextBand !== null ? 'within reach by May' : 'top AP band'}
+                {score.scoredLessonsCount < 3
+                  ? `early estimate (${score.scoredLessonsCount} of ${score.totalLessonsCount} lessons)`
+                  : score.nextBand !== null
+                  ? 'within reach by May'
+                  : 'top AP band'}
               </span>
             </div>
           ) : (
@@ -61,7 +65,7 @@ export function ScoreHero({ score, daysToExam, subjectTitle }: ScoreHeroProps) {
           )}
         </div>
 
-        {daysToExam !== null && (
+        {daysToExam !== null && daysToExam > 0 && (
           <div
             className="shrink-0 rounded-2xl px-3 py-2 text-right"
             style={{ background: 'rgba(255,255,255,0.08)' }}
@@ -119,7 +123,10 @@ export function ScoreHero({ score, daysToExam, subjectTitle }: ScoreHeroProps) {
           style={{ color: 'var(--on-navy-muted)' }}
         >
           Tracking at <b style={{ color: 'var(--on-navy)' }}>{score.rawScore.toFixed(1)}</b> ·{' '}
-          <b style={{ color: 'var(--on-navy)' }}>{score.averageMasteryPct}%</b> avg mastery.
+          <b style={{ color: 'var(--on-navy)' }}>{score.averageMasteryPct}%</b> avg mastery
+          <span className="ml-1">
+            (based on {score.scoredLessonsCount} of {score.totalLessonsCount} lessons).
+          </span>
         </p>
       )}
 
@@ -127,7 +134,9 @@ export function ScoreHero({ score, daysToExam, subjectTitle }: ScoreHeroProps) {
         className="relative z-[1] mt-2.5 text-[0.78rem]"
         style={{ color: 'var(--on-navy-muted)' }}
       >
-        Estimate from your practice so far — sharpens every time you train.
+        {score.hasData && score.scoredLessonsCount < 3
+          ? 'Early estimate — confidence is low until you complete at least 3 lessons.'
+          : 'Estimate from your practice so far — sharpens every time you train.'}
       </p>
     </section>
   )

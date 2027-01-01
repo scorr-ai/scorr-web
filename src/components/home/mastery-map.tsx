@@ -94,7 +94,7 @@ export function MasteryMap({
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-[18px] md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-[20px] min-[900px]:grid-cols-2">
         {units.map((unit, unitIdx) => {
           const unitPct =
             unit.lessons.length > 0

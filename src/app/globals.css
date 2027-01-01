@@ -25,6 +25,10 @@
   --on-navy-muted: #a9b7d0;
   --shadow: 0 10px 30px rgba(16, 26, 46, 0.08);
   --radius: 22px;
+  --shell-max: 1440px;
+  --lesson-max: 1400px;
+  --test-max: 1200px;
+  --public-max: 1280px;
 }
 
 @media (prefers-color-scheme: dark) {

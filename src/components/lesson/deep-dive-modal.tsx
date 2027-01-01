@@ -45,7 +45,7 @@ export function DeepDiveModal({
           borderColor: 'var(--line)',
         }}
       >
-        <div className="mx-auto flex max-w-[900px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <BookOpen className="h-5 w-5 shrink-0" style={{ color: 'var(--teal)' }} aria-hidden="true" />
             <div className="min-w-0">
@@ -76,7 +76,7 @@ export function DeepDiveModal({
         </div>
       </header>
 
-      <main className="mx-auto max-w-[900px] px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-[1120px] px-4 py-8 sm:px-6">
         <div className="scorr-card">
           <ConceptNoteRenderer conceptNote={conceptNote} />
         </div>

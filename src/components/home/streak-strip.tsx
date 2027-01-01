@@ -19,7 +19,7 @@ export function StreakStrip({ streakDays, doneToday }: StreakStripProps) {
           <b className="block text-[1.7rem] leading-none">{streakDays}-day streak</b>
           <span className="text-[0.88rem] font-semibold" style={{ color: 'var(--muted)' }}>
             {doneToday
-              ? 'Done for today — see you tomorrow'
+              ? "Today's streak secured — keep going or finish today's mission"
               : `Train today to make it ${streakDays + 1}`}
           </span>
         </div>

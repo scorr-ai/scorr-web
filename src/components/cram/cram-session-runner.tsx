@@ -113,7 +113,7 @@ export function CramSessionRunner({
           borderColor: 'var(--line)',
         }}
       >
-        <div className="mx-auto flex max-w-[960px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+        <div className="mx-auto flex max-w-[var(--test-max)] flex-wrap items-center justify-between gap-3 px-4 py-2.5 min-[900px]:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <Link
               href={subjectHref}
@@ -151,7 +151,7 @@ export function CramSessionRunner({
         </div>
       </header>
 
-      <main className="mx-auto max-w-[960px] space-y-5 px-4 pb-16 pt-6 sm:px-6">
+      <main className="mx-auto max-w-[var(--test-max)] space-y-5 px-4 pb-16 pt-6 min-[900px]:px-6">
         {stage === 'empty' && (
           <div className="scorr-card space-y-4">
             <h1 className="text-xl font-extrabold">No retrieval questions available yet</h1>
@@ -164,86 +164,114 @@ export function CramSessionRunner({
           </div>
         )}
 
-        {weakConcepts.length > 0 && stage !== 'done' && stage !== 'empty' && (
-          <div
-            className="rounded-[18px] p-4"
-            style={{
-              background: 'var(--coral-soft)',
-              border: '1px solid color-mix(in srgb, var(--coral) 35%, transparent)',
-            }}
-          >
-            <p className="text-xs font-extrabold uppercase tracking-wide" style={{ color: 'var(--coral)' }}>
-              Mistake notebook retrieval — weak concepts prioritized first
-            </p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {weakConcepts.map((c) => (
-                <span
-                  key={c}
-                  className="rounded-full px-3 py-1 text-xs font-bold"
-                  style={{ background: 'var(--card)', color: 'var(--coral)' }}
-                >
-                  {c}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {stage === 'checks' && (
-          <div className="space-y-3">
-            <p className="text-xs font-bold" style={{ color: 'var(--muted)' }}>
-              Retrieval rule: hints unlock only after your first attempt on a question.
-            </p>
-            <QuickChecksCard
-              problems={problems}
-              retrievalMode
-              onXpEarned={() => {}}
-              onProblemAnswered={(entry) => {
-                setAnsweredProblems((prev) =>
-                  prev[entry.problemId]
-                    ? prev
-                    : {
-                        ...prev,
-                        [entry.problemId]: {
-                          problemId: entry.problemId,
-                          selectedIndex: entry.selectedIndex,
-                          revealed: entry.revealed,
-                        },
+        {(stage === 'checks' || stage === 'frq') && (
+          <div className="grid grid-cols-1 items-start gap-6 min-[900px]:grid-cols-[minmax(0,820px)_1fr]">
+            <div>
+              {stage === 'checks' && (
+                <div className="space-y-3">
+                  <p className="text-xs font-bold" style={{ color: 'var(--muted)' }}>
+                    Retrieval rule: hints unlock only after your first attempt on a question.
+                  </p>
+                  <QuickChecksCard
+                    problems={problems}
+                    retrievalMode
+                    onXpEarned={() => {}}
+                    onProblemAnswered={(entry) => {
+                      setAnsweredProblems((prev) =>
+                        prev[entry.problemId]
+                          ? prev
+                          : {
+                              ...prev,
+                              [entry.problemId]: {
+                                problemId: entry.problemId,
+                                selectedIndex: entry.selectedIndex,
+                                revealed: entry.revealed,
+                              },
+                            }
+                      )
+                    }}
+                    onMistakeFound={(diag) =>
+                      setMistakesAdded((prev) => (prev.includes(diag) ? prev : [...prev, diag]))
+                    }
+                    onCompleteChecks={(correct, total) => {
+                      setChecksResult({ correct, total })
+                      if (frq) {
+                        setStage('frq')
+                      } else {
+                        setStage('done')
+                        void markDayComplete()
                       }
-                )
-              }}
-              onMistakeFound={(diag) =>
-                setMistakesAdded((prev) => (prev.includes(diag) ? prev : [...prev, diag]))
-              }
-              onCompleteChecks={(correct, total) => {
-                setChecksResult({ correct, total })
-                if (frq) {
-                  setStage('frq')
-                } else {
-                  setStage('done')
-                  void markDayComplete()
-                }
-              }}
-            />
-          </div>
-        )}
+                    }}
+                  />
+                </div>
+              )}
 
-        {stage === 'frq' && frq && (
-          <div className="space-y-3">
-            <p className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--muted)' }}>
-              Cram FRQ
-            </p>
-            <BossFrqCard
-              question={frq}
-              onXpEarned={() => {}}
-              onGraded={(_qId, text) => {
-                if (text) setFrqAnswerText(text)
-              }}
-              onContinue={() => {
-                setStage('done')
-                void markDayComplete()
-              }}
-            />
+              {stage === 'frq' && frq && (
+                <div className="space-y-3">
+                  <p className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--muted)' }}>
+                    Cram FRQ
+                  </p>
+                  <BossFrqCard
+                    question={frq}
+                    onXpEarned={() => {}}
+                    onGraded={(_qId, text) => {
+                      if (text) setFrqAnswerText(text)
+                    }}
+                    onContinue={() => {
+                      setStage('done')
+                      void markDayComplete()
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+
+            <aside className="scorr-card space-y-4 min-[900px]:sticky min-[900px]:top-[84px]" aria-label="Cram session progress">
+              <div>
+                <p className="scorr-eyebrow">Cram Day {dayIndex}</p>
+                <p className="mt-1 text-base font-extrabold">{unitTitle}</p>
+              </div>
+              <div className="space-y-2 text-xs font-semibold" style={{ color: 'var(--muted)' }}>
+                <div className="flex items-center justify-between">
+                  <span>Quick checks</span>
+                  <span className="scorr-mono font-extrabold" style={{ color: 'var(--ink)' }}>
+                    {Object.keys(answeredProblems).length} / {problems.length}
+                  </span>
+                </div>
+                {frq && (
+                  <div className="flex items-center justify-between">
+                    <span>FRQ boss</span>
+                    <span className="scorr-mono font-extrabold" style={{ color: stage === 'frq' ? 'var(--violet)' : 'var(--ink)' }}>
+                      {stage === 'frq' ? 'Current' : 'Up next'}
+                    </span>
+                  </div>
+                )}
+              </div>
+              {weakConcepts.length > 0 && (
+                <div
+                  className="rounded-[14px] p-3"
+                  style={{
+                    background: 'var(--coral-soft)',
+                    border: '1px solid color-mix(in srgb, var(--coral) 35%, transparent)',
+                  }}
+                >
+                  <p className="text-[0.72rem] font-extrabold uppercase tracking-wide" style={{ color: 'var(--coral)' }}>
+                    Weak concepts queued
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {weakConcepts.map((c) => (
+                      <span
+                        key={c}
+                        className="rounded-full px-2.5 py-0.5 text-[0.72rem] font-bold"
+                        style={{ background: 'var(--card)', color: 'var(--coral)' }}
+                      >
+                        {c}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </aside>
           </div>
         )}
 

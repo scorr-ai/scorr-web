@@ -49,9 +49,9 @@ export function TodaysMissionCard({
 
       <ul className="my-[18px] grid list-none gap-2.5 p-0">
         {[
-          { n: 1, label: 'Predict first, then learn in short bites', time: '3 min' },
+          { n: 1, label: 'Simulation challenge & learn-and-try bites', time: '3 min' },
           { n: 2, label: 'Quick checks with instant feedback', time: '2 min' },
-          { n: 3, label: 'Boss challenge, graded on the rubric', time: '2 min' },
+          { n: 3, label: 'Boss FRQ, graded on the rubric', time: '2 min' },
         ].map((step) => (
           <li
             key={step.n}

@@ -293,7 +293,7 @@ export default function HomePage() {
           borderColor: 'var(--line)',
         }}
       >
-        <div className="mx-auto flex max-w-[1240px] items-center gap-3 px-4 py-2.5 sm:px-6">
+        <div className="mx-auto flex max-w-[var(--public-max)] items-center gap-3 px-4 py-2.5 sm:px-6">
           <Link href="/" aria-label="Scorr home" className="shrink-0 rounded-xl">
             <Logo />
           </Link>
@@ -331,7 +331,7 @@ export default function HomePage() {
 
       <main>
         {/* HERO */}
-        <section className="mx-auto max-w-[1240px] px-4 pb-16 pt-10 sm:px-6 sm:pt-14 lg:pb-20">
+        <section className="mx-auto max-w-[var(--public-max)] px-4 pb-16 pt-10 sm:px-6 sm:pt-14 lg:pb-20">
           <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]">
             <div>
               <p className="scorr-chip !px-3.5 !py-2 !text-[0.85rem]" style={{ color: 'var(--teal)' }}>
@@ -374,7 +374,7 @@ export default function HomePage() {
         </section>
 
         {/* THE SHIFT */}
-        <section aria-labelledby="shift-heading" className="mx-auto max-w-[1240px] px-4 pb-16 sm:px-6 lg:pb-20">
+        <section aria-labelledby="shift-heading" className="mx-auto max-w-[var(--public-max)] px-4 pb-16 sm:px-6 lg:pb-20">
           <div className="grid gap-5 lg:grid-cols-2">
             <div className="scorr-card">
               <p className="scorr-eyebrow" style={{ color: 'var(--coral)' }}>
@@ -412,7 +412,7 @@ export default function HomePage() {
         </section>
 
         {/* HOW IT WORKS */}
-        <section id="how-it-works" aria-labelledby="how-heading" className="mx-auto max-w-[1240px] scroll-mt-24 px-4 pb-16 sm:px-6 lg:pb-20">
+        <section id="how-it-works" aria-labelledby="how-heading" className="mx-auto max-w-[var(--public-max)] scroll-mt-24 px-4 pb-16 sm:px-6 lg:pb-20">
           <p className="scorr-eyebrow">How it works</p>
           <h2 id="how-heading" className="mt-2 max-w-[22ch] text-[2rem] font-black leading-tight sm:text-[2.4rem]">
             Seven minutes. Three moves. Every day.
@@ -462,7 +462,7 @@ export default function HomePage() {
         </section>
 
         {/* INSIDE A MISSION */}
-        <section id="inside-a-mission" aria-labelledby="inside-heading" className="mx-auto max-w-[1240px] scroll-mt-24 px-4 pb-16 sm:px-6 lg:pb-20">
+        <section id="inside-a-mission" aria-labelledby="inside-heading" className="mx-auto max-w-[var(--public-max)] scroll-mt-24 px-4 pb-16 sm:px-6 lg:pb-20">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="scorr-eyebrow">Inside a mission</p>
@@ -524,7 +524,7 @@ export default function HomePage() {
         </section>
 
         {/* COVERAGE */}
-        <section id="coverage" aria-labelledby="coverage-heading" className="mx-auto max-w-[1240px] scroll-mt-24 px-4 pb-16 sm:px-6 lg:pb-20">
+        <section id="coverage" aria-labelledby="coverage-heading" className="mx-auto max-w-[var(--public-max)] scroll-mt-24 px-4 pb-16 sm:px-6 lg:pb-20">
           <p className="scorr-eyebrow">What&apos;s live</p>
           <h2 id="coverage-heading" className="mt-2 max-w-[26ch] text-[2rem] font-black leading-tight sm:text-[2.4rem]">
             AP Physics 1 first. Done properly.
@@ -612,7 +612,7 @@ export default function HomePage() {
         </section>
 
         {/* FINAL CTA */}
-        <section aria-labelledby="cta-heading" className="mx-auto max-w-[1240px] px-4 pb-16 sm:px-6 lg:pb-20">
+        <section aria-labelledby="cta-heading" className="mx-auto max-w-[var(--public-max)] px-4 pb-16 sm:px-6 lg:pb-20">
           <div className="scorr-score-card !rounded-[28px] !px-6 !py-12 text-center sm:!px-10">
             <div className="relative z-[1] mx-auto max-w-[680px]">
               <p className="scorr-eyebrow" style={{ color: '#5eead4' }}>
@@ -640,7 +640,7 @@ export default function HomePage() {
 
       {/* FOOTER */}
       <footer className="border-t" style={{ borderColor: 'var(--line)' }}>
-        <div className="mx-auto flex max-w-[1240px] flex-col gap-6 px-4 py-10 sm:px-6 md:flex-row md:items-start md:justify-between">
+        <div className="mx-auto flex max-w-[var(--public-max)] flex-col gap-6 px-4 py-10 sm:px-6 md:flex-row md:items-start md:justify-between">
           <div>
             <Logo />
             <p className="mt-3 max-w-[38ch] text-[0.92rem] font-medium leading-relaxed" style={{ color: 'var(--muted)' }}>

@@ -21,12 +21,21 @@ export function resolveExamDate(subjectSlug: string, dbExamDate: string | null |
 export function getDaysUntilExam(
   examDateIso: string = AP_PHYSICS_1_EXAM_DATE,
   studentTodayIso?: string
-): number {
+): number | null {
   const todayStr = studentTodayIso ?? new Date().toISOString().slice(0, 10)
   const [ty, tm, td] = todayStr.split('-').map(Number)
   const todayUtc = Date.UTC(ty, (tm || 1) - 1, td || 1)
   const [y, m, d] = examDateIso.split('-').map(Number)
-  const targetUtc = Date.UTC(y, (m || 5) - 1, d || 1)
+  if (!y || !m || !d) return null
+
+  let targetUtc = Date.UTC(y, m - 1, d)
+  if (targetUtc <= todayUtc) {
+    targetUtc = Date.UTC(ty, m - 1, d)
+    if (targetUtc <= todayUtc) {
+      targetUtc = Date.UTC(ty + 1, m - 1, d)
+    }
+  }
+
   const diffDays = Math.ceil((targetUtc - todayUtc) / (1000 * 60 * 60 * 24))
-  return Math.max(0, diffDays)
+  return diffDays > 0 ? diffDays : null
 }

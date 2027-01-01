@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { CheckCircle2, Clock, Flag, XCircle } from 'lucide-react'
+import { CheckCircle2, Clock, Flag, Maximize2, Minimize2, XCircle } from 'lucide-react'
 import type { UnitTestPayload } from '@/lib/queries/unit-test'
 import { Breadcrumbs } from '@/components/nav/breadcrumbs'
 import { TimezoneSync } from '@/components/nav/timezone-sync'
@@ -71,6 +71,52 @@ export function UnitTestRunner({ data }: { data: UnitTestPayload }) {
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [result, setResult] = useState<SubmitResult | null>(null)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const [overlayFullscreen, setOverlayFullscreen] = useState(false)
+  const testContainerRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const onFsChange = () => {
+      const active = Boolean(document.fullscreenElement)
+      setIsFullscreen(active)
+      if (!active) setOverlayFullscreen(false)
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && overlayFullscreen) {
+        setOverlayFullscreen(false)
+        setIsFullscreen(false)
+      }
+    }
+    document.addEventListener('fullscreenchange', onFsChange)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [overlayFullscreen])
+
+  async function toggleFullscreen() {
+    if (isFullscreen || overlayFullscreen) {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen().catch(() => {})
+      }
+      setOverlayFullscreen(false)
+      setIsFullscreen(false)
+      return
+    }
+    const el = testContainerRef.current
+    if (el && el.requestFullscreen) {
+      try {
+        await el.requestFullscreen()
+        setIsFullscreen(true)
+        return
+      } catch {
+        // Fallback to overlay
+      }
+    }
+    setOverlayFullscreen(true)
+    setIsFullscreen(true)
+  }
 
   useEffect(() => {
     if (phase !== 'active') return
@@ -158,7 +204,7 @@ export function UnitTestRunner({ data }: { data: UnitTestPayload }) {
           borderColor: 'var(--line)',
         }}
       >
-        <div className="mx-auto flex max-w-[1000px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+        <div className="mx-auto flex max-w-[var(--test-max)] flex-wrap items-center justify-between gap-3 px-4 py-2.5 min-[900px]:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <Link
               href={subjectHref}
@@ -182,19 +228,40 @@ export function UnitTestRunner({ data }: { data: UnitTestPayload }) {
           </div>
 
           {phase === 'active' && (
-            <div
-              className="scorr-mono inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold"
-              style={{ background: 'var(--card2)', border: '1px solid var(--line)', color: 'var(--ink)' }}
-              aria-label={`Elapsed time ${formatTimer(elapsedSeconds)}`}
-            >
-              <Clock className="h-3.5 w-3.5" style={{ color: 'var(--teal)' }} aria-hidden="true" />
-              <span>{formatTimer(elapsedSeconds)}</span>
+            <div className="flex items-center gap-2">
+              <div
+                className="scorr-mono inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold"
+                style={{ background: 'var(--card2)', border: '1px solid var(--line)', color: 'var(--ink)' }}
+                aria-label={`Elapsed time ${formatTimer(elapsedSeconds)}`}
+              >
+                <Clock className="h-3.5 w-3.5" style={{ color: 'var(--teal)' }} aria-hidden="true" />
+                <span>{formatTimer(elapsedSeconds)}</span>
+              </div>
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                aria-label={isFullscreen ? 'Exit full screen' : 'Enter full screen focus mode'}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold"
+                style={{ background: 'var(--card)', border: '1.5px solid var(--line)', color: 'var(--ink)' }}
+              >
+                {isFullscreen ? (
+                  <>
+                    <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Exit focus</span>
+                  </>
+                ) : (
+                  <>
+                    <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Focus</span>
+                  </>
+                )}
+              </button>
             </div>
           )}
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1000px] px-4 pb-16 pt-6 sm:px-6">
+      <main className="mx-auto max-w-[var(--test-max)] px-4 pb-16 pt-6 min-[900px]:px-6">
         {questions.length === 0 ? (
           <div className="scorr-card space-y-4 text-center">
             <h1 className="text-xl font-extrabold">{data.unitTitle}: Unit Test</h1>
@@ -295,74 +362,125 @@ export function UnitTestRunner({ data }: { data: UnitTestPayload }) {
             </button>
           </div>
         ) : phase === 'active' ? (
-          <div className="space-y-5">
-            {/* Progress & Navigator */}
-            <div className="scorr-card space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold" style={{ color: 'var(--muted)' }}>
-                <span>
-                  {onFrqStep
-                    ? `Final section · FRQ (${answeredCount}/${questions.length} MCQ answered)`
-                    : `Question ${idx + 1} of ${questions.length} · ${answeredCount} answered`}
-                </span>
-                <span>Skipped = wrong at submit</span>
+          <div
+            ref={testContainerRef}
+            className={
+              overlayFullscreen
+                ? 'fixed inset-0 z-50 overflow-y-auto px-4 py-6 sm:px-6'
+                : isFullscreen
+                ? 'min-h-screen overflow-y-auto p-6'
+                : ''
+            }
+            style={
+              overlayFullscreen || isFullscreen
+                ? { background: 'var(--bg)' }
+                : undefined
+            }
+          >
+            {(overlayFullscreen || isFullscreen) && (
+              <div className="mx-auto mb-4 flex max-w-[var(--test-max)] items-center justify-between gap-3">
+                <div className="scorr-mono inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold" style={{ background: 'var(--card)', border: '1px solid var(--line)' }}>
+                  <Clock className="h-3.5 w-3.5" style={{ color: 'var(--teal)' }} aria-hidden="true" />
+                  <span>{formatTimer(elapsedSeconds)}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={toggleFullscreen}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-extrabold"
+                  style={{ background: 'var(--card)', border: '1.5px solid var(--line)', color: 'var(--ink)' }}
+                >
+                  <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Exit full screen (Esc)</span>
+                </button>
               </div>
+            )}
 
-              <div className="flex flex-wrap gap-1.5" role="navigation" aria-label="Question navigator">
-                {questions.map((q, i) => {
-                  const isAnswered = answers[q.id] !== undefined && answers[q.id] !== null
-                  const isFlagged = flagged.has(q.id)
-                  const isCurrent = i === idx
-                  return (
+            <div className="mx-auto grid max-w-[var(--test-max)] grid-cols-1 items-start gap-6 min-[900px]:grid-cols-[minmax(0,820px)_1fr]">
+              <aside
+                className="scorr-card order-1 space-y-4 min-[900px]:order-2 min-[900px]:sticky min-[900px]:top-[84px]"
+                aria-label="Test progress and question navigator"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold" style={{ color: 'var(--muted)' }}>
+                  <span>
+                    {onFrqStep
+                      ? `Final section · FRQ`
+                      : `Question ${idx + 1} of ${questions.length}`}
+                  </span>
+                  <span className="scorr-mono" style={{ color: 'var(--ink)' }}>
+                    {answeredCount}/{questions.length} answered
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5" role="navigation" aria-label="Question navigator">
+                  {questions.map((q, i) => {
+                    const isAnswered = answers[q.id] !== undefined && answers[q.id] !== null
+                    const isFlagged = flagged.has(q.id)
+                    const isCurrent = i === idx
+                    return (
+                      <button
+                        key={q.id}
+                        type="button"
+                        onClick={() => setIdx(i)}
+                        aria-label={`Question ${i + 1}${isFlagged ? ' (flagged)' : ''}${isAnswered ? ' (answered)' : ''}`}
+                        aria-current={isCurrent ? 'step' : undefined}
+                        className="scorr-mono grid h-9 min-w-[36px] place-items-center rounded-xl px-2 text-xs font-extrabold transition-colors"
+                        style={{
+                          background: isCurrent
+                            ? 'var(--teal)'
+                            : isFlagged
+                            ? 'var(--amber-soft)'
+                            : isAnswered
+                            ? 'var(--mint)'
+                            : 'var(--card2)',
+                          color: isCurrent
+                            ? '#fff'
+                            : isFlagged
+                            ? 'var(--amber)'
+                            : isAnswered
+                            ? 'var(--teal)'
+                            : 'var(--muted)',
+                          border: isCurrent ? '2px solid var(--teal-bright)' : '1px solid var(--line)',
+                        }}
+                      >
+                        {i + 1}
+                      </button>
+                    )
+                  })}
+                  {hasFrq && (
                     <button
-                      key={q.id}
                       type="button"
-                      onClick={() => setIdx(i)}
-                      aria-label={`Question ${i + 1}${isFlagged ? ' (flagged)' : ''}${isAnswered ? ' (answered)' : ''}`}
-                      aria-current={isCurrent ? 'step' : undefined}
-                      className="scorr-mono grid h-9 min-w-[36px] place-items-center rounded-xl px-2 text-xs font-extrabold transition-colors"
+                      onClick={() => setIdx(questions.length)}
+                      aria-current={onFrqStep ? 'step' : undefined}
+                      className="scorr-mono grid h-9 place-items-center rounded-xl px-3 text-xs font-extrabold transition-colors"
                       style={{
-                        background: isCurrent
-                          ? 'var(--teal)'
-                          : isFlagged
-                          ? 'var(--amber-soft)'
-                          : isAnswered
-                          ? 'var(--mint)'
+                        background: onFrqStep
+                          ? 'var(--violet)'
+                          : frqAnswerText.trim()
+                          ? 'var(--violet-soft)'
                           : 'var(--card2)',
-                        color: isCurrent
-                          ? '#fff'
-                          : isFlagged
-                          ? 'var(--amber)'
-                          : isAnswered
-                          ? 'var(--teal)'
-                          : 'var(--muted)',
-                        border: isCurrent ? '2px solid var(--teal-bright)' : '1px solid var(--line)',
+                        color: onFrqStep ? '#fff' : frqAnswerText.trim() ? 'var(--violet)' : 'var(--muted)',
+                        border: onFrqStep ? '2px solid var(--violet)' : '1px solid var(--line)',
                       }}
                     >
-                      {i + 1}
+                      FRQ
                     </button>
-                  )
-                })}
-                {hasFrq && (
-                  <button
-                    type="button"
-                    onClick={() => setIdx(questions.length)}
-                    aria-current={onFrqStep ? 'step' : undefined}
-                    className="scorr-mono grid h-9 place-items-center rounded-xl px-3 text-xs font-extrabold transition-colors"
-                    style={{
-                      background: onFrqStep
-                        ? 'var(--violet)'
-                        : frqAnswerText.trim()
-                        ? 'var(--violet-soft)'
-                        : 'var(--card2)',
-                      color: onFrqStep ? '#fff' : frqAnswerText.trim() ? 'var(--violet)' : 'var(--muted)',
-                      border: onFrqStep ? '2px solid var(--violet)' : '1px solid var(--line)',
-                    }}
-                  >
-                    FRQ
-                  </button>
-                )}
-              </div>
-            </div>
+                  )}
+                </div>
+
+                <div className="space-y-1.5 border-t pt-3 text-xs font-semibold" style={{ borderColor: 'var(--line)', color: 'var(--muted)' }}>
+                  <div className="flex justify-between">
+                    <span>Flagged</span>
+                    <span className="scorr-mono font-bold" style={{ color: 'var(--amber)' }}>{flagged.size}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Elapsed</span>
+                    <span className="scorr-mono font-bold" style={{ color: 'var(--ink)' }}>{formatTimer(elapsedSeconds)}</span>
+                  </div>
+                  <p className="pt-1 text-[0.72rem]">Skipped questions count as 0 pts at submit.</p>
+                </div>
+              </aside>
+
+              <div className="order-2 min-[900px]:order-1">
 
             {onFrqStep && data.frq ? (
               <div className="scorr-card space-y-5">
@@ -547,6 +665,8 @@ export function UnitTestRunner({ data }: { data: UnitTestPayload }) {
                 </div>
               </div>
             ) : null}
+            </div>
+            </div>
           </div>
         ) : result ? (
           <div className="space-y-6">

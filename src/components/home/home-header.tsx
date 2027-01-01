@@ -19,7 +19,7 @@ export function HomeHeader({ initials, streakDays, totalXp }: HomeHeaderProps) {
       }}
     >
       <TimezoneSync />
-      <div className="mx-auto flex max-w-[1280px] items-center gap-3 px-4 py-2.5 min-[861px]:px-6">
+      <div className="mx-auto flex max-w-[var(--shell-max)] items-center gap-3 px-4 py-2.5 min-[900px]:px-6">
         <Link
           href="/dashboard"
           className="flex min-h-[44px] items-center gap-2 text-[1.45rem] font-extrabold tracking-[-0.03em]"

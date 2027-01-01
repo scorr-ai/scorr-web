@@ -597,7 +597,7 @@ export function LessonFlow({
           borderColor: 'var(--line)',
         }}
       >
-        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-3 px-4 py-2.5 min-[901px]:px-6">
+        <div className="mx-auto flex max-w-[var(--lesson-max)] flex-wrap items-center gap-3 px-4 py-2.5 min-[900px]:px-6">
           <Link
             href={`/subjects/${subjectSlug}`}
             className="inline-flex min-h-[44px] items-center rounded-[12px] px-3.5 py-2 text-[0.92rem] font-extrabold"
@@ -700,8 +700,8 @@ export function LessonFlow({
       </header>
 
       {/* 2-Column Shell */}
-      <div className={`mx-auto px-4 pb-14 pt-[26px] min-[901px]:px-6 ${focusExpanded ? 'max-w-[920px]' : 'max-w-[1240px]'}`}>
-        <div className={`grid grid-cols-1 items-start gap-7 ${focusExpanded ? '' : 'min-[901px]:grid-cols-[330px_minmax(0,1fr)]'}`}>
+      <div className={`mx-auto px-4 pb-14 pt-[26px] min-[900px]:px-6 ${focusExpanded ? 'max-w-[1160px]' : 'max-w-[var(--lesson-max)]'}`}>
+        <div className={`grid grid-cols-1 items-start gap-7 ${focusExpanded ? '' : 'min-[900px]:grid-cols-[330px_minmax(0,1fr)]'}`}>
           {/* Unit Context Sidebar */}
           {currentUnit && !focusExpanded && (
             <aside

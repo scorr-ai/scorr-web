@@ -56,7 +56,7 @@ export default async function SubjectPage({ params }: Props) {
     return (
       <div className="min-h-screen">
         {header}
-        <main className="mx-auto max-w-[1280px] px-4 pb-14 pt-6 min-[861px]:px-6">
+        <main className="mx-auto max-w-[var(--shell-max)] px-4 pb-14 pt-6 min-[900px]:px-6">
           <Breadcrumbs items={[{ label: 'Dashboard', href: '/dashboard' }, { label: course.subjectTitle }]} />
           <section className="scorr-card mt-4">
             <h1 className="text-[1.4rem] font-extrabold">This subject is not live yet</h1>
@@ -114,7 +114,7 @@ export default async function SubjectPage({ params }: Props) {
     <div className="min-h-screen">
       {header}
 
-      <main className="mx-auto max-w-[1280px] px-4 pb-14 min-[861px]:px-6">
+      <main className="mx-auto max-w-[var(--shell-max)] px-4 pb-14 min-[900px]:px-6">
         <div className="pt-5 pb-1">
           <Breadcrumbs
             items={[{ label: 'Dashboard', href: '/dashboard' }, { label: course.subjectTitle }]}
@@ -123,7 +123,7 @@ export default async function SubjectPage({ params }: Props) {
             {course.subjectTitle}: train <span style={{ color: 'var(--teal)' }}>7 minutes</span> today.
           </h1>
 
-          <div className="mt-4 grid grid-cols-1 items-start gap-[18px] min-[861px]:grid-cols-[1.2fr_1fr]">
+          <div className="mt-4 grid grid-cols-1 items-stretch gap-[18px] min-[900px]:grid-cols-[1.15fr_1fr]">
             <ScoreHero
               score={estimatedScore}
               daysToExam={home.daysToExam}
@@ -186,7 +186,7 @@ export default async function SubjectPage({ params }: Props) {
           scoreByLesson={home.scoreByLesson}
         />
 
-        <section className="mt-[34px] grid grid-cols-1 items-start gap-[18px] min-[861px]:grid-cols-2">
+        <section className="mt-[34px] grid grid-cols-1 items-stretch gap-[18px] min-[900px]:grid-cols-2">
           <MistakeNotebookCard subjectSlug={subjectSlug} items={home.weakItems} />
           {cramUnits.length > 0 && (
             <CramModeCard

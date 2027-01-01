@@ -12,6 +12,8 @@ export interface EstimatedApScore {
   nextBand: number | null
   progressToNextPct: number
   averageMasteryPct: number
+  scoredLessonsCount: number
+  totalLessonsCount: number
 }
 
 /**
@@ -34,6 +36,8 @@ export function estimateApScore(
       nextBand: null,
       progressToNextPct: 0,
       averageMasteryPct: 0,
+      scoredLessonsCount: 0,
+      totalLessonsCount: totalLessons,
     }
   }
 
@@ -48,6 +52,8 @@ export function estimateApScore(
       nextBand: null,
       progressToNextPct: 0,
       averageMasteryPct: 0,
+      scoredLessonsCount: 0,
+      totalLessonsCount: totalLessons,
     }
   }
   const masterySum = scoredRows.reduce((sum, row) => {
@@ -82,5 +88,7 @@ export function estimateApScore(
     nextBand,
     progressToNextPct,
     averageMasteryPct: Math.round(avgAttemptedMastery),
+    scoredLessonsCount: scoredRows.length,
+    totalLessonsCount: totalLessons,
   }
 }

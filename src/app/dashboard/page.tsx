@@ -75,14 +75,14 @@ export default async function DashboardPage() {
         totalXp={sumProgressXp(progressRows)}
       />
 
-      <main className="mx-auto max-w-[1280px] px-4 pb-14 min-[861px]:px-6">
+      <main className="mx-auto max-w-[var(--shell-max)] px-4 pb-14 min-[900px]:px-6">
         <div className="pt-5 pb-1">
           <h1 className="text-[1.45rem] font-extrabold tracking-tight sm:text-[1.75rem]">
             {firstName ? `Hi ${firstName} — ` : ''}train{' '}
             <span style={{ color: 'var(--teal)' }}>7 minutes</span> today.
           </h1>
 
-          <div className="mt-4 grid grid-cols-1 items-start gap-[18px] min-[861px]:grid-cols-[1fr_1fr]">
+          <div className="mt-4 grid grid-cols-1 items-stretch gap-[18px] min-[900px]:grid-cols-[1.25fr_0.95fr]">
             {focus && focusCram?.plan && activeCramDay && cramHref ? (
               <TodaysMissionCard
                 subjectSlug={focus.course.subjectSlug}
@@ -138,18 +138,21 @@ export default async function DashboardPage() {
               </section>
             )}
 
-            <div className="grid content-start gap-[18px]">
+            <StudySquadCard />
+          </div>
+
+          <section aria-labelledby="subjects-heading" className="mt-[28px]">
+            <h2 id="subjects-heading" className="mb-3.5 text-[1.35rem] font-extrabold">
+              Your AP subjects
+            </h2>
+            <div className="grid grid-cols-1 gap-[18px] md:grid-cols-2 xl:grid-cols-3">
               {homes.map((h) => (
                 <SubjectCard key={h.course.subjectSlug} home={h} />
               ))}
             </div>
-          </div>
+          </section>
 
           <StreakStrip streakDays={activity.streakDays} doneToday={activity.missionsToday > 0} />
-        </div>
-
-        <div className="mt-[34px] max-w-[640px]">
-          <StudySquadCard />
         </div>
 
         <ComingSoonSubjects liveTitles={homes.map((h) => h.course.subjectTitle)} />
