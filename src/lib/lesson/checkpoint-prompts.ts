@@ -277,6 +277,90 @@ const CHECKPOINT_PROMPTS_BY_TOPIC: Record<string, CheckpointQuestionPrompt[]> = 
       ],
     },
   ],
+  '3.1': [
+    {
+      id: 'cp-31-num',
+      kind: 'numeric',
+      skillLabel: 'Calculate kinetic energy K = ½mv²',
+      question: 'A 2.0 kg ball moves at 7.0 m/s. What is its kinetic energy?',
+      unit: 'J',
+    },
+    {
+      id: 'cp-31-trap',
+      kind: 'trap',
+      skillLabel: 'Remember K is a non-negative scalar',
+      question: 'A cart reverses from +4 m/s to −4 m/s. How does its kinetic energy change?',
+      diagram: 'kinetic-energy',
+      options: [
+        'It becomes negative',
+        'It stays unchanged because K = ½mv² ≥ 0',
+        'It drops to zero',
+      ],
+    },
+  ],
+  '3.2': [
+    {
+      id: 'cp-32-num',
+      kind: 'numeric',
+      skillLabel: 'Compute work W = Fd cos θ',
+      question: 'A 10 N force pushes a box 5.0 m in the exact direction of motion (θ = 0°). How much work is done?',
+      unit: 'J',
+    },
+    {
+      id: 'cp-32-trap',
+      kind: 'trap',
+      skillLabel: 'Identify zero work for perpendicular forces',
+      question: 'A block slides across a flat floor. How much work does the upward normal force do?',
+      diagram: 'work-angle',
+      options: [
+        'Positive work',
+        'Zero work (θ = 90°)',
+        'Negative work',
+      ],
+    },
+  ],
+  '3.3': [
+    {
+      id: 'cp-33-num',
+      kind: 'numeric',
+      skillLabel: 'Calculate gravitational potential energy ΔU_g = mgΔy',
+      question: 'A 4.0 kg backpack is lifted 3.0 m higher (g = 10 m/s²). What is ΔU_g?',
+      unit: 'J',
+    },
+    {
+      id: 'cp-33-trap',
+      kind: 'trap',
+      skillLabel: 'Distinguish single-object vs. multi-object systems for U',
+      question: 'When a spring is compressed by −x, is its elastic potential energy U_s negative?',
+      diagram: 'potential-energy',
+      options: [
+        'Yes, because x is negative',
+        'No — U_s = ½kx² is always positive for any nonzero compression or stretch',
+        'Only if k is negative',
+      ],
+    },
+  ],
+  '3.4': [
+    {
+      id: 'cp-34-num',
+      kind: 'numeric',
+      skillLabel: 'Find speed from conservation of energy v = √(2gh)',
+      question: 'A sled starts from rest at height 5.0 m on a frictionless hill (g = 10 m/s²). What is its speed at the bottom?',
+      unit: 'm/s',
+    },
+    {
+      id: 'cp-34-trap',
+      kind: 'trap',
+      skillLabel: 'Separate Work from Power',
+      question: 'Two identical crates are lifted to the same height h, but Motor A takes half the time of Motor B. Which statement is true?',
+      diagram: 'energy-bar-chart',
+      options: [
+        'Motor A does twice the work and delivers twice the power',
+        'Both do the same work, and Motor A delivers twice the power',
+        'Motor A does half the work',
+      ],
+    },
+  ],
 }
 
 export function getCheckpointQuestionsForLesson(

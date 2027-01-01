@@ -20,6 +20,10 @@ export type DiagramKey =
   | 'friction-graph'
   | 'circular-motion'
   | 'universal-gravitation'
+  | 'kinetic-energy'
+  | 'work-angle'
+  | 'potential-energy'
+  | 'energy-bar-chart'
 
 // ─── Trigger Detection ────────────────────────────────────────────────────────
 
@@ -650,6 +654,101 @@ function UniversalGravitationDiagram() {
   )
 }
 
+// ─── DIAGRAM 16: Kinetic Energy (v^2 scaling) ────────────────────────────────
+
+function KineticEnergyDiagram() {
+  return (
+    <Wrap caption="Translational kinetic energy K = ½mv² is a non-negative scalar that scales with v²" viewBox="0 0 600 185">
+      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor">Kinetic Energy: Speed Scaling (m = 2 kg)</text>
+      {/* v = 2 m/s */}
+      <rect x="70" y="48" width="90" height="32" rx="8" fill="#0D9488" />
+      <text x="115" y="68" textAnchor="middle" fontSize="11" fontWeight="700" fill="#FFFFFF">v = 2 m/s</text>
+      <rect x="180" y="54" width="60" height="20" rx="6" fill="rgba(13,148,136,0.22)" stroke="#0D9488" strokeWidth="1.5" />
+      <text x="252" y="68" textAnchor="start" fontSize="11" fontWeight="700" fill="#0D9488">K = 4 J (1×)</text>
+      {/* v = 4 m/s */}
+      <rect x="70" y="102" width="90" height="32" rx="8" fill="#6366F1" />
+      <text x="115" y="122" textAnchor="middle" fontSize="11" fontWeight="700" fill="#FFFFFF">v = 4 m/s</text>
+      <rect x="180" y="108" width="240" height="20" rx="6" fill="rgba(99,102,241,0.25)" stroke="#6366F1" strokeWidth="1.5" />
+      <text x="432" y="122" textAnchor="start" fontSize="11" fontWeight="700" fill="#6366F1">K = 16 J (4×)</text>
+      <text x="300" y="164" textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">Doubling speed (2v) quadruples kinetic energy (4K); reversing v keeps K positive</text>
+    </Wrap>
+  )
+}
+
+// ─── DIAGRAM 17: Work at an Angle ─────────────────────────────────────────────
+
+function WorkAngleDiagram() {
+  return (
+    <Wrap caption="Only the force component parallel to displacement (F cos θ) does work: W = Fd cos θ" viewBox="0 0 600 190">
+      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor">Work by a Force at Angle θ (W = F d cos θ)</text>
+      <line x1="60" y1="138" x2="540" y2="138" stroke="#94A3B8" strokeWidth="2" />
+      <rect x="110" y="98" width="66" height="40" rx="6" fill="#0D9488" />
+      <text x="143" y="122" textAnchor="middle" fontSize="12" fontWeight="700" fill="#FFFFFF">m</text>
+      {/* Force at angle */}
+      <Arrow x1={176} y1={108} x2={276} y2={54} color="#EF4444" width={3} />
+      <text x="234" y="64" textAnchor="middle" fontSize="11" fontWeight="700" fill="#EF4444">F</text>
+      {/* Parallel component */}
+      <Arrow x1={176} y1={108} x2={276} y2={108} color="#6366F1" width={2.5} />
+      <text x="255" y="123" textAnchor="middle" fontSize="10" fontWeight="700" fill="#6366F1">F cos θ</text>
+      <text x="214" y="100" textAnchor="middle" fontSize="10" fontWeight="700" fill="currentColor">θ</text>
+      {/* Displacement */}
+      <Arrow x1={176} y1={156} x2={440} y2={156} color="#0D9488" width={3} />
+      <text x="308" y="172" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0D9488">displacement d</text>
+    </Wrap>
+  )
+}
+
+// ─── DIAGRAM 18: Potential Energy (Gravity & Spring) ──────────────────────────
+
+function PotentialEnergyDiagram() {
+  return (
+    <Wrap caption="Potential energy belongs to a system: ΔU_g = mgΔy (object+Earth) and U_s = ½kx² (block+spring)" viewBox="0 0 600 190">
+      <text x="150" y="22" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0D9488">Object + Earth: ΔU_g = mgΔy</text>
+      <line x1="60" y1="150" x2="240" y2="150" stroke="#94A3B8" strokeWidth="2" />
+      <text x="248" y="154" fontSize="10" fill="#64748B">y = 0</text>
+      <circle cx="150" cy="68" r="16" fill="#0D9488" />
+      <text x="150" y="72" textAnchor="middle" fontSize="10" fontWeight="700" fill="#FFFFFF">m</text>
+      <line x1="150" y1="86" x2="150" y2="148" stroke="#0D9488" strokeWidth="1.5" strokeDasharray="4,3" />
+      <text x="166" y="120" fontSize="10" fontWeight="700" fill="#0D9488">Δy</text>
+
+      <line x1="300" y1="20" x2="300" y2="170" stroke="#CBD5E1" strokeWidth="1.5" />
+      <text x="450" y="22" textAnchor="middle" fontSize="11" fontWeight="700" fill="#6366F1">Block + Spring: U_s = ½kx²</text>
+      <line x1="330" y1="145" x2="560" y2="145" stroke="#94A3B8" strokeWidth="2" />
+      <polyline points="340,120 356,105 372,135 388,105 404,135 420,105 436,120" fill="none" stroke="#6366F1" strokeWidth="2.5" />
+      <rect x="436" y="100" width="44" height="44" rx="6" fill="#6366F1" />
+      <text x="458" y="126" textAnchor="middle" fontSize="11" fontWeight="700" fill="#FFFFFF">m</text>
+      <text x="458" y="164" textAnchor="middle" fontSize="10" fontWeight="700" fill="#6366F1">x = stretch or compression (U_s ≥ 0)</text>
+    </Wrap>
+  )
+}
+
+// ─── DIAGRAM 19: Energy Bar Chart (Conservation of Energy) ─────────────────────
+
+function EnergyBarChartDiagram() {
+  return (
+    <Wrap caption="Without friction, K + U_g stays constant as height converts into speed" viewBox="0 0 600 190">
+      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor">Mechanical Energy Bar Chart (E = K + U_g)</text>
+      {/* Top of ramp */}
+      <text x="150" y="42" textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">Top (v = 0, h = max)</text>
+      <rect x="95" y="135" width="35" height="5" fill="#0D9488" />
+      <text x="112" y="156" textAnchor="middle" fontSize="10" fontWeight="700" fill="#0D9488">K=0</text>
+      <rect x="145" y="55" width="35" height="85" rx="4" fill="#6366F1" />
+      <text x="162" y="156" textAnchor="middle" fontSize="10" fontWeight="700" fill="#6366F1">U_g</text>
+      <rect x="195" y="55" width="35" height="85" rx="4" fill="#F59E0B" />
+      <text x="212" y="156" textAnchor="middle" fontSize="10" fontWeight="700" fill="#F59E0B">E</text>
+
+      {/* Bottom of ramp */}
+      <text x="440" y="42" textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">Bottom (h = 0, v = √2gh)</text>
+      <rect x="385" y="55" width="35" height="85" rx="4" fill="#0D9488" />
+      <text x="402" y="156" textAnchor="middle" fontSize="10" fontWeight="700" fill="#0D9488">K</text>
+      <rect x="435" y="135" width="35" height="5" fill="#6366F1" />
+      <text x="452" y="156" textAnchor="middle" fontSize="10" fontWeight="700" fill="#6366F1">U_g=0</text>
+      <rect x="485" y="55" width="35" height="85" rx="4" fill="#F59E0B" />
+      <text x="502" y="156" textAnchor="middle" fontSize="10" fontWeight="700" fill="#F59E0B">E</text>
+    </Wrap>
+  )
+}
+
 // ─── Public Dispatcher ────────────────────────────────────────────────────────
 
 export function LessonDiagram({ id }: { id: DiagramKey }) {
@@ -669,6 +768,10 @@ export function LessonDiagram({ id }: { id: DiagramKey }) {
     case 'friction-graph':        return <FrictionGraphDiagram />
     case 'circular-motion':       return <CircularMotionDiagram />
     case 'universal-gravitation': return <UniversalGravitationDiagram />
+    case 'kinetic-energy':        return <KineticEnergyDiagram />
+    case 'work-angle':            return <WorkAngleDiagram />
+    case 'potential-energy':      return <PotentialEnergyDiagram />
+    case 'energy-bar-chart':      return <EnergyBarChartDiagram />
     default:                      return null
   }
 }

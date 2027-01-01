@@ -122,4 +122,36 @@ export const NUMERIC_ANSWER_KEYS: Record<string, NumericAnswerKey> = {
     explanation: 'Doubling distance (r → 2r) cuts gravitational force by 1/2² = 1/4: 100 N / 4 = 25 N.',
     mistakeType: 'Inverse-square law: doubling separation divides gravitational force by 4',
   },
+
+  // 3.1 — Translational Kinetic Energy
+  '3a-ke': {
+    expectedValue: 72,
+    tolerance: 0.5,
+    explanation: 'K = ½ m v² = 0.5 × 4 × 6² = 2 × 36 = 72 J.',
+    mistakeType: 'Forgot to square v or dropped ½ in K = ½mv²',
+  },
+
+  // 3.2 — Work
+  '3b-work': {
+    expectedValue: 60,
+    tolerance: 0.5,
+    explanation: 'W = F d cos θ = 30 × 4 × cos 60° = 120 × 0.5 = 60 J.',
+    mistakeType: 'Multiplied F × d without cos θ in W = Fd cos θ',
+  },
+
+  // 3.3 — Potential Energy
+  '3c-pe': {
+    expectedValue: 16,
+    tolerance: 0.5,
+    explanation: 'U_s = ½ k x² = 0.5 × 800 × (0.20)² = 400 × 0.04 = 16 J.',
+    mistakeType: 'Forgot to square x or dropped ½ in U_s = ½kx²',
+  },
+
+  // 3.4 — Conservation of Energy & Power
+  '3d-power': {
+    expectedValue: 400,
+    tolerance: 5,
+    explanation: 'P = W / Δt = (m g h) / Δt = (40 × 10 × 5) / 5 = 2000 / 5 = 400 W.',
+    mistakeType: 'Forgot to divide work by Δt when calculating power',
+  },
 }

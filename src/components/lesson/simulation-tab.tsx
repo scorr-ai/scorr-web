@@ -34,6 +34,13 @@ export interface SimStateSnapshot {
   vRel?: number
   frame?: 'ground' | 'objectB'
   interacted?: boolean
+  ke?: number
+  work?: number
+  pe?: number
+  peMode?: 'gravity' | 'spring'
+  friction?: boolean
+  eMech?: number
+  eInit?: number
 }
 
 interface NumberLineState {
@@ -92,6 +99,10 @@ export function SimulationTab({
   if (simType === 'third-law-push') return <ThirdLawPushSim onSimStateChange={onSimStateChange} />
   if (simType === 'atwood-machine') return <AtwoodMachineSim onSimStateChange={onSimStateChange} />
   if (simType === 'circular-motion') return <CircularMotionSim onSimStateChange={onSimStateChange} />
+  if (simType === 'kinetic-energy') return <KineticEnergySim onSimStateChange={onSimStateChange} />
+  if (simType === 'work-force-angle') return <WorkForceAngleSim onSimStateChange={onSimStateChange} />
+  if (simType === 'potential-energy') return <PotentialEnergySim onSimStateChange={onSimStateChange} />
+  if (simType === 'energy-conservation') return <EnergyConservationSim onSimStateChange={onSimStateChange} />
 
   return (
     <div className="flex items-center justify-center h-full text-[var(--muted)] text-sm">
@@ -1216,6 +1227,201 @@ function KinematicEquationsSim({
           </p>
         </div>
       </div>
+    </div>
+  )
+}
+
+// ─── Unit 3.1: Kinetic Energy Simulation ─────────────────────────────────────
+function KineticEnergySim({ onSimStateChange }: { onSimStateChange?: (state: SimStateSnapshot) => void }) {
+  const [mass, setMass] = useState(2)
+  const [velocity, setVelocity] = useState(3)
+  const ke = 0.5 * mass * velocity * velocity
+
+  useEffect(() => {
+    onSimStateChange?.({ type: 'kinetic-energy', m1: mass, velocity, ke })
+  }, [mass, velocity, ke, onSimStateChange])
+
+  return (
+    <div className="flex flex-col h-full px-4 py-4 gap-4">
+      <div>
+        <h3 className="font-semibold text-[var(--ink)] text-sm">Translational Kinetic Energy (K = ½mv²)</h3>
+        <p className="text-xs text-[var(--muted)] mt-0.5">Adjust mass and velocity (including negative direction) and watch K.</p>
+      </div>
+      <div className="space-y-3 rounded-xl border border-[var(--line)] bg-[var(--card)] p-4">
+        <div className="flex items-center justify-between text-xs font-bold">
+          <span>Kinetic Energy K</span>
+          <span className="scorr-mono text-base font-extrabold" style={{ color: 'var(--teal)' }}>{ke.toFixed(1)} J</span>
+        </div>
+        <div className="h-5 overflow-hidden rounded-full" style={{ background: 'var(--card2)' }}>
+          <div
+            className="h-full rounded-full transition-all"
+            style={{ width: `${Math.min(100, (ke / 200) * 100)}%`, background: 'var(--teal-bright)' }}
+          />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="text-xs font-semibold text-[var(--muted)]">
+          Mass: <b className="text-[var(--ink)]">{mass} kg</b>
+          <input type="range" min="1" max="8" step="1" value={mass} onChange={(e) => setMass(Number(e.target.value))} className="w-full mt-1 accent-teal-600" />
+        </label>
+        <label className="text-xs font-semibold text-[var(--muted)]">
+          Velocity: <b className="text-[var(--ink)]">{velocity} m/s</b>
+          <input type="range" min="-10" max="10" step="1" value={velocity} onChange={(e) => setVelocity(Number(e.target.value))} className="w-full mt-1 accent-teal-600" />
+        </label>
+      </div>
+    </div>
+  )
+}
+
+// ─── Unit 3.2: Work & Angle Simulation ───────────────────────────────────────
+function WorkForceAngleSim({ onSimStateChange }: { onSimStateChange?: (state: SimStateSnapshot) => void }) {
+  const [force, setForce] = useState(20)
+  const [distance, setDistance] = useState(4)
+  const [angle, setAngle] = useState(0)
+  const work = Math.round(force * distance * Math.cos((angle * Math.PI) / 180) * 10) / 10
+
+  useEffect(() => {
+    onSimStateChange?.({ type: 'work-force-angle', force, distance, angle, work })
+  }, [force, distance, angle, work, onSimStateChange])
+
+  return (
+    <div className="flex flex-col h-full px-4 py-4 gap-4">
+      <div>
+        <h3 className="font-semibold text-[var(--ink)] text-sm">Work by a Constant Force (W = Fd cos θ)</h3>
+        <p className="text-xs text-[var(--muted)] mt-0.5">Change the angle θ between force and displacement.</p>
+      </div>
+      <div className="grid grid-cols-3 gap-2 text-center">
+        <div className="rounded-xl p-3 border border-[var(--line)] bg-[var(--card)]">
+          <p className="text-xs text-[var(--muted)]">cos θ</p>
+          <p className="scorr-mono font-bold text-sm">{Math.cos((angle * Math.PI) / 180).toFixed(2)}</p>
+        </div>
+        <div className="rounded-xl p-3 border border-[var(--line)] bg-[var(--card)]">
+          <p className="text-xs text-[var(--muted)]">F∥ = F cos θ</p>
+          <p className="scorr-mono font-bold text-sm">{(force * Math.cos((angle * Math.PI) / 180)).toFixed(1)} N</p>
+        </div>
+        <div className="rounded-xl p-3 border border-[var(--line)] bg-[var(--card)]">
+          <p className="text-xs text-[var(--muted)]">Work W</p>
+          <p className="scorr-mono font-bold text-sm" style={{ color: work > 0 ? 'var(--green)' : work < 0 ? 'var(--coral)' : 'var(--muted)' }}>
+            {work > 0 ? `+${work}` : work} J
+          </p>
+        </div>
+      </div>
+      <div className="grid grid-cols-3 gap-3">
+        <label className="text-xs font-semibold text-[var(--muted)]">
+          Force: <b className="text-[var(--ink)]">{force} N</b>
+          <input type="range" min="5" max="40" step="5" value={force} onChange={(e) => setForce(Number(e.target.value))} className="w-full mt-1 accent-teal-600" />
+        </label>
+        <label className="text-xs font-semibold text-[var(--muted)]">
+          Distance: <b className="text-[var(--ink)]">{distance} m</b>
+          <input type="range" min="1" max="10" step="1" value={distance} onChange={(e) => setDistance(Number(e.target.value))} className="w-full mt-1 accent-teal-600" />
+        </label>
+        <label className="text-xs font-semibold text-[var(--muted)]">
+          Angle θ: <b className="text-[var(--ink)]">{angle}°</b>
+          <input type="range" min="0" max="180" step="15" value={angle} onChange={(e) => setAngle(Number(e.target.value))} className="w-full mt-1 accent-teal-600" />
+        </label>
+      </div>
+    </div>
+  )
+}
+
+// ─── Unit 3.3: Potential Energy Simulation ───────────────────────────────────
+function PotentialEnergySim({ onSimStateChange }: { onSimStateChange?: (state: SimStateSnapshot) => void }) {
+  const [peMode, setPeMode] = useState<'gravity' | 'spring'>('gravity')
+  const [height, setHeight] = useState(2)
+  const [stretch, setStretch] = useState(0.1)
+  const pe = peMode === 'gravity' ? 2 * 10 * height : 0.5 * 400 * stretch * stretch
+
+  useEffect(() => {
+    onSimStateChange?.({ type: 'potential-energy', peMode, pe })
+  }, [peMode, pe, onSimStateChange])
+
+  return (
+    <div className="flex flex-col h-full px-4 py-4 gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="font-semibold text-[var(--ink)] text-sm">Potential Energy Systems</h3>
+          <p className="text-xs text-[var(--muted)]">Compare Block+Earth (mgy) and Block+Spring (½kx²).</p>
+        </div>
+        <div className="flex gap-1.5">
+          {(['gravity', 'spring'] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => setPeMode(m)}
+              className="min-h-[36px] rounded-full px-3 text-xs font-extrabold capitalize"
+              style={peMode === m ? { background: 'var(--teal)', color: '#fff' } : { background: 'var(--card)', border: '1px solid var(--line)' }}
+            >
+              {m}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="rounded-xl border border-[var(--line)] bg-[var(--card)] p-4 text-center">
+        <p className="text-xs text-[var(--muted)]">{peMode === 'gravity' ? 'U_g = m g y (m = 2 kg, g = 10 m/s²)' : 'U_s = ½ k x² (k = 400 N/m)'}</p>
+        <p className="scorr-mono mt-1 text-2xl font-extrabold" style={{ color: 'var(--violet)' }}>{pe.toFixed(1)} J</p>
+      </div>
+      {peMode === 'gravity' ? (
+        <label className="text-xs font-semibold text-[var(--muted)]">
+          Height y: <b className="text-[var(--ink)]">{height} m</b>
+          <input type="range" min="0" max="8" step="0.5" value={height} onChange={(e) => setHeight(Number(e.target.value))} className="w-full mt-1 accent-teal-600" />
+        </label>
+      ) : (
+        <label className="text-xs font-semibold text-[var(--muted)]">
+          Displacement x: <b className="text-[var(--ink)]">{stretch.toFixed(2)} m</b>
+          <input type="range" min="-0.4" max="0.4" step="0.05" value={stretch} onChange={(e) => setStretch(Number(e.target.value))} className="w-full mt-1 accent-teal-600" />
+        </label>
+      )}
+    </div>
+  )
+}
+
+// ─── Unit 3.4: Conservation of Energy Simulation ─────────────────────────────
+function EnergyConservationSim({ onSimStateChange }: { onSimStateChange?: (state: SimStateSnapshot) => void }) {
+  const [height, setHeight] = useState(4)
+  const [friction, setFriction] = useState(false)
+  const eInit = 2 * 10 * height
+  const eLost = friction ? Math.min(eInit, 24) : 0
+  const eMech = eInit - eLost
+  const vBottom = Math.sqrt(eMech)
+
+  useEffect(() => {
+    onSimStateChange?.({ type: 'energy-conservation', friction, eInit, eMech, finalVelocity: vBottom })
+  }, [friction, eInit, eMech, vBottom, onSimStateChange])
+
+  return (
+    <div className="flex flex-col h-full px-4 py-4 gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="font-semibold text-[var(--ink)] text-sm">Ramp Energy Conservation (m = 2 kg, g = 10 m/s²)</h3>
+          <p className="text-xs text-[var(--muted)]">Release from height h and toggle ramp friction.</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setFriction((f) => !f)}
+          className="min-h-[36px] rounded-full px-3 text-xs font-extrabold"
+          style={friction ? { background: 'var(--amber-soft)', color: 'var(--amber)', border: '1px solid var(--amber)' } : { background: 'var(--mint)', color: 'var(--teal)' }}
+        >
+          Friction: {friction ? 'ON (−24 J)' : 'OFF'}
+        </button>
+      </div>
+      <div className="grid grid-cols-3 gap-2 text-center">
+        <div className="rounded-xl p-3 border border-[var(--line)] bg-[var(--card)]">
+          <p className="text-xs text-[var(--muted)]">Initial U_i</p>
+          <p className="scorr-mono font-bold text-sm" style={{ color: 'var(--violet)' }}>{eInit.toFixed(0)} J</p>
+        </div>
+        <div className="rounded-xl p-3 border border-[var(--line)] bg-[var(--card)]">
+          <p className="text-xs text-[var(--muted)]">Bottom K_f</p>
+          <p className="scorr-mono font-bold text-sm" style={{ color: 'var(--teal)' }}>{eMech.toFixed(0)} J</p>
+        </div>
+        <div className="rounded-xl p-3 border border-[var(--line)] bg-[var(--card)]">
+          <p className="text-xs text-[var(--muted)]">Bottom Speed</p>
+          <p className="scorr-mono font-bold text-sm">{vBottom.toFixed(1)} m/s</p>
+        </div>
+      </div>
+      <label className="text-xs font-semibold text-[var(--muted)]">
+        Start Height h: <b className="text-[var(--ink)]">{height} m</b>
+        <input type="range" min="2" max="10" step="1" value={height} onChange={(e) => setHeight(Number(e.target.value))} className="w-full mt-1 accent-teal-600" />
+      </label>
     </div>
   )
 }

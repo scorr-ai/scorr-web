@@ -38,6 +38,10 @@ export const AP_STANDARDS_BY_TOPIC: Record<string, string> = {
   '2.4': 'CED Topic 2.4–2.5 · Newton’s First & Second Laws',
   '2.5': 'CED Topic 2.7–2.9 · Friction, Springs & Circular Motion',
   '2.6': 'CED Topic 2.6 · Gravitational Force',
+  '3.1': 'CED Topic 3.1 · Translational Kinetic Energy',
+  '3.2': 'CED Topic 3.2 · Work & Work-Energy Theorem',
+  '3.3': 'CED Topic 3.3 · Potential Energy',
+  '3.4': 'CED Topic 3.4–3.5 · Conservation of Energy & Power',
 }
 
 export const LEARN_TRY_BITES_BY_TOPIC: Record<string, LearnTryBite[]> = {
@@ -407,6 +411,98 @@ export const LEARN_TRY_BITES_BY_TOPIC: Record<string, LearnTryBite[]> = {
       },
     },
   ],
+  '3.1': [
+    {
+      id: '3a-ke',
+      title: 'Kinetic energy scales with v²',
+      diagram: 'kinetic-energy',
+      summary:
+        'Translational kinetic energy is K = ½mv². Because speed is squared, K is always ≥ 0 (a scalar) and doubling speed quadruples K.',
+      skillLabel: 'Calculate translational kinetic energy K = ½mv²',
+      workedExample: {
+        prompt: 'A 2.0 kg ball rolls at 3.0 m/s, then speeds up to 6.0 m/s. Find K at both speeds.',
+        steps: [
+          { label: 'At 3 m/s', text: 'K₁ = ½(2.0)(3.0)² = 9.0 J' },
+          { label: 'At 6 m/s', text: 'K₂ = ½(2.0)(6.0)² = 36 J (4× larger)' },
+        ],
+      },
+      tryIt: {
+        numericId: '3a-ke',
+        question: 'A 4.0 kg sled glides at 6.0 m/s. What is its kinetic energy?',
+        unit: 'J',
+        hints: ['Use K = ½mv².', 'Square 6.0 first (36), then multiply by ½(4.0) = 2.0.'],
+      },
+    },
+  ],
+  '3.2': [
+    {
+      id: '3b-work',
+      title: 'Only parallel force does work',
+      diagram: 'work-angle',
+      summary:
+        'Work is W = Fd cos θ, where θ is the angle between force and displacement. Perpendicular forces (θ = 90°) do zero work.',
+      skillLabel: 'Calculate work W = Fd cos θ',
+      workedExample: {
+        prompt: 'A 20 N force pulls a box 5.0 m at 60° above the floor. Find W.',
+        steps: [
+          { label: 'Formula', text: 'W = F d cos θ' },
+          { label: 'Substitute', text: 'W = (20)(5.0) cos 60° = 100(0.5) = +50 J' },
+        ],
+      },
+      tryIt: {
+        numericId: '3b-work',
+        question: 'A 30 N rope pulls a crate 4.0 m at 60° above the horizontal. How much work does the rope do?',
+        unit: 'J',
+        hints: ['Use W = F d cos 60°.', 'cos 60° = 0.5.'],
+      },
+    },
+  ],
+  '3.3': [
+    {
+      id: '3c-pe',
+      title: 'Systems store potential energy',
+      diagram: 'potential-energy',
+      summary:
+        'Potential energy exists only in multi-object systems: ΔU_g = mgΔy (object + Earth) and U_s = ½kx² (block + spring, always ≥ 0).',
+      skillLabel: 'Compute gravitational and elastic potential energy',
+      workedExample: {
+        prompt: 'A spring (k = 200 N/m) is compressed by x = −0.30 m. Find U_s.',
+        steps: [
+          { label: 'Formula', text: 'U_s = ½ k x²' },
+          { label: 'Substitute', text: 'U_s = ½(200)(−0.30)² = 100(0.09) = +9.0 J' },
+        ],
+      },
+      tryIt: {
+        numericId: '3c-pe',
+        question: 'An ideal spring (k = 800 N/m) is compressed by 0.20 m. How much elastic potential energy is stored?',
+        unit: 'J',
+        hints: ['Use U_s = ½ k x².', '0.20² = 0.04, and ½(800) = 400.'],
+      },
+    },
+  ],
+  '3.4': [
+    {
+      id: '3d-power',
+      title: 'Conservation of energy & power',
+      diagram: 'energy-bar-chart',
+      summary:
+        'Without friction, E = K + U stays constant (mgh = ½mv²). Power is the rate of energy transfer: P = W / Δt = Fv cos θ.',
+      skillLabel: 'Apply energy conservation and P = W/Δt',
+      workedExample: {
+        prompt: 'A crane lifts a 20 kg crate 4.0 m in 8.0 s (g = 10 m/s²). Find average power.',
+        steps: [
+          { label: 'Work', text: 'W = mgh = (20)(10)(4.0) = 800 J' },
+          { label: 'Power', text: 'P = W / Δt = 800 / 8.0 = 100 W' },
+        ],
+      },
+      tryIt: {
+        numericId: '3d-power',
+        question: 'A motor lifts a 40 kg load 5.0 m vertically in 5.0 s (g = 10 m/s²). What average power does it deliver?',
+        unit: 'W',
+        hints: ['First find work W = mgh.', 'Then divide W by Δt = 5.0 s.'],
+      },
+    },
+  ],
 }
 
 export const TOPIC_ALIASES: Record<string, string> = {
@@ -422,6 +518,14 @@ export const TOPIC_ALIASES: Record<string, string> = {
   '2.5': '2.E',
   '2.F': '2.6',
   '2.6': '2.F',
+  '3.A': '3.1',
+  '3.1': '3.A',
+  '3.B': '3.2',
+  '3.2': '3.B',
+  '3.C': '3.3',
+  '3.3': '3.C',
+  '3.D': '3.4',
+  '3.4': '3.D',
 }
 
 export function normalizeApTopicKey(apTopic: string | null): string | null {

@@ -24,6 +24,10 @@ export function resolveSimType(
   if (apTopic === '1.C') return 'acceleration-graph'
   if (apTopic === '1.D') return 'kinematic-equations'
   if (apTopic === '1.E') return 'projectile'
+  if (apTopic === '3.1' || apTopic === '3.A') return 'kinetic-energy'
+  if (apTopic === '3.2' || apTopic === '3.B') return 'work-force-angle'
+  if (apTopic === '3.3' || apTopic === '3.C') return 'potential-energy'
+  if (apTopic === '3.4' || apTopic === '3.D') return 'energy-conservation'
   return null
 }
 
@@ -259,6 +263,46 @@ const UNIT_2_SCENARIOS: Record<string, SimScenario> = {
     targetDescription: 'Reach speed ≥ 24 m/s',
     checkSuccess: (s) => (s.speed ?? 0) >= 24,
     takeaway: 'F_c = mv²/r depends on v², so doubling speed quadruples the required grip.',
+  },
+  'kinetic-energy': {
+    id: 'kinetic-energy-s1',
+    predictQuestion: 'If you double an object’s speed, what happens to its kinetic energy?',
+    predictOptions: ['Quadruples (4×)', 'Doubles (2×)'],
+    predictCorrectIndex: 0,
+    instruction: 'Adjust mass and speed until kinetic energy reaches at least 72 J, then try negative velocity.',
+    targetDescription: 'Reach K ≥ 72 J',
+    checkSuccess: (s) => (s.ke ?? 0) >= 72,
+    takeaway: 'K = ½mv² grows with v² and stays non-negative even when velocity is negative.',
+  },
+  'work-force-angle': {
+    id: 'work-force-angle-s1',
+    predictQuestion: 'At what angle between force and displacement does a nonzero force do ZERO work?',
+    predictOptions: ['90° (perpendicular)', '0° (parallel)', '180° (opposite)'],
+    predictCorrectIndex: 0,
+    instruction: 'Set θ = 90° to see zero work, then push θ past 90° to see negative work.',
+    targetDescription: 'Hit W = 0 J (90°) and W < 0 J',
+    checkSuccess: (_s, h) => h.some((x) => x.angle === 90) && h.some((x) => (x.work ?? 0) < 0),
+    takeaway: 'Only the parallel component F cos θ does work; perpendicular forces do zero work.',
+  },
+  'potential-energy': {
+    id: 'potential-energy-s1',
+    predictQuestion: 'If you compress a spring (x < 0) instead of stretching it, what sign is U_s?',
+    predictOptions: ['Positive (U_s = ½kx² ≥ 0)', 'Negative'],
+    predictCorrectIndex: 0,
+    instruction: 'Switch to Spring mode and compress or stretch the spring until U_s ≥ 18 J.',
+    targetDescription: 'Spring mode with U_s ≥ 18 J',
+    checkSuccess: (s) => s.peMode === 'spring' && (s.pe ?? 0) >= 18,
+    takeaway: 'Because x is squared in ½kx², both stretching and compressing store positive energy.',
+  },
+  'energy-conservation': {
+    id: 'energy-conservation-s1',
+    predictQuestion: 'When friction acts on a sliding sled, what happens to total mechanical energy K + U_g?',
+    predictOptions: ['Decreases (dissipated as thermal energy)', 'Stays constant'],
+    predictCorrectIndex: 0,
+    instruction: 'Turn Friction ON and compare Bottom K_f with Initial U_i.',
+    targetDescription: 'Observe K_f < U_i with Friction ON',
+    checkSuccess: (s) => Boolean(s.friction) && (s.eMech ?? 999) < (s.eInit ?? 0),
+    takeaway: 'Without friction K + U is conserved; with friction, W_f < 0 reduces mechanical energy.',
   },
 }
 
