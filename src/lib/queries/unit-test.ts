@@ -21,6 +21,7 @@ export interface UnitTestFrqPublic {
 }
 
 export interface UnitTestPayload {
+  sessionId: string | null
   unitId: string
   unitTitle: string
   subjectTitle: string
@@ -75,7 +76,9 @@ export function selectUnitTestProblems<
 ): T[] {
   const selected: T[] = []
   for (const l of lessons) {
-    const pool = allProblems.filter((p) => p.lesson_id === l.id)
+    const pool = allProblems
+      .filter((p) => p.lesson_id === l.id)
+      .sort((a, b) => (a.difficulty ?? 1) - (b.difficulty ?? 1) || a.id.localeCompare(b.id))
     if (pool.length === 0) continue
     // Rotate through the shuffled pool by attemptSeed so retakes surface different questions
     const shuffled = seededShuffle(pool, `${unitId}:${l.id}:${userId}:base`)
@@ -202,7 +205,22 @@ export async function getUnitTestData(
   const minQuestionsForTestOut = Math.max(4, lessons.length)
   const testOutEligible = questions.length >= minQuestionsForTestOut
 
+  // Record served attempt session in DB (bound to seed, MCQ IDs, FRQ ID, and 2h expiry)
+  let sessionId: string | null = null
+  if (questions.length > 0) {
+    const { data: issuedId } = await supabase.rpc('scorr_issue_unit_test_session', {
+      p_unit_id: unit.id,
+      p_attempt_seed: attemptSeed,
+      p_mcq_ids: questions.map((q) => q.id),
+      p_frq_id: frqWithLesson?.id ?? null,
+    })
+    if (typeof issuedId === 'string') {
+      sessionId = issuedId
+    }
+  }
+
   return {
+    sessionId,
     unitId: unit.id,
     unitTitle: unit.title,
     subjectTitle: subject.title,

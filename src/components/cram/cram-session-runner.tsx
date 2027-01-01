@@ -40,6 +40,9 @@ export function CramSessionRunner({
     isEmptySession ? 'empty' : problems.length > 0 ? 'checks' : 'frq'
   )
   const [checksResult, setChecksResult] = useState({ correct: 0, total: problems.length })
+  const [answeredProblems, setAnsweredProblems] = useState<
+    Record<string, { problemId: string; selectedIndex: number | null; revealed: boolean }>
+  >({})
   const [persistedXp, setPersistedXp] = useState<number | null>(null)
   const [mistakesAdded, setMistakesAdded] = useState<string[]>([])
   const [syncError, setSyncError] = useState<string | null>(null)
@@ -79,7 +82,7 @@ export function CramSessionRunner({
           subjectSlug,
           unitId,
           dayIndex,
-          answeredProblemIds: problems.map((p) => p.id),
+          answeredProblems: Object.values(answeredProblems),
           frqQuestionId: frq?.id ?? null,
         }),
       })
@@ -188,6 +191,20 @@ export function CramSessionRunner({
               problems={problems}
               retrievalMode
               onXpEarned={() => {}}
+              onProblemAnswered={(entry) => {
+                setAnsweredProblems((prev) =>
+                  prev[entry.problemId]
+                    ? prev
+                    : {
+                        ...prev,
+                        [entry.problemId]: {
+                          problemId: entry.problemId,
+                          selectedIndex: entry.selectedIndex,
+                          revealed: entry.revealed,
+                        },
+                      }
+                )
+              }}
               onMistakeFound={(diag) =>
                 setMistakesAdded((prev) => (prev.includes(diag) ? prev : [...prev, diag]))
               }

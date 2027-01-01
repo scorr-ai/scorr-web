@@ -110,6 +110,7 @@ export async function POST(request: NextRequest) {
   }
 
   let body: {
+    sessionId?: unknown
     subjectSlug?: unknown
     unitId?: unknown
     answers?: unknown
@@ -122,6 +123,7 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: 'Invalid JSON' }, { status: 400 })
   }
 
+  const sessionId = typeof body.sessionId === 'string' ? body.sessionId : ''
   const subjectSlug = typeof body.subjectSlug === 'string' ? body.subjectSlug : ''
   const unitId = typeof body.unitId === 'string' ? body.unitId : ''
   const rawAnswers = Array.isArray(body.answers) ? (body.answers as SubmittedAnswer[]) : []
@@ -132,10 +134,29 @@ export async function POST(request: NextRequest) {
       ? (body.frqSubmission as { questionId?: unknown; answerText?: unknown })
       : null
 
-  if (!subjectSlug || !unitId || rawAnswers.length === 0) {
+  if (!sessionId || !subjectSlug || !unitId || rawAnswers.length === 0) {
     return Response.json(
-      { error: 'subjectSlug, unitId, and answers are required' },
+      { error: 'sessionId, subjectSlug, unitId, and answers are required' },
       { status: 400 }
+    )
+  }
+
+  // Validate against the server-issued unit_test_sessions row (no replay/tampering)
+  const { data: sessionRow, error: sessErr } = await supabase
+    .from('unit_test_sessions')
+    .select('id, attempt_seed, mcq_ids, frq_id, expires_at, used_at')
+    .eq('id', sessionId)
+    .eq('user_id', user.id)
+    .eq('unit_id', unitId)
+    .maybeSingle()
+
+  if (sessErr || !sessionRow) {
+    return Response.json({ error: 'Unit test session not found.' }, { status: 400 })
+  }
+  if (sessionRow.used_at || new Date(sessionRow.expires_at).getTime() <= Date.now()) {
+    return Response.json(
+      { error: 'Unit test session expired or already submitted.' },
+      { status: 409 }
     )
   }
 
@@ -187,7 +208,9 @@ export async function POST(request: NextRequest) {
       if (a.score_pct > bestAttemptPct) bestAttemptPct = a.score_pct
     }
   }
-  const attemptSeed = priorAttemptsCount + 1
+  const attemptSeed = sessionRow.attempt_seed
+  const boundMcqIds = Array.isArray(sessionRow.mcq_ids) ? (sessionRow.mcq_ids as string[]) : []
+  const expectedSet = new Set(boundMcqIds)
 
   // Recompute expected problem selection server-side to validate membership, count, and no duplicates
   let { data: allUnitProblems, error: probErr } = await supabase
@@ -220,17 +243,17 @@ export async function POST(request: NextRequest) {
     user.id,
     attemptSeed
   )
-  const expectedIds = new Set(expectedProblems.map((p) => p.id))
+  const expectedIds = expectedSet.size > 0 ? expectedSet : new Set(expectedProblems.map((p) => p.id))
 
   const submittedIds = rawAnswers.map((a) => a.problemId)
   const uniqueSubmitted = new Set(submittedIds)
   if (
-    submittedIds.length !== expectedProblems.length ||
-    uniqueSubmitted.size !== expectedProblems.length ||
+    submittedIds.length !== expectedIds.size ||
+    uniqueSubmitted.size !== expectedIds.size ||
     submittedIds.some((id) => typeof id !== 'string' || !expectedIds.has(id))
   ) {
     return Response.json(
-      { error: 'Submitted question set does not match this unit test.' },
+      { error: 'Submitted question set does not match the served unit test session.' },
       { status: 400 }
     )
   }
@@ -365,129 +388,55 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // Insert attempt FIRST so concurrent/retried submits see it before XP is awarded
-  if (attemptsTableAvailable) {
-    const { error: insErr } = await supabase.from('unit_test_attempts').insert({
-      user_id: user.id,
-      unit_id: unitId,
-      score_pct: scorePct,
-      correct_count: totalCorrect,
-      total_count: totalMcq,
-      passed,
-      xp_awarded: xpAwarded,
-      elapsed_seconds: elapsedSeconds,
-    })
-    if (insErr) {
-      return Response.json({ error: 'Could not record unit test attempt' }, { status: 500 })
-    }
-  }
-
-  const nowIso = new Date().toISOString()
-  const anchorLessonId = unitLessons[0].id
-
-  for (const lesson of unitLessons) {
-    const existing = existingByLesson.get(lesson.id)
-    const newMissed = missedConceptsByLesson.get(lesson.id) ?? []
-    const mergedWeak = Array.from(
-      new Set([...((existing?.weak_concepts as string[] | null) ?? []), ...newMissed])
-    ).slice(0, 20)
-
-    const bonusXp = lesson.id === anchorLessonId ? xpAwarded : 0
-
-    if (passed) {
-      const existingScore = existing?.score ?? 0
-      const nextScore = Math.max(existingScore, scorePct)
-      const { error: upErr } = await supabase.from('progress').upsert(
-        {
-          user_id: user.id,
-          lesson_id: lesson.id,
-          completed: true,
-          score: nextScore,
-          attempts: (existing?.attempts ?? 0) + 1,
-          xp_earned: (existing?.xp_earned ?? 0) + bonusXp,
-          weak_concepts: mergedWeak,
-          last_seen: nowIso,
-        },
-        { onConflict: 'user_id,lesson_id' }
-      )
-      if (upErr) {
-        return Response.json({ error: 'Could not save lesson progress' }, { status: 500 })
-      }
-    } else if (newMissed.length > 0 || existing || bonusXp > 0) {
-      const { error: upErr } = await supabase.from('progress').upsert(
-        {
-          user_id: user.id,
-          lesson_id: lesson.id,
-          completed: existing?.completed ?? false,
-          score: existing?.score ?? 0,
-          attempts: (existing?.attempts ?? 0) + (newMissed.length > 0 ? 1 : 0),
-          xp_earned: (existing?.xp_earned ?? 0) + bonusXp,
-          weak_concepts: mergedWeak,
-          last_seen: nowIso,
-        },
-        { onConflict: 'user_id,lesson_id' }
-      )
-      if (upErr) {
-        return Response.json({ error: 'Could not save mistake notebook' }, { status: 500 })
-      }
-    }
-  }
-
   const cookieStore = await cookies()
   const studentTodayIso = getTodayIsoForTimeZone(cookieStore.get('scorr_tz')?.value)
+  const anchorLessonId = unitLessons[0].id
 
-  if (xpAwarded > 0) {
-    const today = studentTodayIso
-    const { data: dayRow, error: dayErr } = await supabase
-      .from('daily_activity')
-      .select('missions_completed, xp_earned')
-      .eq('user_id', user.id)
-      .eq('activity_date', today)
-      .single()
-    if (!dayErr || dayErr.code === 'PGRST116') {
-      await supabase.from('daily_activity').upsert(
-        {
-          user_id: user.id,
-          activity_date: today,
-          missions_completed: (dayRow?.missions_completed ?? 0) + (passed ? 1 : 0),
-          xp_earned: (dayRow?.xp_earned ?? 0) + xpAwarded,
-          updated_at: nowIso,
-        },
-        { onConflict: 'user_id,activity_date' }
-      )
-    }
-  }
+  const lessonUpdates = unitLessons
+    .map((lesson) => {
+      const existing = existingByLesson.get(lesson.id)
+      const newMissed = missedConceptsByLesson.get(lesson.id) ?? []
+      const mergedWeak = Array.from(
+        new Set([...((existing?.weak_concepts as string[] | null) ?? []), ...newMissed])
+      ).slice(0, 20)
+      const bonusXp = lesson.id === anchorLessonId ? xpAwarded : 0
 
-  // Only complete a cram plan's final day if this test matches its unit AND the final day is due today or earlier
-  const { data: cramRow } = await supabase
-    .from('cram_plans')
-    .select('id, unit_id, plan_json')
-    .eq('user_id', user.id)
-    .eq('subject_slug', subjectSlug)
-    .maybeSingle()
-  if (cramRow && cramRow.unit_id === unitId && cramRow.plan_json) {
-    const planJson = cramRow.plan_json as {
-      days?: Array<{ kind: string; dateIso: string; completed: boolean }>
-    }
-    if (Array.isArray(planJson.days)) {
-      const hasDueFinalDay = planJson.days.some(
-        (d) => d.kind === 'unit-test' && d.dateIso <= studentTodayIso
-      )
-      if (hasDueFinalDay) {
-        const updatedPlan = {
-          ...planJson,
-          days: planJson.days.map((d) =>
-            d.kind === 'unit-test' && d.dateIso <= studentTodayIso
-              ? { ...d, completed: true }
-              : d
-          ),
-        }
-        await supabase
-          .from('cram_plans')
-          .update({ plan_json: updatedPlan, updated_at: nowIso })
-          .eq('id', cramRow.id)
+      if (!passed && newMissed.length === 0 && !existing && bonusXp === 0) {
+        return null
       }
-    }
+
+      return {
+        lessonId: lesson.id,
+        completed: passed ? true : Boolean(existing?.completed),
+        score: passed ? Math.max(existing?.score ?? 0, scorePct) : existing?.score ?? 0,
+        attempts:
+          (existing?.attempts ?? 0) + (passed || newMissed.length > 0 ? 1 : 0),
+        xpEarned: (existing?.xp_earned ?? 0) + bonusXp,
+        weakConcepts: mergedWeak,
+      }
+    })
+    .filter((u): u is NonNullable<typeof u> => u !== null)
+
+  // Single atomic RPC transaction: consume session, insert attempt, update progress + daily_activity + cram final day
+  const { error: finErr } = await supabase.rpc('scorr_finalize_unit_test', {
+    p_session_id: sessionId,
+    p_unit_id: unitId,
+    p_score_pct: scorePct,
+    p_correct_count: totalCorrect,
+    p_total_count: totalMcq,
+    p_passed: passed,
+    p_xp_awarded: xpAwarded,
+    p_elapsed_seconds: elapsedSeconds,
+    p_today_iso: studentTodayIso,
+    p_subject_slug: subjectSlug,
+    p_lesson_updates: lessonUpdates,
+  })
+
+  if (finErr) {
+    return Response.json(
+      { error: finErr.message || 'Could not finalize unit test results' },
+      { status: 500 }
+    )
   }
 
   const { data: afterProgressRows } = await supabase

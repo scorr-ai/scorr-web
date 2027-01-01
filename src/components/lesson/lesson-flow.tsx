@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ChevronDown, Flame } from 'lucide-react'
 import { TimezoneSync } from '@/components/nav/timezone-sync'
+import type { LessonCheckSubmission } from '@/app/learn/actions'
 import type { LessonWithProblems, Problem } from '@/lib/queries/lessons'
 import type { CourseStructure, CourseUnit } from '@/lib/queries/course'
 import { getScenariosForLesson, resolveSimType, type SimScenario } from '@/lib/lesson/scenarios'
@@ -86,19 +87,40 @@ function isHeadingOnlyChunk(chunk: string): boolean {
   return nonEmpty.length > 0 && nonEmpty.every((l) => /^#{1,4}\s+/.test(l))
 }
 
-function splitLongChunk(chunk: string, maxChars = 650): string[] {
+function splitLongChunk(chunk: string, maxChars = 750): string[] {
   if (chunk.length <= maxChars) return [chunk]
   const paragraphs = chunk.split(/\n\n+/).map((p) => p.trim()).filter(Boolean)
+  const units: string[] = []
+  for (const p of paragraphs) {
+    if (p.length <= maxChars) {
+      units.push(p)
+    } else {
+      // Split oversized lists or multi-line blocks line-by-line
+      const lines = p.split('\n').map((l) => l.trimEnd()).filter(Boolean)
+      let lineBuf = ''
+      for (const line of lines) {
+        if (!lineBuf) {
+          lineBuf = line
+        } else if (lineBuf.length + line.length + 1 <= maxChars) {
+          lineBuf = `${lineBuf}\n${line}`
+        } else {
+          units.push(lineBuf)
+          lineBuf = line
+        }
+      }
+      if (lineBuf) units.push(lineBuf)
+    }
+  }
   const out: string[] = []
   let buf = ''
-  for (const p of paragraphs) {
+  for (const u of units) {
     if (!buf) {
-      buf = p
-    } else if (buf.length + p.length + 2 <= maxChars) {
-      buf = `${buf}\n\n${p}`
+      buf = u
+    } else if (buf.length + u.length + 2 <= maxChars) {
+      buf = `${buf}\n\n${u}`
     } else {
       out.push(buf)
-      buf = p
+      buf = u
     }
   }
   if (buf) out.push(buf)
@@ -112,18 +134,11 @@ function splitConceptBites(conceptNote: string): string[] {
     .map((s) => s.trim())
     .filter(Boolean)
 
-  const bodySections = rawSections.filter((sec, i) => {
-    if (i === 0 && sec.startsWith('# ')) return false
-    if (/^##\s*self-check/i.test(sec)) return false
-    if (/^that's it for this lesson/i.test(sec)) return false
-    return true
-  })
-
   const rawChunks: string[] = []
-  for (const sec of bodySections) {
+  for (const sec of rawSections) {
     const subParts = sec.split(/\n(?=###\s)/).map((s) => s.trim()).filter(Boolean)
     for (const part of subParts) {
-      rawChunks.push(...splitLongChunk(part, 650))
+      rawChunks.push(...splitLongChunk(part, MAX_BITE_CHARS))
     }
   }
 
@@ -146,7 +161,7 @@ function splitConceptBites(conceptNote: string): string[] {
   // Merge tiny trailing chunks (< 120 chars) into previous chunk
   const cleaned: string[] = []
   for (const c of merged) {
-    if (cleaned.length > 0 && c.length < 120 && cleaned[cleaned.length - 1].length + c.length < MAX_BITE_CHARS) {
+    if (cleaned.length > 0 && c.length < 120) {
       cleaned[cleaned.length - 1] = `${cleaned[cleaned.length - 1]}\n\n${c}`
     } else {
       cleaned.push(c)
@@ -166,8 +181,9 @@ function splitConceptBites(conceptNote: string): string[] {
     }
   }
 
-  // Never discard content past bite 3: merge smallest adjacent pair until <= 4 bites (keeps flow <= 12 steps)
-  while (budgeted.length > 4) {
+  // Allow up to 5 bites (keeps 1 hook + 3 scenarios + 5 bites + checks + FRQ + finish <= 12 steps)
+  // Merge smallest adjacent pair if > 5 so no content is ever discarded
+  while (budgeted.length > 5) {
     let bestIdx = 0
     let bestLen = Infinity
     for (let i = 0; i < budgeted.length - 1; i++) {
@@ -388,6 +404,8 @@ export function LessonFlow({
   const [earnedXpKeys, setEarnedXpKeys] = useState<Set<string>>(new Set())
   const [weakConcepts, setWeakConcepts] = useState<string[]>(initialWeakConcepts)
   const [checksResult, setChecksResult] = useState({ correct: 0, total: quickCheckProblems.length })
+  const [submittedChecks, setSubmittedChecks] = useState<LessonCheckSubmission[]>([])
+  const [gradedFrqQuestionId, setGradedFrqQuestionId] = useState<string | null>(null)
   const [unitMenuOpen, setUnitMenuOpen] = useState(false)
   const unitMenuRef = useRef<HTMLDivElement>(null)
   const cardTopRef = useRef<HTMLDivElement>(null)
@@ -745,6 +763,20 @@ export function LessonFlow({
                 <QuickChecksCard
                   problems={quickCheckProblems}
                   onXpEarned={handleXpEarned}
+                  onProblemAnswered={(entry) => {
+                    setSubmittedChecks((prev) =>
+                      prev.some((p) => p.problemId === entry.problemId)
+                        ? prev
+                        : [
+                            ...prev,
+                            {
+                              problemId: entry.problemId,
+                              selectedIndex: entry.selectedIndex,
+                              revealed: entry.revealed,
+                            },
+                          ]
+                    )
+                  }}
                   onMistakeFound={handleMistakeFound}
                   onCompleteChecks={(correct, total) => {
                     setChecksResult({ correct, total })
@@ -757,6 +789,7 @@ export function LessonFlow({
                 <BossFrqCard
                   question={bossFrq}
                   onXpEarned={handleXpEarned}
+                  onGraded={(qId) => setGradedFrqQuestionId(qId)}
                   onContinue={goNext}
                 />
               )}
@@ -769,6 +802,8 @@ export function LessonFlow({
                   sessionXp={sessionXp}
                   checksCorrect={checksResult.correct}
                   checksTotal={checksResult.total}
+                  submittedChecks={submittedChecks}
+                  gradedFrqQuestionId={gradedFrqQuestionId}
                   streakDays={streakDays}
                   weakConcepts={weakConcepts}
                   podcastUrl={lesson.podcast_url}

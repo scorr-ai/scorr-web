@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { CheckCircle2, Clock, Flag, XCircle } from 'lucide-react'
 import type { UnitTestPayload } from '@/lib/queries/unit-test'
 import { Breadcrumbs } from '@/components/nav/breadcrumbs'
+import { TimezoneSync } from '@/components/nav/timezone-sync'
 
 interface SubmitResult {
   scorePct: number
@@ -102,6 +103,7 @@ export function UnitTestRunner({ data }: { data: UnitTestPayload }) {
     setSubmitError(null)
     try {
       const payload = {
+        sessionId: data.sessionId,
         subjectSlug: data.subjectSlug,
         unitId: data.unitId,
         elapsedSeconds,
@@ -148,6 +150,7 @@ export function UnitTestRunner({ data }: { data: UnitTestPayload }) {
 
   return (
     <div className="min-h-screen">
+      <TimezoneSync />
       <header
         className="sticky top-0 z-30 border-b backdrop-blur-md"
         style={{

@@ -7,6 +7,12 @@ interface QuickChecksCardProps {
   problems: Problem[]
   onXpEarned: (xp: number, source: string) => void
   onMistakeFound: (diagnosis: string) => void
+  onProblemAnswered?: (entry: {
+    problemId: string
+    selectedIndex: number | null
+    revealed: boolean
+    correct: boolean
+  }) => void
   onCompleteChecks: (correctCount: number, totalCount: number) => void
   /** In cram retrieval mode, hints are locked until after the first attempt. */
   retrievalMode?: boolean
@@ -18,6 +24,7 @@ export function QuickChecksCard({
   problems,
   onXpEarned,
   onMistakeFound,
+  onProblemAnswered,
   onCompleteChecks,
   retrievalMode = false,
 }: QuickChecksCardProps) {
@@ -81,6 +88,12 @@ export function QuickChecksCard({
       if (firstAttempt) {
         setAttemptedIds((prev) => new Set(prev).add(problem.id))
       }
+      onProblemAnswered?.({
+        problemId: problem.id,
+        selectedIndex: reveal ? null : selected,
+        revealed: reveal,
+        correct: Boolean(data.correct),
+      })
       if (data.correct) {
         setAnswerState('correct')
         // Mastery + XP count first attempts only, so retrying until

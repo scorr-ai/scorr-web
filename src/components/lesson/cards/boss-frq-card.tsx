@@ -20,10 +20,11 @@ interface GradeResponse {
 interface BossFrqCardProps {
   question: PastExamQuestion | null
   onXpEarned: (xp: number, source: string) => void
+  onGraded?: (questionId: string) => void
   onContinue: () => void
 }
 
-export function BossFrqCard({ question, onXpEarned, onContinue }: BossFrqCardProps) {
+export function BossFrqCard({ question, onXpEarned, onGraded, onContinue }: BossFrqCardProps) {
   const [answerText, setAnswerText] = useState('')
   const [grading, setGrading] = useState(false)
   const [result, setResult] = useState<GradeResponse | null>(null)
@@ -66,6 +67,7 @@ export function BossFrqCard({ question, onXpEarned, onContinue }: BossFrqCardPro
         return
       }
       setResult(data as GradeResponse)
+      onGraded?.(question.id)
       onXpEarned((data.totalScore ?? 0) * 5, `boss-frq:${question.id}`)
     } catch {
       setErrorMsg('Connection issue — check the official rubric below to self-score.')

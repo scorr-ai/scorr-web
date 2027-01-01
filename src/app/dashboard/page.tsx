@@ -47,6 +47,10 @@ export default async function DashboardPage() {
     getDailyActivitySummary(user.id),
   ])
 
+  if (dbError) {
+    throw new Error('Could not load courses from database')
+  }
+
   const cookieStore = await cookies()
   const studentTodayIso = getTodayIsoForTimeZone(cookieStore.get('scorr_tz')?.value)
 
@@ -122,15 +126,6 @@ export default async function DashboardPage() {
                     : null
                 }
               />
-            ) : dbError ? (
-              <section className="scorr-card" aria-labelledby="db-error-heading">
-                <h2 id="db-error-heading" className="text-[1.4rem] font-extrabold">
-                  Could not load subjects right now
-                </h2>
-                <p className="mt-2 text-[0.98rem] leading-[1.55]" style={{ color: 'var(--muted)' }}>
-                  We hit a temporary database error loading your courses. Please refresh in a moment.
-                </p>
-              </section>
             ) : (
               <section className="scorr-card" aria-labelledby="no-lessons-heading">
                 <h2 id="no-lessons-heading" className="text-[1.4rem] font-extrabold">

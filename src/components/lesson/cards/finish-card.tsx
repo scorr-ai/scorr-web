@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Headphones } from 'lucide-react'
-import { completeLessonAction } from '@/app/learn/actions'
+import { completeLessonAction, type LessonCheckSubmission } from '@/app/learn/actions'
 
 interface FinishCardProps {
   lessonId: string
@@ -12,6 +12,8 @@ interface FinishCardProps {
   sessionXp: number
   checksCorrect: number
   checksTotal: number
+  submittedChecks: LessonCheckSubmission[]
+  gradedFrqQuestionId: string | null
   streakDays: number
   weakConcepts: string[]
   podcastUrl: string | null
@@ -29,6 +31,8 @@ export function FinishCard({
   sessionXp,
   checksCorrect,
   checksTotal,
+  submittedChecks,
+  gradedFrqQuestionId,
   streakDays,
   weakConcepts,
   podcastUrl,
@@ -40,31 +44,38 @@ export function FinishCard({
   const savedRef = useRef(false)
   const [xpDelta, setXpDelta] = useState<number | null>(null)
   const [alreadyDone, setAlreadyDone] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [streakUpdated, setStreakUpdated] = useState(false)
   const [saveState, setSaveState] = useState<'saving' | 'saved' | 'error'>('saving')
 
   const hasChecks = checksTotal > 0
   const masteryPct = hasChecks
     ? Math.round((checksCorrect / checksTotal) * 100)
     : 0
-  const totalLessonXp = xpReward + sessionXp
+  void xpReward
+  void sessionXp
 
   useEffect(() => {
     if (savedRef.current) return
     savedRef.current = true
-    completeLessonAction(lessonId, totalLessonXp, masteryPct, weakConcepts)
+    completeLessonAction(lessonId, submittedChecks, gradedFrqQuestionId, weakConcepts)
       .then((res) => {
         if (res && 'ok' in res && res.ok) {
           setXpDelta(res.xpAdded ?? 0)
           setAlreadyDone(Boolean(res.alreadyCompleted))
+          setStreakUpdated(Boolean(res.streakUpdated))
           setSaveState('saved')
         } else {
+          setSaveError(res && 'error' in res ? (res.error ?? 'Could not save progress') : 'Could not save progress')
           setSaveState('error')
         }
       })
-      .catch(() => setSaveState('error'))
-    // weakConcepts is fixed for this finish screen; save exactly once.
+      .catch(() => {
+        setSaveError('Could not save progress')
+        setSaveState('error')
+      })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lessonId, totalLessonXp, masteryPct])
+  }, [lessonId])
 
   const hasNextLesson = Boolean(nextLessonTitle) && nextLessonHref !== subjectHref
 
@@ -90,7 +101,7 @@ export function FinishCard({
           {saveState === 'saving'
             ? 'Saving your progress…'
             : saveState === 'error'
-            ? 'We could not save this session — your XP and mastery may not appear on Home yet. Check your connection and reopen the lesson to retry.'
+            ? saveError ?? 'We could not save this session — your XP and mastery may not appear on Home yet.'
             : hasChecks
             ? `First-try mastery saved. Your estimated ${subjectTitle} score updates on your subject page.`
             : 'Lesson complete. Your progress is saved on Home.'}
@@ -120,8 +131,10 @@ export function FinishCard({
           style={{ background: 'var(--card2)', border: '1px solid var(--line)' }}
         >
           <b className="block whitespace-nowrap text-[1.32rem]">
-            {saveState === 'saved' ? Math.max(1, streakDays) : streakDays}{' '}
-            {streakDays === 1 && saveState !== 'saved' ? 'day' : 'days'}
+            {saveState === 'saved' && streakUpdated ? Math.max(1, streakDays) : streakDays}{' '}
+            {(saveState === 'saved' && streakUpdated ? Math.max(1, streakDays) : streakDays) === 1
+              ? 'day'
+              : 'days'}
           </b>
           <span className="text-[0.8rem] font-bold" style={{ color: 'var(--muted)' }}>
             streak

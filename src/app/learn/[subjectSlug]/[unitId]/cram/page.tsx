@@ -8,6 +8,7 @@ import { isCramPlanExpired } from '@/lib/cram/cram-plan'
 import { getTodayIsoForTimeZone } from '@/lib/date/local-today'
 import type { PastExamQuestion, Problem } from '@/lib/queries/lessons'
 import { CramSessionRunner } from '@/components/cram/cram-session-runner'
+import { TimezoneSync } from '@/components/nav/timezone-sync'
 
 export const dynamic = 'force-dynamic'
 
@@ -117,12 +118,34 @@ export default async function CramSessionPage({ params, searchParams }: Props) {
     redirect(`/learn/${subjectSlug}/${unit.id}/test`)
   }
 
-  if (dayItem && dayItem.dateIso > studentTodayIso) {
+  if (dayItem && dayItem.completed) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
-        <p className="text-lg font-extrabold">Day {dayIndex} unlocks on {dayItem.dateIso}</p>
+        <TimezoneSync />
+        <p className="text-lg font-extrabold">Day {dayIndex} is already complete</p>
         <p className="max-w-sm text-sm" style={{ color: 'var(--muted)' }}>
-          Come back on {dayItem.dateIso} for this retrieval session.
+          Completed cram days cannot be replayed for extra XP. Come back tomorrow for the next day.
+        </p>
+        <Link href={`/subjects/${subjectSlug}`} className="scorr-btn">
+          Back to {subject.title} →
+        </Link>
+      </div>
+    )
+  }
+
+  if (dayItem && dayItem.dateIso !== studentTodayIso) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
+        <TimezoneSync />
+        <p className="text-lg font-extrabold">
+          {dayItem.dateIso > studentTodayIso
+            ? `Day ${dayIndex} unlocks on ${dayItem.dateIso}`
+            : `Day ${dayIndex} (${dayItem.dateIso}) is past due`}
+        </p>
+        <p className="max-w-sm text-sm" style={{ color: 'var(--muted)' }}>
+          {dayItem.dateIso > studentTodayIso
+            ? `Come back on ${dayItem.dateIso} for this retrieval session.`
+            : 'Update your cram plan on the subject page to reschedule.'}
         </p>
         <Link href={`/subjects/${subjectSlug}`} className="scorr-btn">
           Back to {subject.title} →
@@ -133,8 +156,12 @@ export default async function CramSessionPage({ params, searchParams }: Props) {
 
   const unitLessons = lessons ?? []
   const unitLessonIds = unitLessons.map((l) => l.id)
+  const unitLessonSet = new Set(unitLessonIds)
+  const validatedDayLessonIds = (dayItem?.lessonIds ?? []).filter((lid) =>
+    unitLessonSet.has(lid)
+  )
   const targetLessonIds =
-    dayItem && dayItem.lessonIds.length > 0 ? dayItem.lessonIds : unitLessonIds
+    validatedDayLessonIds.length > 0 ? validatedDayLessonIds : unitLessonIds
 
   const [{ data: rawProblems }, { data: rawFrqs }, { data: progressRows }] = await Promise.all([
     supabase

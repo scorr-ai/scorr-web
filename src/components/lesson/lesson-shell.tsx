@@ -97,12 +97,12 @@ export function LessonShell({
       setIsRead(true)
       const newXp = xp + lesson.xp_reward
       setXp(newXp)
-      await completeLessonAction(lesson.id, newXp, 100)
+      await completeLessonAction(lesson.id, [])
     }
   }
 
-  const handleLessonComplete = async (finalXp: number, score: number) => {
-    await completeLessonAction(lesson.id, finalXp, score)
+  const handleLessonComplete = async () => {
+    await completeLessonAction(lesson.id, [])
   }
 
   // ── Derived data ───────────────────────────────────────────────────────────

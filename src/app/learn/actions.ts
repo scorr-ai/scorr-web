@@ -5,10 +5,16 @@ import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { getTodayIsoForTimeZone } from '@/lib/date/local-today'
 
+export interface LessonCheckSubmission {
+  problemId: string
+  selectedIndex: number | null
+  revealed?: boolean
+}
+
 export async function completeLessonAction(
   lessonId: string,
-  xpEarned: number,
-  score: number,
+  submittedChecks: LessonCheckSubmission[] = [],
+  frqQuestionId: string | null = null,
   newWeakConcepts: string[] = []
 ) {
   const supabase = await createClient()
@@ -17,22 +23,66 @@ export async function completeLessonAction(
   } = await supabase.auth.getUser()
   if (!user) return { error: 'Unauthorized' }
 
-  // Fetch authoritative lesson xp_reward & problem count so client cannot pass arbitrary XP/score
-  const [{ data: lessonRow }, { count: probCount }] = await Promise.all([
+  const [{ data: lessonRow }, { data: lessonProblems }] = await Promise.all([
     supabase.from('lessons').select('id, xp_reward').eq('id', lessonId).single(),
-    supabase.from('problems').select('id', { count: 'exact', head: true }).eq('lesson_id', lessonId),
+    supabase.from('problems').select('id, correct_index').eq('lesson_id', lessonId),
   ])
   if (!lessonRow) return { error: 'Lesson not found' }
 
+  const probMap = new Map((lessonProblems ?? []).map((p) => [p.id, p.correct_index]))
+  const hasProblems = probMap.size > 0
+
+  // Dedupe submitted problem IDs and grade strictly server-side
+  const seen = new Set<string>()
+  let correctCount = 0
+  let validSubmittedCount = 0
+  for (const sub of submittedChecks) {
+    if (!sub || typeof sub.problemId !== 'string' || seen.has(sub.problemId)) continue
+    if (!probMap.has(sub.problemId)) continue
+    seen.add(sub.problemId)
+    validSubmittedCount += 1
+    if (!sub.revealed && sub.selectedIndex === probMap.get(sub.problemId)) {
+      correctCount += 1
+    }
+  }
+
+  // Direct action call without answers when lesson has problems grants 0 XP & 0 score
+  if (hasProblems && validSubmittedCount === 0) {
+    return { error: 'Complete at least one quick check before finishing this lesson.' }
+  }
+
   const baseXp = Math.max(0, Math.min(100, lessonRow.xp_reward ?? 20))
-  const maxCheckXp = Math.min(5, probCount ?? 0) * 5
-  const maxFrqBonus = 25
-  const maxAllowedXp = baseXp + maxCheckXp + maxFrqBonus
+  const checkTotal = Math.min(5, probMap.size)
+  const boundedScore =
+    checkTotal > 0 ? Math.min(100, Math.round((correctCount / checkTotal) * 100)) : 0
+  const checkXp = correctCount * 5
 
-  const boundedXp = Math.min(maxAllowedXp, Math.max(0, Math.round(Number(xpEarned) || 0)))
-  const boundedScore = Math.min(100, Math.max(0, Math.round(Number(score) || 0)))
+  // FRQ XP conditional on a graded past_exam_attempts row for this user & lesson
+  let frqXp = 0
+  if (frqQuestionId) {
+    const { data: frqRow } = await supabase
+      .from('past_exam_questions')
+      .select('id, points')
+      .eq('id', frqQuestionId)
+      .eq('lesson_id', lessonId)
+      .maybeSingle()
+    if (frqRow) {
+      const { data: attempt } = await supabase
+        .from('past_exam_attempts')
+        .select('score')
+        .eq('user_id', user.id)
+        .eq('question_id', frqRow.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      if (attempt && typeof attempt.score === 'number') {
+        frqXp = Math.min(frqRow.points * 5, Math.max(0, attempt.score * 5))
+      }
+    }
+  }
 
-  // Ensure a profiles row exists (progress.user_id and daily_activity.user_id FK to profiles.id)
+  const serverXp = baseXp + checkXp + frqXp
+
   await supabase
     .from('profiles')
     .upsert(
@@ -48,7 +98,7 @@ export async function completeLessonAction(
     .single()
 
   // Prevent double-counting XP or lowering best score on revisit
-  const bestXp = Math.max(existing?.xp_earned ?? 0, boundedXp)
+  const bestXp = Math.max(existing?.xp_earned ?? 0, serverXp)
   const bestScore = Math.max(existing?.score ?? 0, boundedScore)
   const deltaXp = Math.max(0, bestXp - (existing?.xp_earned ?? 0))
   const isFirstCompletion = !existing?.completed
@@ -77,7 +127,7 @@ export async function completeLessonAction(
     return { error: 'Could not save progress' }
   }
 
-  // Best-effort update to daily_activity for streak & daily mission tracking (even for 0-XP completions)
+  let streakUpdated = false
   if (isFirstCompletion || deltaXp > 0) {
     const cookieStore = await cookies()
     const today = getTodayIsoForTimeZone(cookieStore.get('scorr_tz')?.value)
@@ -88,9 +138,8 @@ export async function completeLessonAction(
       .eq('activity_date', today)
       .single()
 
-    // Ignore PGRST/table-missing errors if 005_daily_activity.sql hasn't been run
     if (!dayErr || dayErr.code === 'PGRST116') {
-      await supabase.from('daily_activity').upsert(
+      const { error: actErr } = await supabase.from('daily_activity').upsert(
         {
           user_id: user.id,
           activity_date: today,
@@ -101,11 +150,18 @@ export async function completeLessonAction(
         },
         { onConflict: 'user_id,activity_date' }
       )
+      if (!actErr) streakUpdated = true
     }
   }
 
   revalidatePath('/dashboard')
   revalidatePath('/subjects', 'layout')
   revalidatePath('/learn', 'layout')
-  return { ok: true, xpAdded: deltaXp, alreadyCompleted: Boolean(existing?.completed) }
+  return {
+    ok: true,
+    xpAdded: deltaXp,
+    scoreSaved: bestScore,
+    streakUpdated,
+    alreadyCompleted: Boolean(existing?.completed),
+  }
 }

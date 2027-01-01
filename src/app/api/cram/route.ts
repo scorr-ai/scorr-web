@@ -122,7 +122,7 @@ export async function POST(request: NextRequest) {
   const studentTodayIso = getTodayIsoForTimeZone(cookieStore.get('scorr_tz')?.value)
   const testDate = testDateFromHorizon(horizon, studentTodayIso)
 
-  const generated: CramPlan = generateCramPlan({
+  const plan: CramPlan = generateCramPlan({
     subjectSlug,
     unitId: unit.id,
     unitTitle: unit.title,
@@ -131,47 +131,17 @@ export async function POST(request: NextRequest) {
     todayIso: studentTodayIso,
   })
 
-  // Preserve already-completed dates if overwriting an existing plan for this subject
-  // so resetting/re-creating a plan cannot re-farm XP on the same calendar date.
-  const existing = await getActiveCramPlan(user.id, subjectSlug)
-  const completedDates = new Set(
-    (existing.plan?.days ?? [])
-      .filter((d) => d.completed)
-      .map((d) => d.dateIso)
-  )
-  const plan: CramPlan = {
-    ...generated,
-    days: generated.days.map((d) =>
-      completedDates.has(d.dateIso) ? { ...d, completed: true } : d
-    ),
-  }
+  // Save via atomic SECURITY DEFINER RPC (preserves completed-date ledger across delete+recreate)
+  const { data: rpcData, error: rpcErr } = await supabase.rpc('scorr_upsert_cram_plan', {
+    p_subject_slug: subjectSlug,
+    p_unit_id: unit.id,
+    p_unit_title: unit.title,
+    p_test_date: plan.testDate,
+    p_plan_json: plan,
+  })
 
-  const { error: profErr } = await supabase
-    .from('profiles')
-    .upsert({ id: user.id, email: user.email ?? null }, { onConflict: 'id', ignoreDuplicates: true })
-  if (profErr) {
-    return Response.json({ error: 'Could not verify profile' }, { status: 500 })
-  }
-
-  const { data, error } = await supabase
-    .from('cram_plans')
-    .upsert(
-      {
-        user_id: user.id,
-        subject_slug: subjectSlug,
-        unit_id: unit.id,
-        unit_title: unit.title,
-        test_date: plan.testDate,
-        plan_json: plan,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: 'user_id,subject_slug' }
-    )
-    .select('id')
-    .single()
-
-  if (error) {
-    if (isMissingTableError(error)) {
+  if (rpcErr) {
+    if (isMissingTableError(rpcErr)) {
       return Response.json({
         plan,
         storage: 'local_fallback',
@@ -183,8 +153,11 @@ export async function POST(request: NextRequest) {
   revalidatePath('/dashboard')
   revalidatePath(`/subjects/${subjectSlug}`)
 
+  const outPlan = (rpcData as { id?: string; plan?: CramPlan } | null)?.plan ?? plan
+  const outId = (rpcData as { id?: string } | null)?.id
+
   return Response.json({
-    plan: { ...plan, id: data.id },
+    plan: { ...outPlan, id: outId },
     storage: 'supabase',
   })
 }
@@ -201,11 +174,9 @@ export async function DELETE(request: NextRequest) {
     return Response.json({ error: 'subjectSlug is required' }, { status: 400 })
   }
 
-  const { error } = await supabase
-    .from('cram_plans')
-    .delete()
-    .eq('user_id', user.id)
-    .eq('subject_slug', subjectSlug)
+  const { error } = await supabase.rpc('scorr_delete_cram_plan', {
+    p_subject_slug: subjectSlug,
+  })
 
   if (error) {
     if (isMissingTableError(error)) {
