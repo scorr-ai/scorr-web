@@ -29,6 +29,10 @@ export interface SimStateSnapshot {
   aB?: number
   fc?: number
   ac?: number
+  vA?: number
+  vB?: number
+  vRel?: number
+  frame?: 'ground' | 'objectB'
   interacted?: boolean
 }
 
@@ -61,6 +65,7 @@ export function SimulationTab({ simType, lessonTitle, onNumberLineChange, onSimS
 
   if (simType === 'numberline') return <NumberLineSim onChange={onNumberLineChange} onSimStateChange={onSimStateChange} />
   if (simType === 'velocity-graph') return <VelocityGraphSim onSimStateChange={onSimStateChange} />
+  if (simType === 'relative-velocity') return <RelativeVelocitySim onSimStateChange={onSimStateChange} />
   if (simType === 'acceleration-graph') return <AccelerationGraphSim onSimStateChange={onSimStateChange} />
   if (simType === 'kinematic-equations') return <KinematicEquationsSim onSimStateChange={onSimStateChange} />
   if (simType === 'projectile') return <ProjectileSim onSimStateChange={onSimStateChange} />
@@ -252,6 +257,94 @@ function NumberLineSim({
       <p className="text-xs text-[var(--muted)] bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
         💡 Notice: when you move right then left, <strong>distance keeps increasing</strong> but displacement can return to 0.
       </p>
+    </div>
+  )
+}
+
+// ─── Relative Velocity Simulation ─────────────────────────────────────────────
+function RelativeVelocitySim({
+  onSimStateChange,
+}: {
+  onSimStateChange?: (state: SimStateSnapshot) => void
+}) {
+  const [vA, setVA] = useState(18)
+  const [vB, setVB] = useState(5)
+  const [frame, setFrame] = useState<'ground' | 'objectB'>('ground')
+
+  const vRel = vA - vB
+  const dispA = frame === 'ground' ? vA : vRel
+  const dispB = frame === 'ground' ? vB : 0
+
+  useEffect(() => {
+    onSimStateChange?.({
+      type: 'relative-velocity',
+      vA,
+      vB,
+      vRel,
+      frame,
+    })
+  }, [vA, vB, vRel, frame, onSimStateChange])
+
+  return (
+    <div className="flex flex-col h-full px-4 py-4 gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="font-semibold text-[var(--ink)] text-sm">Relative Velocity Lab</h3>
+          <p className="text-xs text-[var(--muted)]">
+            Switch frames to see Object A from Object B&apos;s perspective.
+          </p>
+        </div>
+        <div className="flex gap-1.5" role="group" aria-label="Reference frame">
+          {(['ground', 'objectB'] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setFrame(f)}
+              className="min-h-[36px] rounded-full px-3 py-1 text-xs font-extrabold"
+              style={
+                frame === f
+                  ? { background: 'var(--teal)', color: '#fff' }
+                  : { background: 'var(--card)', color: 'var(--ink)', border: '1px solid var(--line)' }
+              }
+            >
+              {f === 'ground' ? 'Ground frame' : "Object B's frame"}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <svg viewBox="0 0 360 110" className="w-full rounded-xl bg-[var(--card2)] border border-[var(--line)]">
+        <rect x="40" y="20" width="58" height="26" rx="6" fill="#0d9488" />
+        <text x="69" y="37" textAnchor="middle" fontSize="10" fontWeight="700" fill="#fff">Obj A</text>
+        <line x1="104" y1="33" x2={Math.max(50, Math.min(340, 104 + dispA * 6))} y2="33" stroke="#0d9488" strokeWidth="3" />
+        <text x="110" y="16" fontSize="10" fontWeight="700" fill="#0d9488">
+          v_A = {dispA >= 0 ? `+${dispA}` : dispA} m/s
+        </text>
+
+        <rect x="40" y="64" width="58" height="26" rx="6" fill="#6366f1" />
+        <text x="69" y="81" textAnchor="middle" fontSize="10" fontWeight="700" fill="#fff">Obj B</text>
+        <line x1="104" y1="77" x2={Math.max(50, Math.min(340, 104 + dispB * 6))} y2="77" stroke="#6366f1" strokeWidth="3" />
+        <text x="110" y="102" fontSize="10" fontWeight="700" fill="#6366f1">
+          v_B = {dispB >= 0 ? `+${dispB}` : dispB} m/s {frame === 'objectB' ? '(at rest in own frame)' : ''}
+        </text>
+      </svg>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="text-xs text-[var(--muted)]">Ground v_A: {vA} m/s</label>
+          <input type="range" min="-10" max="25" value={vA} onChange={(e) => setVA(Number(e.target.value))} className="w-full accent-teal-600" />
+        </div>
+        <div>
+          <label className="text-xs text-[var(--muted)]">Ground v_B: {vB} m/s</label>
+          <input type="range" min="-10" max="25" value={vB} onChange={(e) => setVB(Number(e.target.value))} className="w-full accent-indigo-500" />
+        </div>
+      </div>
+
+      <div className="rounded-xl bg-[var(--card2)] border border-[var(--line)] px-3 py-2 text-center">
+        <span className="scorr-mono text-xs font-extrabold" style={{ color: 'var(--teal)' }}>
+          v_A,rel B = v_A − v_B = {vRel >= 0 ? `+${vRel}` : vRel} m/s
+        </span>
+      </div>
     </div>
   )
 }

@@ -2,19 +2,41 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ChevronDown, Flame } from 'lucide-react'
+import {
+  BookOpen,
+  CheckCircle2,
+  CheckSquare,
+  ChevronDown,
+  FileText,
+  Flame,
+  Maximize2,
+  Minimize2,
+  Play,
+  ShieldCheck,
+} from 'lucide-react'
 import { TimezoneSync } from '@/components/nav/timezone-sync'
 import type { LessonCheckSubmission } from '@/app/learn/actions'
 import type { LessonWithProblems, Problem } from '@/lib/queries/lessons'
 import type { CourseStructure, CourseUnit } from '@/lib/queries/course'
 import { getScenariosForLesson, resolveSimType, type SimScenario } from '@/lib/lesson/scenarios'
+import {
+  AP_STANDARDS_BY_TOPIC,
+  getLearnTryBitesForLesson,
+  type LearnTryBite,
+} from '@/lib/lesson/learn-and-try'
 import { ObjectivesCard } from './cards/objectives-card'
 import { PredictCard, type PredictPrompt } from './cards/predict-card'
 import { ConceptBiteCard } from './cards/concept-bite-card'
+import { LearnTryBiteCard } from './cards/learn-try-bite-card'
 import { SimulationChallengeCard } from './cards/simulation-challenge-card'
 import { QuickChecksCard } from './cards/quick-checks-card'
+import {
+  ConfidenceCheckpointCard,
+  type SkillStatus,
+} from './cards/confidence-checkpoint-card'
 import { BossFrqCard } from './cards/boss-frq-card'
 import { FinishCard } from './cards/finish-card'
+import { DeepDiveModal } from './deep-dive-modal'
 
 interface LessonFlowProps {
   lesson: LessonWithProblems
@@ -31,8 +53,11 @@ type FlowStep =
   | { kind: 'objectives'; label: string }
   | { kind: 'predict'; label: string }
   | { kind: 'sim'; label: string; scenario: SimScenario; scenarioNumber: number }
+  | { kind: 'sim-soon'; label: string }
+  | { kind: 'learn-try'; label: string; bite: LearnTryBite; biteNumber: number }
   | { kind: 'bite'; label: string; markdown: string; biteIndex: number; checkProblem?: Problem }
   | { kind: 'checks'; label: string }
+  | { kind: 'checkpoint'; label: string }
   | { kind: 'frq'; label: string }
   | { kind: 'finish'; label: string }
 
@@ -313,6 +338,10 @@ export function LessonFlow({
 }: LessonFlowProps) {
   const objectives = useMemo(() => extractObjectives(lesson), [lesson])
   const conceptBites = useMemo(() => splitConceptBites(lesson.concept_note), [lesson.concept_note])
+  const learnTryBites = useMemo(
+    () => getLearnTryBitesForLesson(lesson.ap_topic, subjectSlug),
+    [lesson.ap_topic, subjectSlug]
+  )
   const predictPrompt = useMemo(
     () => buildPredictPrompt(lesson, subjectSlug),
     [lesson, subjectSlug]
@@ -344,84 +373,142 @@ export function LessonFlow({
   const inlineCheckPool: Problem[] = useMemo(() => lesson.problems.slice(5), [lesson.problems])
   const bossFrq = lesson.pastExamQuestions[0] ?? null
 
-  // Interleaved simulation-first step list
+  // Interleaved simulation-first step list (<= 12 steps)
   const steps: FlowStep[] = useMemo(() => {
     const list: FlowStep[] = [{ kind: 'objectives', label: 'mission' }]
+    const useLearnTry = learnTryBites.length > 0
 
     if (scenarios.length > 0) {
-      // Scenario 1 -> Bite 1 -> Scenario 2 -> Bite 2 -> Scenario 3 -> remaining bites
       list.push({
         kind: 'sim',
         label: 'scenario 1',
         scenario: scenarios[0],
         scenarioNumber: 1,
       })
-      if (conceptBites[0]) {
-        list.push({
-          kind: 'bite',
-          label: 'the idea',
-          markdown: conceptBites[0],
-          biteIndex: 0,
-          checkProblem: inlineCheckPool[0],
-        })
-      }
-      if (scenarios[1]) {
-        list.push({
-          kind: 'sim',
-          label: 'scenario 2',
-          scenario: scenarios[1],
-          scenarioNumber: 2,
-        })
-      }
-      if (conceptBites[1]) {
-        list.push({
-          kind: 'bite',
-          label: 'formula & trap',
-          markdown: conceptBites[1],
-          biteIndex: 1,
-          checkProblem: inlineCheckPool[1],
-        })
-      }
-      if (scenarios[2]) {
-        list.push({
-          kind: 'sim',
-          label: 'scenario 3',
-          scenario: scenarios[2],
-          scenarioNumber: 3,
-        })
-      }
-      for (let i = 2; i < conceptBites.length; i++) {
-        list.push({
-          kind: 'bite',
-          label: 'concept',
-          markdown: conceptBites[i],
-          biteIndex: i,
-          checkProblem: i % 2 === 1 ? inlineCheckPool[Math.floor(i / 2)] : undefined,
-        })
+      if (useLearnTry) {
+        if (learnTryBites[0]) {
+          list.push({
+            kind: 'learn-try',
+            label: 'learn & try 1',
+            bite: learnTryBites[0],
+            biteNumber: 1,
+          })
+        }
+        if (scenarios[1]) {
+          list.push({
+            kind: 'sim',
+            label: 'scenario 2',
+            scenario: scenarios[1],
+            scenarioNumber: 2,
+          })
+        }
+        if (learnTryBites[1]) {
+          list.push({
+            kind: 'learn-try',
+            label: 'learn & try 2',
+            bite: learnTryBites[1],
+            biteNumber: 2,
+          })
+        }
+        if (scenarios[2]) {
+          list.push({
+            kind: 'sim',
+            label: 'scenario 3',
+            scenario: scenarios[2],
+            scenarioNumber: 3,
+          })
+        }
+      } else {
+        if (conceptBites[0]) {
+          list.push({
+            kind: 'bite',
+            label: 'the idea',
+            markdown: conceptBites[0],
+            biteIndex: 0,
+            checkProblem: inlineCheckPool[0],
+          })
+        }
+        if (scenarios[1]) {
+          list.push({
+            kind: 'sim',
+            label: 'scenario 2',
+            scenario: scenarios[1],
+            scenarioNumber: 2,
+          })
+        }
+        if (conceptBites[1]) {
+          list.push({
+            kind: 'bite',
+            label: 'formula & trap',
+            markdown: conceptBites[1],
+            biteIndex: 1,
+            checkProblem: inlineCheckPool[1],
+          })
+        }
+        if (scenarios[2]) {
+          list.push({
+            kind: 'sim',
+            label: 'scenario 3',
+            scenario: scenarios[2],
+            scenarioNumber: 3,
+          })
+        }
+        for (let i = 2; i < conceptBites.length; i++) {
+          list.push({
+            kind: 'bite',
+            label: 'concept',
+            markdown: conceptBites[i],
+            biteIndex: i,
+            checkProblem: i % 2 === 1 ? inlineCheckPool[Math.floor(i / 2)] : undefined,
+          })
+        }
       }
     } else {
-      // No simulation: hook -> predict -> bites -> checks -> FRQ -> finish
+      // No simulation: hook -> predict -> learn & try (or bites) -> honest sim-coming-soon if 2.6
       list.push({ kind: 'predict', label: 'predict' })
-      conceptBites.forEach((md, i) => {
-        list.push({
-          kind: 'bite',
-          label: 'concept',
-          markdown: md,
-          biteIndex: i,
-          checkProblem: i % 2 === 1 ? inlineCheckPool[Math.floor(i / 2)] : undefined,
+      if (useLearnTry) {
+        learnTryBites.forEach((bite, i) => {
+          list.push({
+            kind: 'learn-try',
+            label: `learn & try ${i + 1}`,
+            bite,
+            biteNumber: i + 1,
+          })
         })
-      })
+        if (lesson.ap_topic === '2.6') {
+          list.push({ kind: 'sim-soon', label: 'simulation' })
+        }
+      } else {
+        conceptBites.forEach((md, i) => {
+          list.push({
+            kind: 'bite',
+            label: 'concept',
+            markdown: md,
+            biteIndex: i,
+            checkProblem: i % 2 === 1 ? inlineCheckPool[Math.floor(i / 2)] : undefined,
+          })
+        })
+      }
     }
 
     if (quickCheckProblems.length > 0) {
       list.push({ kind: 'checks', label: 'quick checks' })
+      list.push({ kind: 'checkpoint', label: 'checkpoint' })
     }
     if (bossFrq) {
       list.push({ kind: 'frq', label: 'boss FRQ' })
     }
     list.push({ kind: 'finish', label: 'complete' })
     return list
-  }, [scenarios, conceptBites, inlineCheckPool, quickCheckProblems.length, bossFrq])
+  }, [
+    scenarios,
+    learnTryBites,
+    conceptBites,
+    inlineCheckPool,
+    quickCheckProblems.length,
+    bossFrq,
+    lesson.ap_topic,
+  ])
 
   const totalSteps = steps.length
   const [step, setStep] = useState(0)
@@ -430,10 +517,13 @@ export function LessonFlow({
   const [newlyAddedWeak, setNewlyAddedWeak] = useState<string[]>(
     initialWeakConcepts.length ? [] : []
   )
+  const [tryItSkills, setTryItSkills] = useState<Record<string, SkillStatus>>({})
   const [checksResult, setChecksResult] = useState({ correct: 0, total: quickCheckProblems.length })
   const [submittedChecks, setSubmittedChecks] = useState<LessonCheckSubmission[]>([])
   const [gradedFrqQuestionId, setGradedFrqQuestionId] = useState<string | null>(null)
   const [unitMenuOpen, setUnitMenuOpen] = useState(false)
+  const [deepDiveOpen, setDeepDiveOpen] = useState(false)
+  const [focusExpanded, setFocusExpanded] = useState(false)
   const unitMenuRef = useRef<HTMLDivElement>(null)
   const cardTopRef = useRef<HTMLDivElement>(null)
 
@@ -547,6 +637,14 @@ export function LessonFlow({
                 </span>
               </>
             )}
+            {lesson.ap_topic && AP_STANDARDS_BY_TOPIC[lesson.ap_topic] && (
+              <span
+                className="hidden basis-full text-[0.74rem] font-semibold sm:block"
+                style={{ color: 'var(--muted)' }}
+              >
+                {AP_STANDARDS_BY_TOPIC[lesson.ap_topic]}
+              </span>
+            )}
 
             {unitMenuOpen && (
               <div
@@ -602,10 +700,10 @@ export function LessonFlow({
       </header>
 
       {/* 2-Column Shell */}
-      <div className="mx-auto max-w-[1240px] px-4 pb-14 pt-[26px] min-[901px]:px-6">
-        <div className="grid grid-cols-1 items-start gap-7 min-[901px]:grid-cols-[330px_minmax(0,1fr)]">
+      <div className={`mx-auto px-4 pb-14 pt-[26px] min-[901px]:px-6 ${focusExpanded ? 'max-w-[920px]' : 'max-w-[1240px]'}`}>
+        <div className={`grid grid-cols-1 items-start gap-7 ${focusExpanded ? '' : 'min-[901px]:grid-cols-[330px_minmax(0,1fr)]'}`}>
           {/* Unit Context Sidebar */}
-          {currentUnit && (
+          {currentUnit && !focusExpanded && (
             <aside
               aria-label={`${currentUnit.title} lessons`}
               className="scorr-card order-2 min-[901px]:order-1 min-[901px]:sticky min-[901px]:top-[84px]"
@@ -684,6 +782,63 @@ export function LessonFlow({
                 <span>Unit test / Test out →</span>
               </Link>
 
+              <button
+                type="button"
+                onClick={() => setDeepDiveOpen(true)}
+                className="mt-2 flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-extrabold"
+                style={{
+                  background: 'var(--card2)',
+                  border: '1px solid var(--line)',
+                  color: 'var(--ink)',
+                }}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <BookOpen className="h-3.5 w-3.5" style={{ color: 'var(--teal)' }} aria-hidden="true" />
+                  <span>Go deeper (full notes)</span>
+                </span>
+                <span className="text-[11px]" style={{ color: 'var(--muted)' }}>Optional</span>
+              </button>
+
+              {/* Current Lesson Step Outline with Type Icons */}
+              <div className="mt-4 pt-3" style={{ borderTop: '1px solid var(--line)' }}>
+                <p className="text-[0.72rem] font-extrabold uppercase tracking-wider" style={{ color: 'var(--muted)' }}>
+                  In this lesson
+                </p>
+                <ul className="mt-2 space-y-1">
+                  {steps.map((st, idx) => {
+                    const isDoneStep = idx < step
+                    const isCurStep = idx === step
+                    const Icon =
+                      st.kind === 'sim' || st.kind === 'sim-soon'
+                        ? Play
+                        : st.kind === 'checks'
+                        ? CheckSquare
+                        : st.kind === 'frq'
+                        ? FileText
+                        : st.kind === 'checkpoint'
+                        ? ShieldCheck
+                        : BookOpen
+                    return (
+                      <li
+                        key={`${st.kind}-${idx}`}
+                        className="flex items-center gap-2 rounded-lg px-2 py-1 text-xs font-semibold"
+                        style={{
+                          background: isCurStep ? 'var(--mint)' : 'transparent',
+                          color: isCurStep ? 'var(--teal)' : isDoneStep ? 'var(--green)' : 'var(--muted)',
+                        }}
+                      >
+                        {isDoneStep ? (
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        )}
+                        <span className="capitalize">{st.label}</span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+
               {nextUnit && (
                 <Link
                   href={getUnitTargetHref(subjectSlug, nextUnit)}
@@ -738,13 +893,37 @@ export function LessonFlow({
                 }}
               />
             </div>
-            <p
-              aria-live="polite"
-              className="mt-2 text-[0.85rem] font-bold"
-              style={{ color: 'var(--muted)' }}
-            >
-              Step {step + 1} of {totalSteps} · {currentStep.label} · about 7 minutes total
-            </p>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <p
+                aria-live="polite"
+                className="text-[0.85rem] font-bold"
+                style={{ color: 'var(--muted)' }}
+              >
+                Step {step + 1} of {totalSteps} · {currentStep.label} · about 7 minutes total
+              </p>
+              <button
+                type="button"
+                onClick={() => setFocusExpanded((f) => !f)}
+                className="hidden min-h-[32px] items-center gap-1 rounded-full px-3 py-1 text-xs font-bold min-[901px]:inline-flex"
+                style={{
+                  background: 'var(--card)',
+                  border: '1px solid var(--line)',
+                  color: 'var(--muted)',
+                }}
+              >
+                {focusExpanded ? (
+                  <>
+                    <Minimize2 className="h-3 w-3" aria-hidden="true" />
+                    <span>Show sidebar</span>
+                  </>
+                ) : (
+                  <>
+                    <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                    <span>Focus width</span>
+                  </>
+                )}
+              </button>
+            </div>
 
             <div ref={cardTopRef} tabIndex={-1} className="mt-[18px] focus:outline-none">
               {currentStep.kind === 'objectives' && (
@@ -770,6 +949,43 @@ export function LessonFlow({
                   lessonTitle={lesson.title}
                   scenario={currentStep.scenario}
                   scenarioNumber={currentStep.scenarioNumber}
+                  onContinue={goNext}
+                />
+              )}
+
+              {currentStep.kind === 'sim-soon' && (
+                <div className="scorr-card space-y-4 text-center">
+                  <span
+                    className="inline-flex items-center rounded-full px-3 py-1.5 text-[0.78rem] font-extrabold uppercase tracking-[0.12em]"
+                    style={{ background: 'var(--card2)', color: 'var(--muted)' }}
+                  >
+                    Simulation coming soon
+                  </span>
+                  <h2 className="text-xl font-extrabold">Universal Gravitation Simulator</h2>
+                  <p className="mx-auto max-w-[52ch] text-sm" style={{ color: 'var(--muted)' }}>
+                    Interactive orbit and inverse-square force simulation for {lesson.title} is in development.
+                    Continue to the quick checks below.
+                  </p>
+                  <button type="button" onClick={goNext} className="scorr-btn w-full">
+                    Continue to quick checks →
+                  </button>
+                </div>
+              )}
+
+              {currentStep.kind === 'learn-try' && (
+                <LearnTryBiteCard
+                  key={currentStep.bite.id}
+                  lessonId={lesson.id}
+                  bite={currentStep.bite}
+                  biteNumber={currentStep.biteNumber}
+                  totalBites={learnTryBites.length}
+                  onMistakeFound={handleMistakeFound}
+                  onTryItResult={(biteId, skillLabel, firstTryCorrect) => {
+                    setTryItSkills((prev) => ({
+                      ...prev,
+                      [biteId]: { label: skillLabel, mastered: firstTryCorrect },
+                    }))
+                  }}
                   onContinue={goNext}
                 />
               )}
@@ -812,6 +1028,15 @@ export function LessonFlow({
                 />
               )}
 
+              {currentStep.kind === 'checkpoint' && (
+                <ConfidenceCheckpointCard
+                  skills={Object.values(tryItSkills)}
+                  checksCorrect={checksResult.correct}
+                  checksTotal={checksResult.total}
+                  onContinue={goNext}
+                />
+              )}
+
               {currentStep.kind === 'frq' && (
                 <BossFrqCard
                   question={bossFrq}
@@ -838,6 +1063,7 @@ export function LessonFlow({
                   nextLessonTitle={nextLessonTitle}
                   subjectHref={`/subjects/${subjectSlug}`}
                   subjectTitle={courseStructure.subjectTitle}
+                  onOpenDeepDive={() => setDeepDiveOpen(true)}
                 />
               )}
             </div>
@@ -856,6 +1082,13 @@ export function LessonFlow({
           </main>
         </div>
       </div>
+      <DeepDiveModal
+        open={deepDiveOpen}
+        onClose={() => setDeepDiveOpen(false)}
+        lessonTitle={lesson.title}
+        apTopic={lesson.ap_topic}
+        conceptNote={lesson.concept_note}
+      />
     </div>
   )
 }

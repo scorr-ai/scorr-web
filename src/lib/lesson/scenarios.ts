@@ -2,6 +2,7 @@ import type { SimStateSnapshot } from '@/components/lesson/simulation-tab'
 
 export interface SimScenario {
   id: string
+  simTypeOverride?: string
   predictQuestion: string
   predictOptions: string[]
   predictCorrectIndex: number
@@ -82,13 +83,14 @@ const UNIT_1_SCENARIOS: Record<string, SimScenario[]> = {
     },
     {
       id: '1b-s3',
-      predictQuestion: 'How do you find displacement from a velocity-time graph?',
-      predictOptions: ['Area under the v–t graph', 'Slope of the v–t graph'],
+      simTypeOverride: 'relative-velocity',
+      predictQuestion: 'Car A moves at +18 m/s and Bus B moves at +8 m/s. What is Car A’s velocity in Bus B’s frame?',
+      predictOptions: ['+10 m/s', '+26 m/s', '−10 m/s'],
       predictCorrectIndex: 0,
-      instruction: 'Adjust velocity so displacement over 6 s hits +30 m.',
-      targetDescription: 'Hit displacement = +30 m (v = +5 m/s over 6 s)',
-      checkSuccess: (s) => Math.abs((s.displacement ?? 0) - 30) < 1,
-      takeaway: 'Area under v(t) gives displacement Δx = v · Δt.',
+      instruction: 'Switch to Object B’s frame and adjust v_A and v_B until v_A,rel B = +10 m/s.',
+      targetDescription: 'Object B’s frame with v_A,rel B = +10 m/s',
+      checkSuccess: (s) => s.frame === 'objectB' && s.vRel === 10,
+      takeaway: 'In B’s reference frame, B is at rest and A moves at v_A − v_B.',
     },
   ],
   '1.C': [

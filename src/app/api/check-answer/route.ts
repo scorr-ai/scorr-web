@@ -1,25 +1,96 @@
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
+import { NUMERIC_ANSWER_KEYS } from '@/lib/lesson/numeric-checks'
 import { NextRequest } from 'next/server'
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient()
 
   // Authenticate
-  const { data: { user } } = await supabase.auth.getUser()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
   if (!user) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  let body: { problemId?: unknown; selectedIndex?: unknown; reveal?: unknown }
+  let body: {
+    problemId?: unknown
+    selectedIndex?: unknown
+    numericId?: unknown
+    lessonId?: unknown
+    value?: unknown
+    direction?: unknown
+    reveal?: unknown
+  }
   try {
     body = await request.json()
   } catch {
     return Response.json({ error: 'Invalid JSON' }, { status: 400 })
   }
 
-  const { problemId, selectedIndex, reveal } = body
-  const isReveal = reveal === true
+  const isReveal = body.reveal === true
+  const service = createServiceClient()
+
+  // ── Branch 1: Numeric Try-It Check ─────────────────────────────────────────
+  if (typeof body.numericId === 'string' && body.numericId.trim()) {
+    const key = NUMERIC_ANSWER_KEYS[body.numericId.trim()]
+    if (!key) {
+      return Response.json({ error: 'Numeric problem not found' }, { status: 404 })
+    }
+
+    const numericVal = typeof body.value === 'number' ? body.value : Number(body.value)
+    if (!isReveal && !Number.isFinite(numericVal)) {
+      return Response.json({ error: 'Please enter a valid number' }, { status: 400 })
+    }
+
+    const dirMatch =
+      !key.expectedDirection ||
+      (typeof body.direction === 'string' &&
+        body.direction.trim().toLowerCase() === key.expectedDirection.toLowerCase())
+
+    const magMatch =
+      !isReveal && Math.abs(numericVal - key.expectedValue) <= key.tolerance
+
+    const correct = !isReveal && magMatch && dirMatch
+
+    if (!correct && typeof body.lessonId === 'string' && body.lessonId.trim()) {
+      const { data: existing } = await service
+        .from('progress')
+        .select('weak_concepts, attempts')
+        .eq('user_id', user.id)
+        .eq('lesson_id', body.lessonId)
+        .maybeSingle()
+
+      const weakConcepts: string[] = [...(existing?.weak_concepts ?? [])]
+      if (!weakConcepts.includes(key.mistakeType)) {
+        weakConcepts.push(key.mistakeType)
+      }
+
+      await service.from('progress').upsert(
+        {
+          user_id: user.id,
+          lesson_id: body.lessonId,
+          attempts: (existing?.attempts ?? 0) + 1,
+          weak_concepts: weakConcepts.slice(0, 20),
+          last_seen: new Date().toISOString(),
+        },
+        { onConflict: 'user_id,lesson_id' }
+      )
+    }
+
+    return Response.json({
+      correct,
+      revealed: isReveal,
+      expectedValue: key.expectedValue,
+      expectedDirection: key.expectedDirection ?? null,
+      explanation: key.explanation,
+      mistakeType: correct ? null : key.mistakeType,
+    })
+  }
+
+  // ── Branch 2: Multiple-Choice Problem Check ────────────────────────────────
+  const { problemId, selectedIndex } = body
 
   if (typeof problemId !== 'string' || (!isReveal && typeof selectedIndex !== 'number')) {
     return Response.json(
@@ -28,9 +99,6 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const service = createServiceClient()
-
-  // Fetch the correct answer server-side via service role — never exposed to authenticated client
   let { data: problem, error } = await service
     .from('problems')
     .select('correct_index, explanation, concept, mistake_type, lesson_id')
@@ -54,7 +122,6 @@ export async function POST(request: NextRequest) {
   const correct = !isReveal && selectedIndex === problem.correct_index
   const diagnosis = problem.mistake_type?.trim() || problem.concept?.trim() || null
 
-  // Update progress via service role: track mistake diagnosis / weak concepts when wrong or revealed
   if (!correct) {
     const { data: existing } = await service
       .from('progress')

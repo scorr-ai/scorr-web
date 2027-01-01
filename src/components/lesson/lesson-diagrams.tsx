@@ -7,6 +7,8 @@ import React from 'react'
 export type DiagramKey =
   | 'number-line'
   | 'distance-displacement'
+  | 'vector-addition-1d'
+  | 'relative-velocity'
   | 'position-time-graph'
   | 'acceleration-cases'
   | 'projectile-arc'
@@ -17,6 +19,7 @@ export type DiagramKey =
   | 'atwood-machine'
   | 'friction-graph'
   | 'circular-motion'
+  | 'universal-gravitation'
 
 // ─── Trigger Detection ────────────────────────────────────────────────────────
 
@@ -567,12 +570,94 @@ function CircularMotionDiagram() {
   )
 }
 
+// ─── DIAGRAM 13: 1D Vector Addition ───────────────────────────────────────────
+
+function VectorAddition1dDiagram() {
+  return (
+    <Wrap caption="1D vector addition places the tail of vector B at the tip of vector A; the resultant runs from start to finish" viewBox="0 0 600 185">
+      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor">Tip-to-Tail 1D Vector Addition</text>
+      <line x1="60" y1="128" x2="540" y2="128" stroke="#94A3B8" strokeWidth="2" />
+      {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
+        const x = 100 + n * 50
+        return (
+          <g key={n}>
+            <line x1={x} y1="123" x2={x} y2="133" stroke="#64748B" strokeWidth="1.5" />
+            <text x={x} y="148" textAnchor="middle" fontSize="10" fill="#64748B">{n} m</text>
+          </g>
+        )
+      })}
+      {/* Vector A: 0 -> +7 */}
+      <Arrow x1={100} y1={56} x2={450} y2={56} color="#0D9488" width={3} />
+      <text x="275" y="46" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0D9488">A = +7 m (east)</text>
+      {/* Vector B: +7 -> +3 */}
+      <Arrow x1={450} y1={82} x2={250} y2={82} color="#EF4444" width={3} />
+      <text x="350" y="73" textAnchor="middle" fontSize="11" fontWeight="700" fill="#EF4444">B = −4 m (west)</text>
+      {/* Resultant R: 0 -> +3 */}
+      <Arrow x1={100} y1={108} x2={250} y2={108} color="#6366F1" width={3.5} />
+      <text x="175" y="100" textAnchor="middle" fontSize="11" fontWeight="700" fill="#6366F1">R = +3 m</text>
+    </Wrap>
+  )
+}
+
+// ─── DIAGRAM 14: Relative Velocity ────────────────────────────────────────────
+
+function RelativeVelocityDiagram() {
+  return (
+    <Wrap caption="From B's frame, object A's relative velocity is v_AB = v_A − v_B" viewBox="0 0 600 190">
+      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor">Relative Velocity in Two Frames</text>
+      {/* Object A */}
+      <rect x="85" y="46" width="84" height="34" rx="8" fill="#0D9488" />
+      <text x="127" y="67" textAnchor="middle" fontSize="11" fontWeight="700" fill="#FFFFFF">Car A</text>
+      <Arrow x1={174} y1={63} x2={340} y2={63} color="#0D9488" width={3} />
+      <text x="257" y="53" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0D9488">v_A = +18 m/s</text>
+      {/* Object B */}
+      <rect x="85" y="100" width="84" height="34" rx="8" fill="#6366F1" />
+      <text x="127" y="121" textAnchor="middle" fontSize="11" fontWeight="700" fill="#FFFFFF">Bus B</text>
+      <Arrow x1={174} y1={117} x2={240} y2={117} color="#6366F1" width={3} />
+      <text x="252" y="112" textAnchor="start" fontSize="11" fontWeight="700" fill="#6366F1">v_B = +5 m/s</text>
+      {/* Relative readout */}
+      <rect x="115" y="146" width="370" height="30" rx="8" fill="rgba(45,212,191,0.12)" stroke="#0D9488" strokeWidth="1" />
+      <text x="300" y="165" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0D9488">
+        v_A relative to B = v_A − v_B = 18 − 5 = +13 m/s
+      </text>
+    </Wrap>
+  )
+}
+
+// ─── DIAGRAM 15: Universal Gravitation ────────────────────────────────────────
+
+function UniversalGravitationDiagram() {
+  return (
+    <Wrap caption="Newton's Law of Universal Gravitation: equal & opposite attraction proportional to 1/r²" viewBox="0 0 600 190">
+      <text x="300" y="20" textAnchor="middle" fontSize="12" fontWeight="600" fill="currentColor">Universal Gravitation (F_g = G m₁ m₂ / r²)</text>
+      {/* Mass 1 */}
+      <circle cx="150" cy="90" r="30" fill="#0D9488" />
+      <text x="150" y="94" textAnchor="middle" fontSize="12" fontWeight="700" fill="#FFFFFF">m₁</text>
+      {/* Mass 2 */}
+      <circle cx="450" cy="90" r="22" fill="#6366F1" />
+      <text x="450" y="94" textAnchor="middle" fontSize="11" fontWeight="700" fill="#FFFFFF">m₂</text>
+      {/* Equal and opposite force arrows */}
+      <Arrow x1={186} y1={90} x2={252} y2={90} color="#EF4444" width={3} />
+      <text x="218" y="79" textAnchor="middle" fontSize="10" fontWeight="700" fill="#EF4444">F_g</text>
+      <Arrow x1={422} y1={90} x2={356} y2={90} color="#EF4444" width={3} />
+      <text x="388" y="79" textAnchor="middle" fontSize="10" fontWeight="700" fill="#EF4444">F_g</text>
+      {/* Center-to-center distance r */}
+      <line x1="150" y1="138" x2="450" y2="138" stroke="#64748B" strokeWidth="1.5" strokeDasharray="4,3" />
+      <circle cx="150" cy="138" r="3" fill="#64748B" />
+      <circle cx="450" cy="138" r="3" fill="#64748B" />
+      <text x="300" y="154" textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">center-to-center distance r (2r → F/4)</text>
+    </Wrap>
+  )
+}
+
 // ─── Public Dispatcher ────────────────────────────────────────────────────────
 
 export function LessonDiagram({ id }: { id: DiagramKey }) {
   switch (id) {
     case 'number-line':           return <NumberLineDiagram />
     case 'distance-displacement': return <DistanceDisplacementDiagram />
+    case 'vector-addition-1d':    return <VectorAddition1dDiagram />
+    case 'relative-velocity':     return <RelativeVelocityDiagram />
     case 'position-time-graph':   return <PositionTimeGraphDiagram />
     case 'acceleration-cases':    return <AccelerationCasesDiagram />
     case 'projectile-arc':        return <ProjectileArcDiagram />
@@ -583,6 +668,7 @@ export function LessonDiagram({ id }: { id: DiagramKey }) {
     case 'atwood-machine':        return <AtwoodMachineDiagram />
     case 'friction-graph':        return <FrictionGraphDiagram />
     case 'circular-motion':       return <CircularMotionDiagram />
+    case 'universal-gravitation': return <UniversalGravitationDiagram />
     default:                      return null
   }
 }

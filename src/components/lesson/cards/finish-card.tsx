@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Headphones } from 'lucide-react'
+import { BookOpen, Headphones } from 'lucide-react'
 import { completeLessonAction, type LessonCheckSubmission } from '@/app/learn/actions'
 
 interface FinishCardProps {
@@ -22,6 +22,7 @@ interface FinishCardProps {
   /** Subject page for this lesson — the "home" of a subject */
   subjectHref: string
   subjectTitle: string
+  onOpenDeepDive?: () => void
 }
 
 export function FinishCard({
@@ -40,6 +41,7 @@ export function FinishCard({
   nextLessonTitle,
   subjectHref,
   subjectTitle,
+  onOpenDeepDive,
 }: FinishCardProps) {
   const savedRef = useRef(false)
   const [xpDelta, setXpDelta] = useState<number | null>(null)
@@ -181,6 +183,31 @@ export function FinishCard({
           <audio controls src={podcastUrl} className="w-full">
             Your browser does not support audio playback.
           </audio>
+        </div>
+      )}
+
+      {onOpenDeepDive && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] p-4"
+          style={{ background: 'var(--card2)', border: '1px solid var(--line)' }}
+        >
+          <div>
+            <p className="text-xs font-extrabold" style={{ color: 'var(--ink)' }}>
+              Still not confident?
+            </p>
+            <p className="text-xs" style={{ color: 'var(--muted)' }}>
+              Read the full deep-dive article with extra worked examples (optional).
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenDeepDive}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold"
+            style={{ background: 'var(--mint)', color: 'var(--teal)' }}
+          >
+            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Read the deep dive</span>
+          </button>
         </div>
       )}
 
