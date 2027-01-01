@@ -441,7 +441,11 @@ export function normalizeApTopicKey(apTopic: string | null): string | null {
   return trimmed
 }
 
-export function getApStandardForTopic(apTopic: string | null): string | null {
+export function getApStandardForTopic(
+  apTopic: string | null,
+  subjectSlug: string = 'ap-physics-1'
+): string | null {
+  if (subjectSlug !== 'ap-physics-1') return null
   const key = normalizeApTopicKey(apTopic)
   return key ? AP_STANDARDS_BY_TOPIC[key] ?? null : null
 }

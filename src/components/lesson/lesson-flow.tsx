@@ -654,12 +654,12 @@ export function LessonFlow({
                 </span>
               </>
             )}
-            {getApStandardForTopic(lesson.ap_topic) && (
+            {getApStandardForTopic(lesson.ap_topic, subjectSlug) && (
               <span
                 className="hidden basis-full text-[0.74rem] font-semibold sm:block"
                 style={{ color: 'var(--muted)' }}
               >
-                {getApStandardForTopic(lesson.ap_topic)}
+                {getApStandardForTopic(lesson.ap_topic, subjectSlug)}
               </span>
             )}
 
