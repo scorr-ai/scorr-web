@@ -95,17 +95,20 @@ export async function getLessonWithProblems(
 
   if (probError) return null
 
-  // Fetch past exam questions for this lesson
+  // Fetch past exam questions WITHOUT rubric (rubric stays server-side only)
   const { data: pastExamQuestions } = await supabase
     .from('past_exam_questions')
-    .select('*')
+    .select('id, lesson_id, year, exam_type, question_ref, points, difficulty, question_text, diagram_url, created_at')
     .eq('lesson_id', lessonId)
     .order('year', { ascending: false })
 
   return {
     ...lesson,
     problems: problems ?? [],
-    pastExamQuestions: (pastExamQuestions ?? []) as PastExamQuestion[],
+    pastExamQuestions: (pastExamQuestions ?? []).map((q) => ({
+      ...q,
+      rubric: [],
+    })) as PastExamQuestion[],
   }
 }
 

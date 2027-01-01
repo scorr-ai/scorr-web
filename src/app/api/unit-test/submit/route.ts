@@ -3,6 +3,7 @@ import { NextRequest } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
 import { getTodayIsoForTimeZone } from '@/lib/date/local-today'
 import { estimateApScore } from '@/lib/scoring/estimate-ap-score'
 import { selectUnitTestFrq, selectUnitTestProblems } from '@/lib/queries/unit-test'
@@ -141,8 +142,10 @@ export async function POST(request: NextRequest) {
     )
   }
 
+  const service = createServiceClient()
+
   // Validate against the server-issued unit_test_sessions row (no replay/tampering)
-  const { data: sessionRow, error: sessErr } = await supabase
+  const { data: sessionRow, error: sessErr } = await service
     .from('unit_test_sessions')
     .select('id, attempt_seed, mcq_ids, frq_id, expires_at, used_at')
     .eq('id', sessionId)
@@ -212,15 +215,15 @@ export async function POST(request: NextRequest) {
   const boundMcqIds = Array.isArray(sessionRow.mcq_ids) ? (sessionRow.mcq_ids as string[]) : []
   const expectedSet = new Set(boundMcqIds)
 
-  // Recompute expected problem selection server-side to validate membership, count, and no duplicates
-  let { data: allUnitProblems, error: probErr } = await supabase
+  // Recompute expected problem selection server-side via service role (reads correct_index)
+  let { data: allUnitProblems, error: probErr } = await service
     .from('problems')
     .select('id, lesson_id, options, difficulty, correct_index, explanation, concept, mistake_type')
     .in('lesson_id', unitLessonIds)
     .order('difficulty', { ascending: true })
 
   if (probErr) {
-    const fallback = await supabase
+    const fallback = await service
       .from('problems')
       .select('id, lesson_id, options, difficulty, correct_index, explanation, concept')
       .in('lesson_id', unitLessonIds)
@@ -305,8 +308,8 @@ export async function POST(request: NextRequest) {
     }
   })
 
-  // Validate FRQ matches the exact FRQ served for this unit/attemptSeed
-  const { data: unitFrqs } = await supabase
+  // Validate FRQ matches the exact FRQ served for this unit/attemptSeed (via service role for rubric)
+  const { data: unitFrqs } = await service
     .from('past_exam_questions')
     .select('id, lesson_id, question_text, rubric')
     .in('lesson_id', unitLessonIds)
@@ -417,8 +420,9 @@ export async function POST(request: NextRequest) {
     })
     .filter((u): u is NonNullable<typeof u> => u !== null)
 
-  // Single atomic RPC transaction: consume session, insert attempt, update progress + daily_activity + cram final day
-  const { error: finErr } = await supabase.rpc('scorr_finalize_unit_test', {
+  // Single atomic RPC transaction via service role: consume session, insert attempt, update progress + daily_activity + cram final day
+  const { error: finErr } = await service.rpc('scorr_finalize_unit_test', {
+    p_user_id: user.id,
     p_session_id: sessionId,
     p_unit_id: unitId,
     p_score_pct: scorePct,

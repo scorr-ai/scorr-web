@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
 import { NextRequest } from 'next/server'
 
 export async function POST(request: NextRequest) {
@@ -27,15 +28,17 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  // Fetch the correct answer server-side — never exposed in page payloads
-  let { data: problem, error } = await supabase
+  const service = createServiceClient()
+
+  // Fetch the correct answer server-side via service role — never exposed to authenticated client
+  let { data: problem, error } = await service
     .from('problems')
     .select('correct_index, explanation, concept, mistake_type, lesson_id')
     .eq('id', problemId)
     .single()
 
   if (error) {
-    const fallback = await supabase
+    const fallback = await service
       .from('problems')
       .select('correct_index, explanation, concept, lesson_id')
       .eq('id', problemId)
@@ -51,9 +54,9 @@ export async function POST(request: NextRequest) {
   const correct = !isReveal && selectedIndex === problem.correct_index
   const diagnosis = problem.mistake_type?.trim() || problem.concept?.trim() || null
 
-  // Update progress: track mistake diagnosis / weak concepts when wrong or revealed
+  // Update progress via service role: track mistake diagnosis / weak concepts when wrong or revealed
   if (!correct) {
-    const { data: existing } = await supabase
+    const { data: existing } = await service
       .from('progress')
       .select('weak_concepts, attempts')
       .eq('user_id', user.id)
@@ -65,7 +68,7 @@ export async function POST(request: NextRequest) {
       weakConcepts.push(diagnosis)
     }
 
-    await supabase
+    const { error: upErr } = await service
       .from('progress')
       .upsert(
         {
@@ -77,6 +80,9 @@ export async function POST(request: NextRequest) {
         },
         { onConflict: 'user_id,lesson_id' }
       )
+    if (upErr) {
+      return Response.json({ error: 'Could not save mistake diagnosis' }, { status: 500 })
+    }
   }
 
   return Response.json({

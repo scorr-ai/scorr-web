@@ -87,6 +87,25 @@ function isHeadingOnlyChunk(chunk: string): boolean {
   return nonEmpty.length > 0 && nonEmpty.every((l) => /^#{1,4}\s+/.test(l))
 }
 
+function splitAtSentenceBoundary(text: string, maxChars: number): string[] {
+  if (text.length <= maxChars) return [text]
+  const sentences = text.split(/(?<=[.!?])\s+/).filter(Boolean)
+  const out: string[] = []
+  let buf = ''
+  for (const s of sentences) {
+    if (!buf) {
+      buf = s
+    } else if (buf.length + s.length + 1 <= maxChars) {
+      buf = `${buf} ${s}`
+    } else {
+      out.push(buf)
+      buf = s
+    }
+  }
+  if (buf) out.push(buf)
+  return out.length > 0 ? out : [text]
+}
+
 function splitLongChunk(chunk: string, maxChars = 750): string[] {
   if (chunk.length <= maxChars) return [chunk]
   const paragraphs = chunk.split(/\n\n+/).map((p) => p.trim()).filter(Boolean)
@@ -95,11 +114,17 @@ function splitLongChunk(chunk: string, maxChars = 750): string[] {
     if (p.length <= maxChars) {
       units.push(p)
     } else {
-      // Split oversized lists or multi-line blocks line-by-line
+      // Split oversized lists or multi-line blocks line-by-line, then at sentence boundaries
       const lines = p.split('\n').map((l) => l.trimEnd()).filter(Boolean)
       let lineBuf = ''
       for (const line of lines) {
-        if (!lineBuf) {
+        if (line.length > maxChars) {
+          if (lineBuf) {
+            units.push(lineBuf)
+            lineBuf = ''
+          }
+          units.push(...splitAtSentenceBoundary(line, maxChars))
+        } else if (!lineBuf) {
           lineBuf = line
         } else if (lineBuf.length + line.length + 1 <= maxChars) {
           lineBuf = `${lineBuf}\n${line}`
@@ -402,7 +427,9 @@ export function LessonFlow({
   const [step, setStep] = useState(0)
   const [sessionXp, setSessionXp] = useState(0)
   const [earnedXpKeys, setEarnedXpKeys] = useState<Set<string>>(new Set())
-  const [weakConcepts, setWeakConcepts] = useState<string[]>(initialWeakConcepts)
+  const [newlyAddedWeak, setNewlyAddedWeak] = useState<string[]>(
+    initialWeakConcepts.length ? [] : []
+  )
   const [checksResult, setChecksResult] = useState({ correct: 0, total: quickCheckProblems.length })
   const [submittedChecks, setSubmittedChecks] = useState<LessonCheckSubmission[]>([])
   const [gradedFrqQuestionId, setGradedFrqQuestionId] = useState<string | null>(null)
@@ -456,7 +483,7 @@ export function LessonFlow({
   }
 
   function handleMistakeFound(diag: string) {
-    setWeakConcepts((prev) => (prev.includes(diag) ? prev : [...prev, diag]))
+    setNewlyAddedWeak((prev) => (prev.includes(diag) ? prev : [...prev, diag]))
   }
 
   function goNext() {
@@ -805,7 +832,7 @@ export function LessonFlow({
                   submittedChecks={submittedChecks}
                   gradedFrqQuestionId={gradedFrqQuestionId}
                   streakDays={streakDays}
-                  weakConcepts={weakConcepts}
+                  weakConcepts={newlyAddedWeak}
                   podcastUrl={lesson.podcast_url}
                   nextLessonHref={nextLessonHref}
                   nextLessonTitle={nextLessonTitle}

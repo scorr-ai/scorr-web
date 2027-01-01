@@ -20,7 +20,7 @@ interface GradeResponse {
 interface BossFrqCardProps {
   question: PastExamQuestion | null
   onXpEarned: (xp: number, source: string) => void
-  onGraded?: (questionId: string) => void
+  onGraded?: (questionId: string, answerText?: string) => void
   onContinue: () => void
 }
 
@@ -67,7 +67,7 @@ export function BossFrqCard({ question, onXpEarned, onGraded, onContinue }: Boss
         return
       }
       setResult(data as GradeResponse)
-      onGraded?.(question.id)
+      onGraded?.(question.id, answerText.trim())
       onXpEarned((data.totalScore ?? 0) * 5, `boss-frq:${question.id}`)
     } catch {
       setErrorMsg('Connection issue — check the official rubric below to self-score.')

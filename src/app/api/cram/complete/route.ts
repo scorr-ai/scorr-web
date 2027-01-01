@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
 import { getActiveCramPlan } from '@/lib/queries/cram'
 import { isCramPlanExpired } from '@/lib/cram/cram-plan'
 import { getTodayIsoForTimeZone } from '@/lib/date/local-today'
@@ -27,6 +28,8 @@ export async function POST(request: NextRequest) {
     dayIndex?: unknown
     answeredProblems?: unknown
     frqQuestionId?: unknown
+    frqAnswerText?: unknown
+    weakConcepts?: unknown
   }
   try {
     body = await request.json()
@@ -41,6 +44,13 @@ export async function POST(request: NextRequest) {
     ? (body.answeredProblems as AnsweredEntry[])
     : []
   const frqQuestionId = typeof body.frqQuestionId === 'string' ? body.frqQuestionId : null
+  const frqAnswerText = typeof body.frqAnswerText === 'string' ? body.frqAnswerText.trim() : ''
+  const rawWeak = Array.isArray(body.weakConcepts)
+    ? (body.weakConcepts as unknown[])
+        .filter((w): w is string => typeof w === 'string')
+        .map((w) => w.trim())
+        .filter(Boolean)
+    : []
 
   if (!subjectSlug || !unitId || dayIndex < 1) {
     return Response.json(
@@ -49,9 +59,10 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  if (rawAnswered.length === 0 && !frqQuestionId) {
+  const hasFrqProof = Boolean(frqQuestionId && frqAnswerText.length > 0)
+  if (rawAnswered.length === 0 && !hasFrqProof) {
     return Response.json(
-      { error: 'Graded answers for this day are required.' },
+      { error: 'Graded answers (or written FRQ response) for this day are required.' },
       { status: 400 }
     )
   }
@@ -110,8 +121,9 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  // Verify unit lessons and grade/validate submitted problem IDs belong to this unit
-  const { data: unitLessons } = await supabase
+  const service = createServiceClient()
+
+  const { data: unitLessons } = await service
     .from('lessons')
     .select('id')
     .eq('unit_id', unitId)
@@ -127,10 +139,33 @@ export async function POST(request: NextRequest) {
   const allowedLessons = dayLessonSet.size > 0 ? Array.from(dayLessonSet) : unitLessonIds
 
   let correctCount = 0
+  const derivedWeakConcepts = new Set<string>(rawWeak)
+
   if (answeredIds.length > 0) {
-    const { data: probs } = await supabase
+    // Reject if ALL submitted problems were already used on an earlier cram day
+    const { data: priorUses } = await service
+      .from('cram_problem_uses')
+      .select('problem_id, used_date')
+      .eq('user_id', user.id)
+      .eq('subject_slug', subjectSlug)
+      .in('problem_id', answeredIds)
+
+    const priorUsedBeforeToday = new Set(
+      (priorUses ?? [])
+        .filter((u) => u.used_date !== studentTodayIso)
+        .map((u) => u.problem_id)
+    )
+    const freshProblemCount = answeredIds.filter((id) => !priorUsedBeforeToday.has(id)).length
+    if (freshProblemCount === 0 && !hasFrqProof) {
+      return Response.json(
+        { error: 'These problems were already used to complete an earlier cram day.' },
+        { status: 400 }
+      )
+    }
+
+    const { data: probs } = await service
       .from('problems')
-      .select('id, correct_index, lesson_id')
+      .select('id, correct_index, lesson_id, concept, mistake_type')
       .in('id', answeredIds)
       .in('lesson_id', allowedLessons)
 
@@ -140,17 +175,22 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       )
     }
+
     const probMap = new Map(probs.map((p) => [p.id, p]))
     for (const ans of rawAnswered) {
       const p = probMap.get(ans.problemId)
-      if (p && !ans.revealed && ans.selectedIndex === p.correct_index) {
+      if (!p) continue
+      if (!ans.revealed && ans.selectedIndex === p.correct_index) {
         correctCount += 1
+      } else {
+        const diag = p.mistake_type?.trim() || p.concept?.trim()
+        if (diag) derivedWeakConcepts.add(diag)
       }
     }
   }
 
   if (frqQuestionId) {
-    const { data: matchedFrq } = await supabase
+    const { data: matchedFrq } = await service
       .from('past_exam_questions')
       .select('id')
       .eq('id', frqQuestionId)
@@ -164,14 +204,18 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // Atomic RPC transaction: ledger + plan_json + progress XP + daily_activity
-  const { data: rpcRes, error: rpcErr } = await supabase.rpc('scorr_complete_cram_day', {
+  const weakArray = Array.from(derivedWeakConcepts).slice(0, 20)
+
+  const { data: rpcRes, error: rpcErr } = await service.rpc('scorr_complete_cram_day', {
+    p_user_id: user.id,
     p_subject_slug: subjectSlug,
     p_unit_id: unitId,
     p_day_index: dayIndex,
     p_today_iso: studentTodayIso,
     p_xp: CRAM_DAY_XP,
     p_first_lesson_id: unitLessonIds[0],
+    p_problem_ids: answeredIds,
+    p_weak_concepts: weakArray,
   })
 
   if (rpcErr) {
@@ -190,6 +234,7 @@ export async function POST(request: NextRequest) {
     correctCount,
     totalCount: answeredIds.length,
     xpPersisted: out?.xpPersisted ?? 0,
+    notebookSaved: true,
     storage: 'supabase',
     plan: out?.plan ?? null,
   })

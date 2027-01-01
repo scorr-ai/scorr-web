@@ -5,6 +5,7 @@ import Link from 'next/link'
 import type { PastExamQuestion, Problem } from '@/lib/queries/lessons'
 import type { CramPlan } from '@/lib/cram/cram-plan'
 import { Breadcrumbs } from '@/components/nav/breadcrumbs'
+import { TimezoneSync } from '@/components/nav/timezone-sync'
 import { QuickChecksCard } from '@/components/lesson/cards/quick-checks-card'
 import { BossFrqCard } from '@/components/lesson/cards/boss-frq-card'
 
@@ -43,7 +44,9 @@ export function CramSessionRunner({
   const [answeredProblems, setAnsweredProblems] = useState<
     Record<string, { problemId: string; selectedIndex: number | null; revealed: boolean }>
   >({})
+  const [frqAnswerText, setFrqAnswerText] = useState('')
   const [persistedXp, setPersistedXp] = useState<number | null>(null)
+  const [notebookSaved, setNotebookSaved] = useState(false)
   const [mistakesAdded, setMistakesAdded] = useState<string[]>([])
   const [syncError, setSyncError] = useState<string | null>(null)
   const [syncNote, setSyncNote] = useState<string | null>(null)
@@ -84,6 +87,8 @@ export function CramSessionRunner({
           dayIndex,
           answeredProblems: Object.values(answeredProblems),
           frqQuestionId: frq?.id ?? null,
+          frqAnswerText,
+          weakConcepts: mistakesAdded,
         }),
       })
       const json = await res.json()
@@ -92,6 +97,7 @@ export function CramSessionRunner({
         return
       }
       setPersistedXp(typeof json.xpPersisted === 'number' ? json.xpPersisted : 0)
+      setNotebookSaved(Boolean(json.notebookSaved))
     } catch {
       setSyncError('Network error — could not save cram day completion.')
     }
@@ -99,6 +105,7 @@ export function CramSessionRunner({
 
   return (
     <div className="min-h-screen">
+      <TimezoneSync />
       <header
         className="sticky top-0 z-30 border-b backdrop-blur-md"
         style={{
@@ -229,6 +236,9 @@ export function CramSessionRunner({
             <BossFrqCard
               question={frq}
               onXpEarned={() => {}}
+              onGraded={(_qId, text) => {
+                if (text) setFrqAnswerText(text)
+              }}
               onContinue={() => {
                 setStage('done')
                 void markDayComplete()
@@ -250,7 +260,7 @@ export function CramSessionRunner({
               Mixed checks: {checksResult.correct}/{checksResult.total} first-try correct
               {persistedXp !== null && persistedXp > 0 ? ` · +${persistedXp} XP saved` : ''}
             </p>
-            {mistakesAdded.length > 0 && (
+            {notebookSaved && mistakesAdded.length > 0 && (
               <p className="text-xs font-semibold" style={{ color: 'var(--coral)' }}>
                 Added to Mistake Notebook: {mistakesAdded.join(', ')}
               </p>

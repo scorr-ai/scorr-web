@@ -2,6 +2,7 @@
 
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
 import { revalidatePath } from 'next/cache'
 import { getTodayIsoForTimeZone } from '@/lib/date/local-today'
 
@@ -23,9 +24,11 @@ export async function completeLessonAction(
   } = await supabase.auth.getUser()
   if (!user) return { error: 'Unauthorized' }
 
+  const service = createServiceClient()
+
   const [{ data: lessonRow }, { data: lessonProblems }] = await Promise.all([
-    supabase.from('lessons').select('id, xp_reward').eq('id', lessonId).single(),
-    supabase.from('problems').select('id, correct_index').eq('lesson_id', lessonId),
+    service.from('lessons').select('id, xp_reward').eq('id', lessonId).single(),
+    service.from('problems').select('id, correct_index').eq('lesson_id', lessonId),
   ])
   if (!lessonRow) return { error: 'Lesson not found' }
 
@@ -60,37 +63,37 @@ export async function completeLessonAction(
   // FRQ XP conditional on a graded past_exam_attempts row for this user & lesson
   let frqXp = 0
   if (frqQuestionId) {
-    const { data: frqRow } = await supabase
+    const { data: frqRow } = await service
       .from('past_exam_questions')
       .select('id, points')
       .eq('id', frqQuestionId)
       .eq('lesson_id', lessonId)
       .maybeSingle()
     if (frqRow) {
-      const { data: attempt } = await supabase
+      const { data: attempt } = await service
         .from('past_exam_attempts')
-        .select('score')
+        .select('total_score')
         .eq('user_id', user.id)
         .eq('question_id', frqRow.id)
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle()
-      if (attempt && typeof attempt.score === 'number') {
-        frqXp = Math.min(frqRow.points * 5, Math.max(0, attempt.score * 5))
+      if (attempt && typeof attempt.total_score === 'number') {
+        frqXp = Math.min(frqRow.points * 5, Math.max(0, attempt.total_score * 5))
       }
     }
   }
 
   const serverXp = baseXp + checkXp + frqXp
 
-  await supabase
+  await service
     .from('profiles')
     .upsert(
       { id: user.id, email: user.email ?? null },
       { onConflict: 'id', ignoreDuplicates: true }
     )
 
-  const { data: existing } = await supabase
+  const { data: existing } = await service
     .from('progress')
     .select('completed, xp_earned, score, weak_concepts')
     .eq('user_id', user.id)
@@ -110,7 +113,7 @@ export async function completeLessonAction(
     ])
   ).slice(0, 20)
 
-  const { error: progressError } = await supabase.from('progress').upsert(
+  const { error: progressError } = await service.from('progress').upsert(
     {
       user_id: user.id,
       lesson_id: lessonId,
@@ -131,7 +134,7 @@ export async function completeLessonAction(
   if (isFirstCompletion || deltaXp > 0) {
     const cookieStore = await cookies()
     const today = getTodayIsoForTimeZone(cookieStore.get('scorr_tz')?.value)
-    const { data: dayRow, error: dayErr } = await supabase
+    const { data: dayRow, error: dayErr } = await service
       .from('daily_activity')
       .select('missions_completed, xp_earned')
       .eq('user_id', user.id)
@@ -139,7 +142,7 @@ export async function completeLessonAction(
       .single()
 
     if (!dayErr || dayErr.code === 'PGRST116') {
-      const { error: actErr } = await supabase.from('daily_activity').upsert(
+      const { error: actErr } = await service.from('daily_activity').upsert(
         {
           user_id: user.id,
           activity_date: today,

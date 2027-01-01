@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
 import type { RubricCriterion } from '@/lib/queries/lessons'
 
 // ── Types ───────────────────────────────────────────────────────────────────
@@ -119,8 +120,9 @@ export async function POST(request: Request) {
     )
   }
 
-  // 3. Fetch the question + rubric from DB
-  const { data: question, error: qErr } = await supabase
+  // 3. Fetch the question + rubric via service role (rubric is revoked from authenticated)
+  const service = createServiceClient()
+  const { data: question, error: qErr } = await service
     .from('past_exam_questions')
     .select('*')
     .eq('id', questionId)
@@ -198,8 +200,8 @@ export async function POST(request: Request) {
     )
   }
 
-  // 6. Save attempt to DB
-  await supabase.from('past_exam_attempts').insert({
+  // 6. Save attempt to DB via service role
+  await service.from('past_exam_attempts').insert({
     user_id: user.id,
     question_id: questionId,
     answer_text: typeof answerText === 'string' ? answerText : null,

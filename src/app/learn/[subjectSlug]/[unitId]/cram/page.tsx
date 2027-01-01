@@ -46,6 +46,7 @@ export default async function CramSessionPage({ params, searchParams }: Props) {
   if (!subject || !unit) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
+        <TimezoneSync />
         <p className="text-lg font-extrabold">Cram session not found</p>
         <Link href={`/subjects/${subjectSlug}`} className="scorr-btn">
           Back to subject →
@@ -72,6 +73,7 @@ export default async function CramSessionPage({ params, searchParams }: Props) {
   if (tableAvailable && !validPlan) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
+        <TimezoneSync />
         <p className="text-lg font-extrabold">No active cram plan for {unit.title}</p>
         <p className="max-w-sm text-sm" style={{ color: 'var(--muted)' }}>
           Set up a cram plan on the {subject.title} page first to start a dated retrieval session.
@@ -86,6 +88,7 @@ export default async function CramSessionPage({ params, searchParams }: Props) {
   if (validPlan && isCramPlanExpired(validPlan, studentTodayIso)) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
+        <TimezoneSync />
         <p className="text-lg font-extrabold">Cram plan test date ({validPlan.testDate}) has passed</p>
         <p className="max-w-sm text-sm" style={{ color: 'var(--muted)' }}>
           Head back to {subject.title} to start a fresh cram plan or take the unit test.
@@ -106,6 +109,7 @@ export default async function CramSessionPage({ params, searchParams }: Props) {
   if (validPlan && !dayItem) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
+        <TimezoneSync />
         <p className="text-lg font-extrabold">Day {dayIndex} is not in your cram plan</p>
         <Link href={`/subjects/${subjectSlug}`} className="scorr-btn">
           Back to {subject.title} →

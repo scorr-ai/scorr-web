@@ -153,7 +153,7 @@ export function FinishCard({
         </div>
       </div>
 
-      {weakConcepts.length > 0 && (
+      {saveState === 'saved' && weakConcepts.length > 0 && (
         <div
           className="rounded-[16px] p-4 text-xs"
           style={{ background: 'var(--amber-soft)', color: 'var(--ink)' }}

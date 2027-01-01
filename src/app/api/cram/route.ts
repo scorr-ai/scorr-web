@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
 import { getActiveCramPlan } from '@/lib/queries/cram'
 import { getTodayIsoForTimeZone } from '@/lib/date/local-today'
 import {
@@ -131,8 +132,11 @@ export async function POST(request: NextRequest) {
     todayIso: studentTodayIso,
   })
 
+  const service = createServiceClient()
+
   // Save via atomic SECURITY DEFINER RPC (preserves completed-date ledger across delete+recreate)
-  const { data: rpcData, error: rpcErr } = await supabase.rpc('scorr_upsert_cram_plan', {
+  const { data: rpcData, error: rpcErr } = await service.rpc('scorr_upsert_cram_plan', {
+    p_user_id: user.id,
     p_subject_slug: subjectSlug,
     p_unit_id: unit.id,
     p_unit_title: unit.title,
@@ -174,7 +178,9 @@ export async function DELETE(request: NextRequest) {
     return Response.json({ error: 'subjectSlug is required' }, { status: 400 })
   }
 
-  const { error } = await supabase.rpc('scorr_delete_cram_plan', {
+  const service = createServiceClient()
+  const { error } = await service.rpc('scorr_delete_cram_plan', {
+    p_user_id: user.id,
     p_subject_slug: subjectSlug,
   })
 

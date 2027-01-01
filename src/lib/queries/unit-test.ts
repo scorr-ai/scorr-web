@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
 import type { Problem } from '@/lib/queries/lessons'
 
 export type UnitTestQuestion = Omit<Problem, 'explanation' | 'hints' | 'mistake_type'> & {
@@ -205,10 +206,12 @@ export async function getUnitTestData(
   const minQuestionsForTestOut = Math.max(4, lessons.length)
   const testOutEligible = questions.length >= minQuestionsForTestOut
 
-  // Record served attempt session in DB (bound to seed, MCQ IDs, FRQ ID, and 2h expiry)
+  // Record served attempt session via service role (bound to seed, MCQ IDs, FRQ ID, and 2h expiry)
   let sessionId: string | null = null
   if (questions.length > 0) {
-    const { data: issuedId } = await supabase.rpc('scorr_issue_unit_test_session', {
+    const service = createServiceClient()
+    const { data: issuedId } = await service.rpc('scorr_issue_unit_test_session', {
+      p_user_id: userId,
       p_unit_id: unit.id,
       p_attempt_seed: attemptSeed,
       p_mcq_ids: questions.map((q) => q.id),
