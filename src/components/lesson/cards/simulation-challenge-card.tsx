@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useRef, useState } from 'react'
-import { CheckCircle2 } from 'lucide-react'
+import { CheckCircle2, RotateCcw } from 'lucide-react'
 import { SimulationTab, type SimStateSnapshot } from '../simulation-tab'
 import type { SimScenario } from '@/lib/lesson/scenarios'
 
@@ -23,7 +23,15 @@ export function SimulationChallengeCard({
   const [predicted, setPredicted] = useState<number | null>(null)
   const [history, setHistory] = useState<SimStateSnapshot[]>([])
   const [targetHit, setTargetHit] = useState(false)
+  const [resetKey, setResetKey] = useState(0)
   const initialRef = useRef<SimStateSnapshot | null>(null)
+
+  function handleReset() {
+    initialRef.current = null
+    setHistory([])
+    setTargetHit(false)
+    setResetKey((k) => k + 1)
+  }
 
   const handleSimStateChange = useCallback(
     (st: SimStateSnapshot) => {
@@ -53,7 +61,7 @@ export function SimulationChallengeCard({
     [scenario]
   )
 
-  const met = targetHit && (history.length > 0 || predicted !== null)
+  const met = targetHit && history.length > 0
 
   return (
     <div className="scorr-card space-y-4">
@@ -64,17 +72,33 @@ export function SimulationChallengeCard({
         >
           Play · Scenario {scenarioNumber}
         </span>
-        <span
-          className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-extrabold"
-          style={
-            met
-              ? { background: 'var(--green-soft)', color: 'var(--green)' }
-              : { background: 'var(--card2)', color: 'var(--muted)', border: '1px solid var(--line)' }
-          }
-        >
-          {met && <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}
-          {met ? 'Target hit!' : scenario.targetDescription}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-extrabold"
+            style={
+              met
+                ? { background: 'var(--green-soft)', color: 'var(--green)' }
+                : { background: 'var(--card2)', color: 'var(--muted)', border: '1px solid var(--line)' }
+            }
+          >
+            {met && <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}
+            {met ? 'Target hit!' : scenario.targetDescription}
+          </span>
+          <button
+            type="button"
+            onClick={handleReset}
+            aria-label="Reset simulation"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition-colors hover:bg-[var(--card2)]"
+            style={{
+              background: 'var(--card)',
+              border: '1.5px solid var(--line)',
+              color: 'var(--ink)',
+            }}
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Reset</span>
+          </button>
+        </div>
       </div>
 
       {/* One-tap prediction chips inside the scenario */}
@@ -127,6 +151,7 @@ export function SimulationChallengeCard({
         style={{ background: 'var(--card2)', border: '1px solid var(--line)' }}
       >
         <SimulationTab
+          key={`${scenario.id}-${resetKey}`}
           simType={simType}
           lessonTitle={lessonTitle}
           onSimStateChange={handleSimStateChange}
