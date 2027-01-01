@@ -156,13 +156,21 @@ function NumberLineSim({
     }
     ctx.fillText('x (m)', right + 20, midY + 4)
 
-    // Origin marker
+    // Fixed Start marker at x = 0
+    const originPx = toPixel(0)
+    ctx.save()
+    ctx.setLineDash([4, 3])
     ctx.beginPath()
-    ctx.moveTo(toPixel(0), midY - 12)
-    ctx.lineTo(toPixel(0), midY + 12)
-    ctx.strokeStyle = '#0d9488'
-    ctx.lineWidth = 2
+    ctx.moveTo(originPx, midY - 22)
+    ctx.lineTo(originPx, midY + 14)
+    ctx.strokeStyle = '#94a3b8'
+    ctx.lineWidth = 1.5
     ctx.stroke()
+    ctx.restore()
+    ctx.fillStyle = '#64748b'
+    ctx.font = 'bold 9px sans-serif'
+    ctx.textAlign = 'center'
+    ctx.fillText('START', originPx, midY + 34)
 
     // Displacement arrow
     const startPx = toPixel(startPos)
@@ -188,58 +196,104 @@ function NumberLineSim({
       ctx.fillText(`Δx = ${(position - startPos).toFixed(1)} m`, (startPx + curPx) / 2, midY - 42)
     }
 
-    // Dot
+    // Moving object puck (violet with crisp ring — distinct from teal slider)
+    const puckPx = toPixel(position)
     ctx.beginPath()
-    ctx.arc(toPixel(position), midY, 12, 0, Math.PI * 2)
-    ctx.fillStyle = '#0d9488'
+    ctx.arc(puckPx, midY, 15, 0, Math.PI * 2)
+    ctx.fillStyle = '#5b4bd6'
     ctx.fill()
+    ctx.lineWidth = 3
+    ctx.strokeStyle = '#ffffff'
+    ctx.stroke()
     ctx.fillStyle = 'white'
     ctx.font = 'bold 10px sans-serif'
     ctx.textAlign = 'center'
-    ctx.fillText(position.toFixed(0), toPixel(position), midY + 4)
+    ctx.fillText(position.toFixed(0), puckPx, midY + 3.5)
 
   }, [position, startPos])
 
-  const handleSlider = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newPos = Number(e.target.value)
-    const delta = Math.abs(newPos - prevPos.current)
+  const updatePosition = (newPos: number) => {
+    const clamped = Math.max(-10, Math.min(10, Math.round(newPos * 2) / 2))
+    if (clamped === prevPos.current) return
+    const delta = Math.abs(clamped - prevPos.current)
     totalDist.current += delta
-    prevPos.current = newPos
+    prevPos.current = clamped
     setDistance(totalDist.current)
-    setPosition(newPos)
+    setPosition(clamped)
     onChange?.({
-      position: newPos,
-      displacement: newPos - startPos,
+      position: clamped,
+      displacement: clamped - startPos,
       distance: totalDist.current,
     })
     onSimStateChange?.({
       type: 'numberline',
-      position: newPos,
-      displacement: newPos - startPos,
+      position: clamped,
+      displacement: clamped - startPos,
       distance: totalDist.current,
       interacted: true,
     })
+  }
+
+  const handleSlider = (e: React.ChangeEvent<HTMLInputElement>) => {
+    updatePosition(Number(e.target.value))
+  }
+
+  const draggingCanvas = useRef(false)
+  const pointerToPosition = (clientX: number) => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const rect = canvas.getBoundingClientRect()
+    const left = 40
+    const right = rect.width - 40
+    const ratio = (clientX - rect.left - left) / Math.max(1, right - left)
+    updatePosition(ratio * 20 - 10)
   }
 
   return (
     <div className="flex flex-col h-full px-4 py-4 gap-4">
       <div>
         <h3 className="font-semibold text-[var(--ink)] text-sm">Number Line: Position vs Displacement</h3>
-        <p className="text-xs text-[var(--muted)] mt-0.5">Drag the slider to move the object and observe displacement vs. distance.</p>
+        <p className="text-xs text-[var(--muted)] mt-0.5">
+          Drag the <span className="font-bold text-[var(--violet)]">violet puck</span> on the track or use the{' '}
+          <span className="font-bold text-[var(--teal)]">teal slider</span> below.
+        </p>
       </div>
 
-      <canvas ref={canvasRef} className="w-full h-32 rounded-xl bg-[var(--card2)] border border-[var(--line)]" />
-
-      <input
-        type="range"
-        min="-10"
-        max="10"
-        step="0.5"
-        value={position}
-        onChange={handleSlider}
-        aria-label="Position slider in meters from -10 to 10"
-        className="w-full accent-teal-600"
+      <canvas
+        ref={canvasRef}
+        onPointerDown={(e) => {
+          draggingCanvas.current = true
+          e.currentTarget.setPointerCapture(e.pointerId)
+          pointerToPosition(e.clientX)
+        }}
+        onPointerMove={(e) => {
+          if (draggingCanvas.current) pointerToPosition(e.clientX)
+        }}
+        onPointerUp={() => {
+          draggingCanvas.current = false
+        }}
+        onPointerCancel={() => {
+          draggingCanvas.current = false
+        }}
+        className="w-full h-32 rounded-xl bg-[var(--card2)] border border-[var(--line)] cursor-grab active:cursor-grabbing touch-none"
       />
+
+      <div className="rounded-xl border border-[var(--line)] bg-[var(--card2)] px-3.5 py-2.5 space-y-1.5">
+        <div className="flex items-center justify-between text-xs font-bold">
+          <span className="text-[var(--teal)]">Control slider (drag me)</span>
+          <span className="scorr-mono text-[var(--ink)]">x = {position.toFixed(1)} m</span>
+        </div>
+        <input
+          type="range"
+          min="-10"
+          max="10"
+          step="0.5"
+          value={position}
+          onChange={handleSlider}
+          aria-label="Position slider in meters from -10 to 10"
+          className="w-full accent-teal-600 cursor-pointer"
+        />
+      </div>
 
       <div className="grid grid-cols-3 gap-3">
         {[
