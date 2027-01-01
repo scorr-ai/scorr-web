@@ -101,6 +101,14 @@ export function MasteryMap({
             unit.lessons.length > 0
               ? Math.round((unit.completedCount / unit.lessons.length) * 100)
               : 0
+          const targetLesson =
+            unit.lessons.find((l) => !l.isCompleted) ?? unit.lessons[0]
+          const unitActionLabel =
+            unit.completedCount === 0
+              ? 'Start unit →'
+              : unit.completedCount < unit.lessons.length
+                ? 'Continue unit →'
+                : 'Review unit →'
 
           return (
             <div key={unit.id} className="scorr-card">
@@ -120,9 +128,20 @@ export function MasteryMap({
                   {unitPct}%
                 </span>
               </div>
-              <p className="mb-3.5 text-[0.9rem]" style={{ color: 'var(--muted)' }}>
-                {unit.completedCount} of {unit.lessons.length} lessons complete
-              </p>
+              <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[0.9rem]" style={{ color: 'var(--muted)' }}>
+                  {unit.completedCount} of {unit.lessons.length} lessons complete
+                </p>
+                {targetLesson && (
+                  <Link
+                    href={`/learn/${subjectSlug}/${unit.id}/${targetLesson.id}`}
+                    className="inline-flex min-h-[36px] items-center rounded-full px-3 py-1 text-[0.82rem] font-extrabold transition-colors hover:opacity-90"
+                    style={{ background: 'var(--mint)', color: 'var(--teal)' }}
+                  >
+                    {unitActionLabel}
+                  </Link>
+                )}
+              </div>
 
               <div>
                 {unit.lessons.map((lesson) => {

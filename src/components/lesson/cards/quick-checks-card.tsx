@@ -10,7 +10,7 @@ interface QuickChecksCardProps {
   onCompleteChecks: (correctCount: number, totalCount: number) => void
 }
 
-type AnswerState = 'idle' | 'correct' | 'wrong'
+type AnswerState = 'idle' | 'correct' | 'wrong' | 'revealed'
 
 export function QuickChecksCard({
   problems,
@@ -22,6 +22,7 @@ export function QuickChecksCard({
   const [selected, setSelected] = useState<number | null>(null)
   const [answerState, setAnswerState] = useState<AnswerState>('idle')
   const [explanation, setExplanation] = useState('')
+  const [correctIndex, setCorrectIndex] = useState<number | null>(null)
   const [mistakeType, setMistakeType] = useState<string | null>(null)
   const [hintLevel, setHintLevel] = useState<0 | 1 | 2>(0)
   const [loading, setLoading] = useState(false)
@@ -50,17 +51,22 @@ export function QuickChecksCard({
   const hints = Array.isArray(problem.hints) ? problem.hints : []
   const options = problem.options ?? []
 
-  async function handleSubmit() {
-    if (selected === null || loading) return
+  async function handleSubmit(reveal = false) {
+    if ((!reveal && selected === null) || loading) return
     setLoading(true)
     try {
       const res = await fetch('/api/check-answer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ problemId: problem.id, selectedIndex: selected }),
+        body: JSON.stringify(
+          reveal
+            ? { problemId: problem.id, reveal: true }
+            : { problemId: problem.id, selectedIndex: selected }
+        ),
       })
       const data = await res.json()
       setExplanation(data.explanation ?? problem.explanation ?? '')
+      if (typeof data.correctIndex === 'number') setCorrectIndex(data.correctIndex)
 
       const firstAttempt = !attemptedIds.has(problem.id)
       if (firstAttempt) {
@@ -76,7 +82,7 @@ export function QuickChecksCard({
           onXpEarned(5, `quick-check:${problem.id}`)
         }
       } else {
-        setAnswerState('wrong')
+        setAnswerState(reveal ? 'revealed' : 'wrong')
         const diag: string | null =
           data.mistakeType ?? problem.mistake_type ?? problem.concept ?? null
         setMistakeType(diag)
@@ -168,7 +174,10 @@ export function QuickChecksCard({
           if (isSelected && answerState === 'idle') {
             bg = 'var(--mint)'
             border = 'var(--teal-bright)'
-          } else if (answerState === 'correct' && isSelected) {
+          } else if (
+            (answerState === 'correct' && isSelected) ||
+            (answerState === 'revealed' && correctIndex === i)
+          ) {
             bg = 'var(--green-soft)'
             border = 'var(--green)'
             keyBg = 'var(--green)'
@@ -223,13 +232,17 @@ export function QuickChecksCard({
         </div>
       )}
 
-      {answerState === 'wrong' && (
+      {(answerState === 'wrong' || answerState === 'revealed') && (
         <div
           className="max-w-[68ch] space-y-2 rounded-[14px] px-4 py-3.5 text-sm leading-relaxed"
           style={{ background: 'var(--amber-soft)', color: 'var(--ink)' }}
           role="status"
         >
-          <b className="block">Not quite — saved to your mistake notebook</b>
+          <b className="block">
+            {answerState === 'revealed'
+              ? 'Shown — saved to your mistake notebook'
+              : 'Not quite — saved to your mistake notebook'}
+          </b>
           {mistakeType && (
             <p
               className="rounded-xl px-3 py-2 text-xs font-bold"
@@ -244,14 +257,24 @@ export function QuickChecksCard({
 
       {/* Primary Action */}
       {answerState === 'idle' ? (
-        <button
-          type="button"
-          disabled={selected === null || loading}
-          onClick={handleSubmit}
-          className="scorr-btn w-full"
-        >
-          {loading ? 'Checking…' : 'Check Answer'}
-        </button>
+        <div className="flex flex-wrap gap-2.5">
+          <button
+            type="button"
+            disabled={selected === null || loading}
+            onClick={() => handleSubmit(false)}
+            className="scorr-btn flex-1"
+          >
+            {loading ? 'Checking…' : 'Check Answer'}
+          </button>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => handleSubmit(true)}
+            className="scorr-btn scorr-btn-ghost"
+          >
+            I don&apos;t know yet — show me
+          </button>
+        </div>
       ) : (
         <div className="flex flex-wrap gap-2.5">
           {answerState === 'wrong' && (

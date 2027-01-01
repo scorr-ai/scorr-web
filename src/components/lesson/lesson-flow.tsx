@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Flame } from 'lucide-react'
+import { ChevronDown, Flame } from 'lucide-react'
 import type { LessonWithProblems, Problem } from '@/lib/queries/lessons'
-import type { CourseStructure } from '@/lib/queries/course'
+import type { CourseStructure, CourseUnit } from '@/lib/queries/course'
+import { getScenariosForLesson, resolveSimType, type SimScenario } from '@/lib/lesson/scenarios'
 import { ObjectivesCard } from './cards/objectives-card'
 import { PredictCard, type PredictPrompt } from './cards/predict-card'
 import { ConceptBiteCard } from './cards/concept-bite-card'
@@ -23,6 +24,15 @@ interface LessonFlowProps {
   subjectSlug: string
   userInitials: string
 }
+
+type FlowStep =
+  | { kind: 'objectives'; label: string }
+  | { kind: 'predict'; label: string }
+  | { kind: 'sim'; label: string; scenario: SimScenario; scenarioNumber: number }
+  | { kind: 'bite'; label: string; markdown: string; biteIndex: number; checkProblem?: Problem }
+  | { kind: 'checks'; label: string }
+  | { kind: 'frq'; label: string }
+  | { kind: 'finish'; label: string }
 
 function cleanMarkdownText(text: string): string {
   return text
@@ -50,60 +60,21 @@ function extractObjectives(lesson: LessonWithProblems): string[] {
       }
     }
   }
-  if (bullets.length > 0) return bullets.slice(0, 4)
+  if (bullets.length > 0) return bullets.slice(0, 3)
 
   if (lesson.ap_topic === '1.A' || /position/i.test(lesson.title)) {
     return [
-      'Define position, distance, and displacement correctly',
-      'Calculate displacement: Δx = x_f − x_i',
-      'Explain why distance and displacement differ',
-      'Spot which quantity an AP question is asking for',
+      'Define position, distance, and displacement',
+      'Calculate displacement Δx = x_f − x_i',
+      'Spot which quantity an AP question asks for',
     ]
   }
 
-  // Honest generic fallback — never show another lesson's objectives.
   return [
-    `Explain the core idea of ${lesson.title} in your own words`,
-    'Set up AP-style questions with the right quantities, signs, and units',
-    'Spot the common trap in this topic before you calculate',
-    'Answer a past-exam style question and check it against the rubric',
+    `Explain ${lesson.title} in your own words`,
+    'Set up problems with the right signs and units',
+    'Spot the common AP trap before calculating',
   ]
-}
-
-/** Split one markdown section into short bites: max ~5 bullet lines or
- *  ~750 characters of prose per screen, keeping headings/code/tables intact. */
-function chunkSection(section: string): string[] {
-  const blocks = section.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean)
-  if (blocks.length <= 1) return [section]
-
-  const chunks: string[] = []
-  let current: string[] = []
-  let currentChars = 0
-  let currentBullets = 0
-
-  const flush = () => {
-    if (current.length > 0) chunks.push(current.join('\n\n'))
-    current = []
-    currentChars = 0
-    currentBullets = 0
-  }
-
-  for (const block of blocks) {
-    const bulletCount = block.split('\n').filter((l) => /^\s*[-*]\s/.test(l)).length
-    const isHeading = /^#{2,3}\s/.test(block)
-    const wouldOverflow =
-      current.length > 0 &&
-      !isHeading &&
-      (currentChars + block.length > 750 || currentBullets + bulletCount > 5)
-    if (wouldOverflow) flush()
-    current.push(block)
-    currentChars += block.length
-    currentBullets += bulletCount
-    // A long bullet list on its own is already a full bite.
-    if (currentBullets >= 5) flush()
-  }
-  flush()
-  return chunks.length > 0 ? chunks : [section]
 }
 
 function splitConceptBites(conceptNote: string): string[] {
@@ -113,94 +84,43 @@ function splitConceptBites(conceptNote: string): string[] {
     .filter(Boolean)
 
   const bodySections = rawSections.filter((sec, i) => {
-    // Title/objectives intro is covered by the objectives card.
-    if (i === 0 && (sec.startsWith('# ') || /by the end of this lesson/i.test(sec))) return false
-    if (/by the end of this lesson/i.test(sec) && sec.length < 900) return false
+    if (i === 0 && sec.startsWith('# ')) return false
     if (/^##\s*self-check/i.test(sec)) return false
-    if (/^that'?s it for this lesson/i.test(sec)) return false
+    if (/^that's it for this lesson/i.test(sec)) return false
     return true
   })
 
   const bites: string[] = []
   for (const sec of bodySections) {
-    // Split on ## and ### headings so each bite is one idea.
-    const subParts = sec.split(/\n(?=#{2,3}\s)/).map((s) => s.trim()).filter(Boolean)
-    for (const part of subParts) {
-      bites.push(...chunkSection(part))
+    const subParts = sec.split(/\n(?=###\s)/).map((s) => s.trim()).filter(Boolean)
+    if (subParts.length > 1) {
+      for (const part of subParts) bites.push(part)
+    } else {
+      bites.push(sec)
     }
   }
 
-  const cleaned = bites.map((b) => b.trim()).filter((b) => b.length > 0)
-  return cleaned.length > 0 ? cleaned : [conceptNote]
-}
-
-const UNIT1_PREDICT: Record<string, PredictPrompt> = {
-  '1.A': {
-    question:
-      'You walk 8 m east from your front door, then turn around and walk 8 m back west. What is your displacement, and what is your distance?',
-    options: [
-      'Displacement = 0 m, Distance = 16 m',
-      'Displacement = 16 m, Distance = 16 m',
-      'Displacement = 0 m, Distance = 0 m',
-    ],
-    correctIndex: 0,
-    takeaway:
-      'Distance adds every step (8 + 8 = 16 m). Displacement only compares your finish to your start — since you ended where you began, Δx = 0 m.',
-  },
-  '1.B': {
-    question:
-      'A runner covers 100 m in 20 s, then walks back 100 m in 50 s. Her average velocity for the whole trip is…',
-    options: ['About 2.9 m/s', 'Zero — she ends where she started', '5 m/s, her fastest speed'],
-    correctIndex: 1,
-    takeaway:
-      'Average velocity is displacement over time. Displacement is zero, so average velocity is zero — even though her average speed was not.',
-  },
-  '1.C': {
-    question:
-      'A ball thrown straight up reaches its highest point. At that exact instant, its acceleration is…',
-    options: ['Zero — it has stopped', 'Still 9.8 m/s² downward', '9.8 m/s² upward'],
-    correctIndex: 1,
-    takeaway:
-      'Velocity is zero at the top, but gravity never switches off. Acceleration stays 9.8 m/s² downward the whole flight — a classic AP trap.',
-  },
-  '1.D': {
-    question:
-      'A car accelerates from rest at 3 m/s² for 4 s. Which equation gets its displacement directly, with no final velocity needed?',
-    options: ['v = v₀ + at', 'Δx = v₀t + ½at²', 'v² = v₀² + 2aΔx'],
-    correctIndex: 1,
-    takeaway:
-      'Pick the kinematic equation that contains what you know and what you want — and leaves out what you do not have. Here that is Δx = v₀t + ½at².',
-  },
-  '1.E': {
-    question:
-      'Two balls roll off the same table at the same time — one dropped straight down, one launched horizontally. Which hits the floor first?',
-    options: ['The dropped ball', 'The launched ball', 'They land at the same time'],
-    correctIndex: 2,
-    takeaway:
-      'Horizontal and vertical motion are independent. Both balls have the same vertical fall, so they land together — horizontal speed only changes how far they travel.',
-  },
+  return bites.length > 0 ? bites : [conceptNote]
 }
 
 function buildPredictPrompt(lesson: LessonWithProblems): PredictPrompt {
-  if (lesson.ap_topic && UNIT1_PREDICT[lesson.ap_topic]) {
-    return UNIT1_PREDICT[lesson.ap_topic]
-  }
-  if (/position/i.test(lesson.title)) return UNIT1_PREDICT['1.A']
-
   return {
-    question: `Before the definitions: on AP Physics 1 questions about ${lesson.title}, what should you check first?`,
+    question: `Before we dive into ${lesson.title}, what is the most common mistake students make on AP Physics 1 questions about this topic?`,
     options: [
-      'Which formula has the most variables I recognize',
-      'The system, direction/signs, and exactly what quantity is being asked for',
-      'Whether the numbers look like a past-exam question I have seen',
+      'Mixing up direction/signs or forgetting which quantity stays constant',
+      'Always using the same equation regardless of what is constant',
+      'All of the above — checking setup first prevents every one',
     ],
-    correctIndex: 1,
+    correctIndex: 2,
     takeaway:
-      'Top scorers set up first: define the system and positive direction, then name the target quantity. The equation choice gets easy after that.',
+      'Top scorers pause to check their coordinate system, signs, and what the question is actually asking before plugging in numbers.',
   }
 }
 
-type StepKind = 'objectives' | 'predict' | 'bite' | 'sim' | 'checks' | 'frq' | 'finish'
+function getUnitTargetHref(subjectSlug: string, unit: CourseUnit): string {
+  const target = unit.lessons.find((l) => !l.isCompleted) ?? unit.lessons[0]
+  return target ? `/learn/${subjectSlug}/${unit.id}/${target.id}` : '/dashboard'
+}
 
 export function LessonFlow({
   lesson,
@@ -215,77 +135,147 @@ export function LessonFlow({
   const conceptBites = useMemo(() => splitConceptBites(lesson.concept_note), [lesson.concept_note])
   const predictPrompt = useMemo(() => buildPredictPrompt(lesson), [lesson])
 
+  const resolvedSimType = useMemo(
+    () => resolveSimType(lesson.ap_topic, lesson.sim_type),
+    [lesson.ap_topic, lesson.sim_type]
+  )
+  const scenarios = useMemo(
+    () => getScenariosForLesson(lesson.ap_topic, lesson.sim_type),
+    [lesson.ap_topic, lesson.sim_type]
+  )
+
   const quickCheckProblems = useMemo(() => lesson.problems.slice(0, 5), [lesson.problems])
   const inlineCheckPool: Problem[] = useMemo(() => lesson.problems.slice(5), [lesson.problems])
   const bossFrq = lesson.pastExamQuestions[0] ?? null
 
-  // Only include stages this lesson actually has — no empty
-  // "coming soon" screens inflating the step count.
-  const steps = useMemo<StepKind[]>(
-    () => [
-      'objectives',
-      'predict',
-      ...conceptBites.map((): StepKind => 'bite'),
-      ...(lesson.sim_type ? (['sim'] as StepKind[]) : []),
-      ...(quickCheckProblems.length > 0 ? (['checks'] as StepKind[]) : []),
-      ...(bossFrq ? (['frq'] as StepKind[]) : []),
-      'finish',
-    ],
-    [conceptBites, lesson.sim_type, quickCheckProblems.length, bossFrq]
-  )
+  // Interleaved simulation-first step list
+  const steps: FlowStep[] = useMemo(() => {
+    const list: FlowStep[] = [{ kind: 'objectives', label: 'mission' }]
+
+    if (scenarios.length > 0) {
+      // Scenario 1 -> Bite 1 -> Scenario 2 -> Bite 2 -> Scenario 3 -> remaining bites
+      list.push({
+        kind: 'sim',
+        label: 'scenario 1',
+        scenario: scenarios[0],
+        scenarioNumber: 1,
+      })
+      if (conceptBites[0]) {
+        list.push({
+          kind: 'bite',
+          label: 'the idea',
+          markdown: conceptBites[0],
+          biteIndex: 0,
+          checkProblem: inlineCheckPool[0],
+        })
+      }
+      if (scenarios[1]) {
+        list.push({
+          kind: 'sim',
+          label: 'scenario 2',
+          scenario: scenarios[1],
+          scenarioNumber: 2,
+        })
+      }
+      if (conceptBites[1]) {
+        list.push({
+          kind: 'bite',
+          label: 'formula & trap',
+          markdown: conceptBites[1],
+          biteIndex: 1,
+          checkProblem: inlineCheckPool[1],
+        })
+      }
+      if (scenarios[2]) {
+        list.push({
+          kind: 'sim',
+          label: 'scenario 3',
+          scenario: scenarios[2],
+          scenarioNumber: 3,
+        })
+      }
+      for (let i = 2; i < conceptBites.length; i++) {
+        list.push({
+          kind: 'bite',
+          label: 'concept',
+          markdown: conceptBites[i],
+          biteIndex: i,
+          checkProblem: i % 2 === 1 ? inlineCheckPool[Math.floor(i / 2)] : undefined,
+        })
+      }
+    } else {
+      // No simulation: hook -> predict -> bites -> checks -> FRQ -> finish
+      list.push({ kind: 'predict', label: 'predict' })
+      conceptBites.forEach((md, i) => {
+        list.push({
+          kind: 'bite',
+          label: 'concept',
+          markdown: md,
+          biteIndex: i,
+          checkProblem: i % 2 === 1 ? inlineCheckPool[Math.floor(i / 2)] : undefined,
+        })
+      })
+    }
+
+    list.push({ kind: 'checks', label: 'quick checks' })
+    list.push({ kind: 'frq', label: 'boss FRQ' })
+    list.push({ kind: 'finish', label: 'complete' })
+    return list
+  }, [scenarios, conceptBites, inlineCheckPool])
+
   const totalSteps = steps.length
   const [step, setStep] = useState(0)
   const [sessionXp, setSessionXp] = useState(0)
-  const xpSourcesRef = useRef<Set<string>>(new Set())
-  const [newWeakConcepts, setNewWeakConcepts] = useState<string[]>([])
+  const [earnedXpKeys, setEarnedXpKeys] = useState<Set<string>>(new Set())
+  const [weakConcepts, setWeakConcepts] = useState<string[]>(initialWeakConcepts)
   const [checksResult, setChecksResult] = useState({ correct: 0, total: quickCheckProblems.length })
-  const mainRef = useRef<HTMLElement>(null)
-  const firstRenderRef = useRef(true)
+  const [unitMenuOpen, setUnitMenuOpen] = useState(false)
+  const cardTopRef = useRef<HTMLDivElement>(null)
 
-  // Move focus to the new step so keyboard/screen-reader users land on it.
-  useEffect(() => {
-    if (firstRenderRef.current) {
-      firstRenderRef.current = false
-      return
-    }
-    mainRef.current?.focus({ preventScroll: true })
-    window.scrollTo({ top: 0 })
-  }, [step])
-
-  const currentUnit = courseStructure.units.find((u) =>
+  const currentUnitIdx = courseStructure.units.findIndex((u) =>
     u.lessons.some((l) => l.id === lesson.id)
   )
+  const currentUnit = currentUnitIdx >= 0 ? courseStructure.units[currentUnitIdx] : undefined
+  const nextUnit =
+    currentUnitIdx >= 0 && currentUnitIdx + 1 < courseStructure.units.length
+      ? courseStructure.units[currentUnitIdx + 1]
+      : null
+  const otherUnits = courseStructure.units.filter((u) => u.id !== currentUnit?.id)
+
+  const currentStep = steps[step] ?? steps[0]
   const progressPct = Math.round(((step + 1) / totalSteps) * 100)
 
-  /** XP is credited once per source, even if the student goes Back and
-   *  replays a stage (cards remount, so dedupe lives here). */
-  function handleXpEarned(delta: number, source: string) {
-    if (delta <= 0 || xpSourcesRef.current.has(source)) return
-    xpSourcesRef.current.add(source)
+  useEffect(() => {
+    if (step > 0) {
+      cardTopRef.current?.focus({ preventScroll: true })
+    }
+  }, [step])
+
+  function handleXpEarned(delta: number, key?: string) {
+    if (key) {
+      if (earnedXpKeys.has(key)) return
+      setEarnedXpKeys((prev) => new Set(prev).add(key))
+    }
     setSessionXp((prev) => prev + delta)
   }
 
   function handleMistakeFound(diag: string) {
-    setNewWeakConcepts((prev) =>
-      prev.includes(diag) || initialWeakConcepts.includes(diag) ? prev : [...prev, diag]
-    )
+    setWeakConcepts((prev) => (prev.includes(diag) ? prev : [...prev, diag]))
   }
 
   function goNext() {
     setStep((s) => Math.min(totalSteps - 1, s + 1))
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   function goBack() {
     setStep((s) => Math.max(0, s - 1))
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
-
-  const currentKind = steps[Math.min(step, totalSteps - 1)]
-  const biteIndex = step - 2
-  const isFinish = currentKind === 'finish'
 
   return (
     <div className="min-h-screen">
-      {/* Top Bar */}
+      {/* Top Bar with Subject -> Unit Switcher -> Topic */}
       <header
         className="sticky top-0 z-30 border-b backdrop-blur-md"
         style={{
@@ -306,14 +296,49 @@ export function LessonFlow({
             ← Home
           </Link>
 
-          <div className="min-w-0">
+          <div className="relative min-w-0">
             <p className="truncate text-[1rem] font-extrabold leading-tight">
               {courseStructure.subjectTitle}
-            </p>
-            <span className="block truncate text-[0.82rem] font-semibold" style={{ color: 'var(--muted)' }}>
-              {currentUnit?.title ?? 'Unit'}
               {lesson.ap_topic ? ` · Topic ${lesson.ap_topic}` : ''}
-            </span>
+            </p>
+            <button
+              type="button"
+              onClick={() => setUnitMenuOpen((o) => !o)}
+              aria-expanded={unitMenuOpen}
+              className="inline-flex items-center gap-1 text-[0.82rem] font-bold"
+              style={{ color: 'var(--teal)' }}
+            >
+              <span className="truncate">{currentUnit?.title ?? 'Select unit'}</span>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            </button>
+
+            {unitMenuOpen && (
+              <div
+                className="absolute left-0 top-full z-40 mt-2 w-72 rounded-2xl p-2 shadow-xl"
+                style={{
+                  background: 'var(--card)',
+                  border: '1px solid var(--line)',
+                }}
+              >
+                {courseStructure.units.map((u) => (
+                  <Link
+                    key={u.id}
+                    href={getUnitTargetHref(subjectSlug, u)}
+                    onClick={() => setUnitMenuOpen(false)}
+                    className="flex min-h-[44px] items-center justify-between rounded-xl px-3 py-2 text-xs font-bold hover:bg-[var(--card2)]"
+                    style={{
+                      background: u.id === currentUnit?.id ? 'var(--mint)' : 'transparent',
+                      color: 'var(--ink)',
+                    }}
+                  >
+                    <span className="truncate">{u.title}</span>
+                    <span className="shrink-0 pl-2" style={{ color: 'var(--muted)' }}>
+                      {u.completedCount}/{u.lessons.length}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="ml-auto flex items-center gap-2">
@@ -330,16 +355,16 @@ export function LessonFlow({
               style={{ background: 'var(--violet-soft)', color: 'var(--violet)' }}
             >
               <span aria-hidden="true">◆</span>
-              <span>{sessionXp > 0 ? `+${sessionXp} XP earned` : `Up to +${lesson.xp_reward} XP`}</span>
+              <span>+{lesson.xp_reward + sessionXp} XP</span>
             </span>
           </div>
         </div>
       </header>
 
-      {/* 2-Column Prototype Shell (.l2-shell + .l2-grid) */}
+      {/* 2-Column Shell */}
       <div className="mx-auto max-w-[1240px] px-4 pb-14 pt-[26px] min-[901px]:px-6">
         <div className="grid grid-cols-1 items-start gap-7 min-[901px]:grid-cols-[310px_minmax(0,1fr)]">
-          {/* Unit Context Sidebar (sticky on desktop, below card on mobile) */}
+          {/* Unit Context Sidebar */}
           {currentUnit && (
             <aside
               aria-label={`${currentUnit.title} lessons`}
@@ -349,12 +374,9 @@ export function LessonFlow({
               <h3 className="mt-1 text-[1.08rem] font-extrabold">
                 {currentUnit.lessons.length} lessons in this unit
               </h3>
-              <p className="mt-1.5 mb-2.5 text-[0.9rem] leading-[1.5]" style={{ color: 'var(--muted)' }}>
-                Tap any lesson to jump — all units are unlocked.
-              </p>
 
-              <div>
-                {currentUnit.lessons.map((l, lessonIdx) => {
+              <div className="mt-3">
+                {currentUnit.lessons.map((l) => {
                   const isCurrent = l.id === lesson.id
                   return (
                     <Link
@@ -387,7 +409,7 @@ export function LessonFlow({
                               }
                         }
                       >
-                        {lessonIdx + 1}
+                        {l.order_num}
                       </span>
                       <span className="min-w-0">
                         <span className="block text-[0.94rem] font-bold leading-[1.3]">
@@ -413,12 +435,44 @@ export function LessonFlow({
                   )
                 })}
               </div>
+
+              {nextUnit && (
+                <Link
+                  href={getUnitTargetHref(subjectSlug, nextUnit)}
+                  className="mt-3 flex min-h-[44px] items-center justify-between rounded-xl px-3 py-2 text-xs font-extrabold"
+                  style={{ background: 'var(--violet-soft)', color: 'var(--violet)' }}
+                >
+                  <span>Skip to {nextUnit.title} →</span>
+                </Link>
+              )}
+
+              {otherUnits.length > 0 && (
+                <div className="mt-4 pt-3" style={{ borderTop: '1px solid var(--line)' }}>
+                  <p className="text-[0.72rem] font-extrabold uppercase tracking-wider" style={{ color: 'var(--muted)' }}>
+                    Other units
+                  </p>
+                  <div className="mt-2 space-y-1.5">
+                    {otherUnits.map((u) => (
+                      <Link
+                        key={u.id}
+                        href={getUnitTargetHref(subjectSlug, u)}
+                        className="flex min-h-[40px] items-center justify-between rounded-lg px-2 py-1.5 text-xs font-bold hover:bg-[var(--card2)]"
+                        style={{ color: 'var(--ink)' }}
+                      >
+                        <span className="truncate">{u.title}</span>
+                        <span className="shrink-0 pl-2" style={{ color: 'var(--muted)' }}>
+                          {u.completedCount}/{u.lessons.length}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
             </aside>
           )}
 
           {/* Main Card Flow Column */}
-          <main ref={mainRef} tabIndex={-1} className="order-1 min-w-0 outline-none min-[901px]:order-2">
-            {/* Progress Bar + Step Counter */}
+          <main className="order-1 min-w-0 min-[901px]:order-2">
             <div
               className="h-3 overflow-hidden rounded-full"
               style={{ background: 'var(--line)' }}
@@ -437,15 +491,15 @@ export function LessonFlow({
               />
             </div>
             <p
+              aria-live="polite"
               className="mt-2 text-[0.85rem] font-bold"
               style={{ color: 'var(--muted)' }}
-              aria-live="polite"
             >
-              Step {step + 1} of {totalSteps} · about 7 minutes total
+              Step {step + 1} of {totalSteps} · {currentStep.label} · about 7 minutes total
             </p>
 
-            <div className="mt-[18px]">
-              {currentKind === 'objectives' && (
+            <div ref={cardTopRef} tabIndex={-1} className="mt-[18px] focus:outline-none">
+              {currentStep.kind === 'objectives' && (
                 <ObjectivesCard
                   lessonTitle={lesson.title}
                   apTopic={lesson.ap_topic}
@@ -457,33 +511,34 @@ export function LessonFlow({
                 />
               )}
 
-              {currentKind === 'predict' && <PredictCard prompt={predictPrompt} onContinue={goNext} />}
-
-              {currentKind === 'bite' && (
-                <ConceptBiteCard
-                  key={step}
-                  markdownChunk={conceptBites[biteIndex]}
-                  biteIndex={biteIndex}
-                  totalBites={conceptBites.length}
-                  checkProblem={
-                    biteIndex % 2 === 1
-                      ? inlineCheckPool[Math.floor(biteIndex / 2)]
-                      : undefined
-                  }
-                  onContinue={goNext}
-                />
+              {currentStep.kind === 'predict' && (
+                <PredictCard prompt={predictPrompt} onContinue={goNext} />
               )}
 
-              {currentKind === 'sim' && (
+              {currentStep.kind === 'sim' && (
                 <SimulationChallengeCard
-                  simType={lesson.sim_type}
+                  key={currentStep.scenario.id}
+                  simType={resolvedSimType}
                   lessonTitle={lesson.title}
-                  apTopic={lesson.ap_topic}
+                  scenario={currentStep.scenario}
+                  scenarioNumber={currentStep.scenarioNumber}
                   onContinue={goNext}
                 />
               )}
 
-              {currentKind === 'checks' && (
+              {currentStep.kind === 'bite' && (
+                <ConceptBiteCard
+                  key={`bite-${currentStep.biteIndex}`}
+                  markdownChunk={currentStep.markdown}
+                  biteIndex={currentStep.biteIndex}
+                  totalBites={conceptBites.length}
+                  checkProblem={currentStep.checkProblem}
+                  onMistakeFound={handleMistakeFound}
+                  onContinue={goNext}
+                />
+              )}
+
+              {currentStep.kind === 'checks' && (
                 <QuickChecksCard
                   problems={quickCheckProblems}
                   onXpEarned={handleXpEarned}
@@ -495,7 +550,7 @@ export function LessonFlow({
                 />
               )}
 
-              {currentKind === 'frq' && (
+              {currentStep.kind === 'frq' && (
                 <BossFrqCard
                   question={bossFrq}
                   onXpEarned={handleXpEarned}
@@ -503,7 +558,7 @@ export function LessonFlow({
                 />
               )}
 
-              {isFinish && (
+              {currentStep.kind === 'finish' && (
                 <FinishCard
                   lessonId={lesson.id}
                   lessonTitle={lesson.title}
@@ -512,7 +567,7 @@ export function LessonFlow({
                   checksCorrect={checksResult.correct}
                   checksTotal={checksResult.total}
                   streakDays={streakDays}
-                  weakConcepts={newWeakConcepts}
+                  weakConcepts={weakConcepts}
                   podcastUrl={lesson.podcast_url}
                   nextLessonHref={nextLessonHref}
                   nextLessonTitle={nextLessonTitle}
@@ -520,7 +575,7 @@ export function LessonFlow({
               )}
             </div>
 
-            {step > 0 && !isFinish && (
+            {step > 0 && currentStep.kind !== 'finish' && (
               <div className="mt-5 flex gap-3">
                 <button
                   type="button"

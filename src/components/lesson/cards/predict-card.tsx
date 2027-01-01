@@ -16,7 +16,8 @@ interface PredictCardProps {
 
 export function PredictCard({ prompt, onContinue }: PredictCardProps) {
   const [selected, setSelected] = useState<number | null>(null)
-  const answered = selected !== null
+  const [revealed, setRevealed] = useState(false)
+  const answered = selected !== null || revealed
 
   return (
     <div className="scorr-card space-y-5">
@@ -90,6 +91,17 @@ export function PredictCard({ prompt, onContinue }: PredictCardProps) {
           )
         })}
       </div>
+
+      {!answered && (
+        <button
+          type="button"
+          onClick={() => setRevealed(true)}
+          className="min-h-[44px] text-left text-xs font-extrabold"
+          style={{ color: 'var(--violet)' }}
+        >
+          I don&apos;t know yet — show me
+        </button>
+      )}
 
       {answered && (
         <div

@@ -41,9 +41,9 @@ export function ObjectivesCard({
       </div>
 
       <div>
-        <p className="text-[0.98rem] font-extrabold">By the end you can…</p>
-        <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          {objectives.map((obj, idx) => (
+        <p className="text-[0.98rem] font-extrabold">In ~7 minutes you will…</p>
+        <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          {objectives.slice(0, 3).map((obj, idx) => (
             <div
               key={idx}
               className="flex items-start gap-2.5 rounded-[14px] px-3.5 py-3 text-[0.94rem] font-semibold leading-[1.4]"

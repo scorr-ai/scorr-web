@@ -2,6 +2,24 @@
 
 import { useEffect, useRef, useState } from 'react'
 
+export interface SimStateSnapshot {
+  type: string
+  position?: number
+  displacement?: number
+  distance?: number
+  velocity?: number
+  v0?: number
+  accel?: number
+  time?: number
+  finalVelocity?: number
+  angle?: number
+  speed?: number
+  range?: number
+  vx?: number
+  selectedEquation?: string
+  interacted?: boolean
+}
+
 interface NumberLineState {
   position: number
   displacement: number
@@ -12,9 +30,10 @@ interface SimulationTabProps {
   simType: string | null
   lessonTitle: string
   onNumberLineChange?: (state: NumberLineState) => void
+  onSimStateChange?: (state: SimStateSnapshot) => void
 }
 
-export function SimulationTab({ simType, lessonTitle, onNumberLineChange }: SimulationTabProps) {
+export function SimulationTab({ simType, lessonTitle, onNumberLineChange, onSimStateChange }: SimulationTabProps) {
   if (!simType) {
     return (
       <div className="flex flex-col items-center justify-center h-full gap-4 text-center px-8">
@@ -28,10 +47,11 @@ export function SimulationTab({ simType, lessonTitle, onNumberLineChange }: Simu
     )
   }
 
-  if (simType === 'numberline') return <NumberLineSim onChange={onNumberLineChange} />
-  if (simType === 'velocity-graph') return <VelocityGraphSim />
-  if (simType === 'acceleration-graph') return <AccelerationGraphSim />
-  if (simType === 'projectile') return <ProjectileSim />
+  if (simType === 'numberline') return <NumberLineSim onChange={onNumberLineChange} onSimStateChange={onSimStateChange} />
+  if (simType === 'velocity-graph') return <VelocityGraphSim onSimStateChange={onSimStateChange} />
+  if (simType === 'acceleration-graph') return <AccelerationGraphSim onSimStateChange={onSimStateChange} />
+  if (simType === 'kinematic-equations') return <KinematicEquationsSim onSimStateChange={onSimStateChange} />
+  if (simType === 'projectile') return <ProjectileSim onSimStateChange={onSimStateChange} />
   if (simType === 'center-of-mass') return <CenterOfMassSim />
   if (simType === 'incline-fbd') return <InclineFbdSim />
   if (simType === 'third-law-push') return <ThirdLawPushSim />
@@ -46,7 +66,13 @@ export function SimulationTab({ simType, lessonTitle, onNumberLineChange }: Simu
 }
 
 // ─── Number Line Simulation ───────────────────────────────────────────────────
-function NumberLineSim({ onChange }: { onChange?: (state: NumberLineState) => void }) {
+function NumberLineSim({
+  onChange,
+  onSimStateChange,
+}: {
+  onChange?: (state: NumberLineState) => void
+  onSimStateChange?: (state: SimStateSnapshot) => void
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [position, setPosition] = useState(0) // x = 0 to 20
   const [startPos] = useState(0)
@@ -151,6 +177,13 @@ function NumberLineSim({ onChange }: { onChange?: (state: NumberLineState) => vo
       displacement: newPos - startPos,
       distance: totalDist.current,
     })
+    onSimStateChange?.({
+      type: 'numberline',
+      position: newPos,
+      displacement: newPos - startPos,
+      distance: totalDist.current,
+      interacted: true,
+    })
   }
 
   return (
@@ -194,8 +227,17 @@ function NumberLineSim({ onChange }: { onChange?: (state: NumberLineState) => vo
 }
 
 // ─── Velocity Graph Simulation ────────────────────────────────────────────────
-function VelocityGraphSim() {
+function VelocityGraphSim({ onSimStateChange }: { onSimStateChange?: (state: SimStateSnapshot) => void }) {
   const [velocity, setVelocity] = useState(5)
+  useEffect(() => {
+    onSimStateChange?.({
+      type: 'velocity-graph',
+      velocity,
+      time: 5,
+      displacement: velocity * 5,
+      interacted: true,
+    })
+  }, [velocity, onSimStateChange])
   const time = 6
 
   return (
@@ -267,9 +309,19 @@ function VelocityGraphSim() {
 }
 
 // ─── Acceleration Graph Simulation ───────────────────────────────────────────
-function AccelerationGraphSim() {
+function AccelerationGraphSim({ onSimStateChange }: { onSimStateChange?: (state: SimStateSnapshot) => void }) {
   const [v0, setV0] = useState(10)
   const [accel, setAccel] = useState(-2)
+  useEffect(() => {
+    onSimStateChange?.({
+      type: 'acceleration-graph',
+      v0,
+      accel,
+      time: 6,
+      finalVelocity: v0 + accel * 6,
+      interacted: true,
+    })
+  }, [v0, accel, onSimStateChange])
   const t = 4
   const vf = v0 + accel * t
 
@@ -337,10 +389,24 @@ function AccelerationGraphSim() {
 }
 
 // ─── Projectile Motion Simulation ────────────────────────────────────────────
-function ProjectileSim() {
+function ProjectileSim({ onSimStateChange }: { onSimStateChange?: (state: SimStateSnapshot) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [angle, setAngle] = useState(45)
   const [speed, setSpeed] = useState(20)
+  useEffect(() => {
+    const r = (angle * Math.PI) / 180
+    const vx = speed * Math.cos(r)
+    const vy = speed * Math.sin(r)
+    const rng = (vx * 2 * vy) / 9.8
+    onSimStateChange?.({
+      type: 'projectile',
+      angle,
+      speed,
+      range: rng,
+      vx,
+      interacted: true,
+    })
+  }, [angle, speed, onSimStateChange])
   const g = 9.8
 
   const rad = (angle * Math.PI) / 180
@@ -739,6 +805,134 @@ function CircularMotionSim() {
         <div className="bg-[var(--card2)] rounded-xl p-2.5 border border-[var(--line)]">
           <p className="text-[11px] text-[var(--muted)]">Min μ_s (flat)</p>
           <p className="font-bold text-sm text-[var(--ink)]">{minMu.toFixed(2)}</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+
+// ─── Unit 1D Sim: Kinematic Equations ────────────────────────────────────────
+const KINEMATIC_EQUATIONS = [
+  { id: 'no-dx', label: 'v = v₀ + at', missing: 'Δx' },
+  { id: 'no-v', label: 'Δx = v₀t + ½at²', missing: 'v' },
+  { id: 'no-t', label: 'v² = v₀² + 2aΔx', missing: 't' },
+  { id: 'no-a', label: 'Δx = ½(v₀ + v)t', missing: 'a' },
+]
+
+function KinematicEquationsSim({
+  onSimStateChange,
+}: {
+  onSimStateChange?: (state: SimStateSnapshot) => void
+}) {
+  const [selectedEq, setSelectedEq] = useState('no-t')
+  const [v0, setV0] = useState(4)
+  const [accel, setAccel] = useState(2)
+  const [time, setTime] = useState(4)
+
+  const vf = v0 + accel * time
+  const dx = v0 * time + 0.5 * accel * time * time
+
+  useEffect(() => {
+    onSimStateChange?.({
+      type: 'kinematic-equations',
+      selectedEquation: selectedEq,
+      v0,
+      accel,
+      time,
+      finalVelocity: vf,
+      displacement: dx,
+      interacted: true,
+    })
+  }, [selectedEq, v0, accel, time, vf, dx, onSimStateChange])
+
+  return (
+    <div className="flex flex-col h-full px-4 py-4 gap-4 overflow-y-auto">
+      <div>
+        <h3 className="font-semibold text-[var(--ink)] text-sm">
+          Kinematic Equations Picker &amp; Motion Lab
+        </h3>
+        <p className="text-xs text-[var(--muted)]">
+          Pick the equation that matches what&apos;s missing, then adjust v₀, a, and t.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        {KINEMATIC_EQUATIONS.map((eq) => {
+          const active = selectedEq === eq.id
+          return (
+            <button
+              key={eq.id}
+              type="button"
+              onClick={() => setSelectedEq(eq.id)}
+              className="min-h-[44px] rounded-xl px-3 py-2 text-left text-xs font-bold transition-colors"
+              style={{
+                background: active ? 'var(--mint)' : 'var(--card)',
+                border: `1.5px solid ${active ? 'var(--teal-bright)' : 'var(--line)'}`,
+                color: 'var(--ink)',
+              }}
+            >
+              <span className="scorr-mono block text-sm">{eq.label}</span>
+              <span className="text-[11px] font-semibold" style={{ color: 'var(--muted)' }}>
+                Missing: {eq.missing}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+
+      <div className="space-y-2">
+        <div>
+          <label className="text-xs text-[var(--muted)]">Initial velocity v₀: {v0} m/s</label>
+          <input
+            type="range"
+            min="-10"
+            max="20"
+            value={v0}
+            onChange={(e) => setV0(Number(e.target.value))}
+            aria-label="Initial velocity"
+            className="w-full accent-teal-600"
+          />
+        </div>
+        <div>
+          <label className="text-xs text-[var(--muted)]">Acceleration a: {accel} m/s²</label>
+          <input
+            type="range"
+            min="-5"
+            max="5"
+            step="0.5"
+            value={accel}
+            onChange={(e) => setAccel(Number(e.target.value))}
+            aria-label="Acceleration"
+            className="w-full accent-indigo-500"
+          />
+        </div>
+        <div>
+          <label className="text-xs text-[var(--muted)]">Time t: {time} s</label>
+          <input
+            type="range"
+            min="1"
+            max="10"
+            value={time}
+            onChange={(e) => setTime(Number(e.target.value))}
+            aria-label="Time in seconds"
+            className="w-full accent-teal-600"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 text-center">
+        <div className="rounded-xl p-2.5" style={{ background: 'var(--card)', border: '1px solid var(--line)' }}>
+          <p className="text-xs" style={{ color: 'var(--muted)' }}>Final Velocity (v)</p>
+          <p className="scorr-mono font-bold text-sm" style={{ color: 'var(--teal)' }}>
+            {vf.toFixed(1)} m/s
+          </p>
+        </div>
+        <div className="rounded-xl p-2.5" style={{ background: 'var(--card)', border: '1px solid var(--line)' }}>
+          <p className="text-xs" style={{ color: 'var(--muted)' }}>Displacement (Δx)</p>
+          <p className="scorr-mono font-bold text-sm" style={{ color: 'var(--violet)' }}>
+            {dx.toFixed(1)} m
+          </p>
         </div>
       </div>
     </div>

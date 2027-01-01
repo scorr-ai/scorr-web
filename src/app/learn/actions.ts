@@ -15,6 +15,14 @@ export async function completeLessonAction(
   } = await supabase.auth.getUser()
   if (!user) return { error: 'Unauthorized' }
 
+  // Ensure a profiles row exists (progress.user_id and daily_activity.user_id FK to profiles.id)
+  await supabase
+    .from('profiles')
+    .upsert(
+      { id: user.id, email: user.email ?? null },
+      { onConflict: 'id', ignoreDuplicates: true }
+    )
+
   const { data: existing } = await supabase
     .from('progress')
     .select('completed, xp_earned, score, weak_concepts')
