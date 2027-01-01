@@ -217,11 +217,15 @@ export function LessonFlow({
       })
     }
 
-    list.push({ kind: 'checks', label: 'quick checks' })
-    list.push({ kind: 'frq', label: 'boss FRQ' })
+    if (quickCheckProblems.length > 0) {
+      list.push({ kind: 'checks', label: 'quick checks' })
+    }
+    if (bossFrq) {
+      list.push({ kind: 'frq', label: 'boss FRQ' })
+    }
     list.push({ kind: 'finish', label: 'complete' })
     return list
-  }, [scenarios, conceptBites, inlineCheckPool])
+  }, [scenarios, conceptBites, inlineCheckPool, quickCheckProblems.length, bossFrq])
 
   const totalSteps = steps.length
   const [step, setStep] = useState(0)
@@ -230,7 +234,26 @@ export function LessonFlow({
   const [weakConcepts, setWeakConcepts] = useState<string[]>(initialWeakConcepts)
   const [checksResult, setChecksResult] = useState({ correct: 0, total: quickCheckProblems.length })
   const [unitMenuOpen, setUnitMenuOpen] = useState(false)
+  const unitMenuRef = useRef<HTMLDivElement>(null)
   const cardTopRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!unitMenuOpen) return
+    function handleOutside(e: MouseEvent) {
+      if (unitMenuRef.current && !unitMenuRef.current.contains(e.target as Node)) {
+        setUnitMenuOpen(false)
+      }
+    }
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setUnitMenuOpen(false)
+    }
+    document.addEventListener('mousedown', handleOutside)
+    document.addEventListener('keydown', handleKey)
+    return () => {
+      document.removeEventListener('mousedown', handleOutside)
+      document.removeEventListener('keydown', handleKey)
+    }
+  }, [unitMenuOpen])
 
   const currentUnitIdx = courseStructure.units.findIndex((u) =>
     u.lessons.some((l) => l.id === lesson.id)
@@ -296,21 +319,27 @@ export function LessonFlow({
             ← Home
           </Link>
 
-          <div className="relative min-w-0">
-            <p className="truncate text-[1rem] font-extrabold leading-tight">
-              {courseStructure.subjectTitle}
-              {lesson.ap_topic ? ` · Topic ${lesson.ap_topic}` : ''}
-            </p>
+          <div ref={unitMenuRef} className="relative flex min-w-0 flex-wrap items-center gap-1.5 text-[0.92rem] font-extrabold">
+            <span className="truncate">{courseStructure.subjectTitle}</span>
+            <span aria-hidden="true" style={{ color: 'var(--muted)' }}>→</span>
             <button
               type="button"
               onClick={() => setUnitMenuOpen((o) => !o)}
               aria-expanded={unitMenuOpen}
-              className="inline-flex items-center gap-1 text-[0.82rem] font-bold"
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 py-1 text-[0.86rem] font-bold hover:bg-[var(--card2)]"
               style={{ color: 'var(--teal)' }}
             >
               <span className="truncate">{currentUnit?.title ?? 'Select unit'}</span>
               <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             </button>
+            {lesson.ap_topic && (
+              <>
+                <span aria-hidden="true" style={{ color: 'var(--muted)' }}>→</span>
+                <span className="truncate text-[0.86rem]" style={{ color: 'var(--muted)' }}>
+                  Topic {lesson.ap_topic}
+                </span>
+              </>
+            )}
 
             {unitMenuOpen && (
               <div
@@ -355,7 +384,11 @@ export function LessonFlow({
               style={{ background: 'var(--violet-soft)', color: 'var(--violet)' }}
             >
               <span aria-hidden="true">◆</span>
-              <span>+{lesson.xp_reward + sessionXp} XP</span>
+              <span>
+                {sessionXp > 0
+                  ? `+${sessionXp} XP earned`
+                  : `Up to +${lesson.xp_reward} XP`}
+              </span>
             </span>
           </div>
         </div>

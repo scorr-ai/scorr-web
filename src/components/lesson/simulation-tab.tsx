@@ -14,9 +14,21 @@ export interface SimStateSnapshot {
   finalVelocity?: number
   angle?: number
   speed?: number
+  cliffHeight?: number
+  timeOfFlight?: number
   range?: number
   vx?: number
   selectedEquation?: string
+  xcm?: number
+  m1?: number
+  m2?: number
+  fn?: number
+  fg?: number
+  force?: number
+  aA?: number
+  aB?: number
+  fc?: number
+  ac?: number
   interacted?: boolean
 }
 
@@ -52,11 +64,11 @@ export function SimulationTab({ simType, lessonTitle, onNumberLineChange, onSimS
   if (simType === 'acceleration-graph') return <AccelerationGraphSim onSimStateChange={onSimStateChange} />
   if (simType === 'kinematic-equations') return <KinematicEquationsSim onSimStateChange={onSimStateChange} />
   if (simType === 'projectile') return <ProjectileSim onSimStateChange={onSimStateChange} />
-  if (simType === 'center-of-mass') return <CenterOfMassSim />
-  if (simType === 'incline-fbd') return <InclineFbdSim />
-  if (simType === 'third-law-push') return <ThirdLawPushSim />
-  if (simType === 'atwood-machine') return <AtwoodMachineSim />
-  if (simType === 'circular-motion') return <CircularMotionSim />
+  if (simType === 'center-of-mass') return <CenterOfMassSim onSimStateChange={onSimStateChange} />
+  if (simType === 'incline-fbd') return <InclineFbdSim onSimStateChange={onSimStateChange} />
+  if (simType === 'third-law-push') return <ThirdLawPushSim onSimStateChange={onSimStateChange} />
+  if (simType === 'atwood-machine') return <AtwoodMachineSim onSimStateChange={onSimStateChange} />
+  if (simType === 'circular-motion') return <CircularMotionSim onSimStateChange={onSimStateChange} />
 
   return (
     <div className="flex items-center justify-center h-full text-[var(--muted)] text-sm">
@@ -228,14 +240,13 @@ function NumberLineSim({
 
 // ─── Velocity Graph Simulation ────────────────────────────────────────────────
 function VelocityGraphSim({ onSimStateChange }: { onSimStateChange?: (state: SimStateSnapshot) => void }) {
-  const [velocity, setVelocity] = useState(5)
+  const [velocity, setVelocity] = useState(2)
   useEffect(() => {
     onSimStateChange?.({
       type: 'velocity-graph',
       velocity,
       time: 5,
       displacement: velocity * 5,
-      interacted: true,
     })
   }, [velocity, onSimStateChange])
   const time = 6
@@ -310,8 +321,8 @@ function VelocityGraphSim({ onSimStateChange }: { onSimStateChange?: (state: Sim
 
 // ─── Acceleration Graph Simulation ───────────────────────────────────────────
 function AccelerationGraphSim({ onSimStateChange }: { onSimStateChange?: (state: SimStateSnapshot) => void }) {
-  const [v0, setV0] = useState(10)
-  const [accel, setAccel] = useState(-2)
+  const [v0, setV0] = useState(0)
+  const [accel, setAccel] = useState(2)
   useEffect(() => {
     onSimStateChange?.({
       type: 'acceleration-graph',
@@ -319,7 +330,6 @@ function AccelerationGraphSim({ onSimStateChange }: { onSimStateChange?: (state:
       accel,
       time: 6,
       finalVelocity: v0 + accel * 6,
-      interacted: true,
     })
   }, [v0, accel, onSimStateChange])
   const t = 4
@@ -391,30 +401,31 @@ function AccelerationGraphSim({ onSimStateChange }: { onSimStateChange?: (state:
 // ─── Projectile Motion Simulation ────────────────────────────────────────────
 function ProjectileSim({ onSimStateChange }: { onSimStateChange?: (state: SimStateSnapshot) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [angle, setAngle] = useState(45)
+  const [angle, setAngle] = useState(30)
   const [speed, setSpeed] = useState(20)
-  useEffect(() => {
-    const r = (angle * Math.PI) / 180
-    const vx = speed * Math.cos(r)
-    const vy = speed * Math.sin(r)
-    const rng = (vx * 2 * vy) / 9.8
-    onSimStateChange?.({
-      type: 'projectile',
-      angle,
-      speed,
-      range: rng,
-      vx,
-      interacted: true,
-    })
-  }, [angle, speed, onSimStateChange])
+  const [cliffHeight, setCliffHeight] = useState(0)
+  const [interacted, setInteracted] = useState(false)
   const g = 9.8
 
   const rad = (angle * Math.PI) / 180
   const v0x = speed * Math.cos(rad)
   const v0y = speed * Math.sin(rad)
-  const timeOfFlight = (2 * v0y) / g
-  const maxHeight = (v0y * v0y) / (2 * g)
+  const timeOfFlight = (v0y + Math.sqrt(v0y * v0y + 2 * g * cliffHeight)) / g
+  const maxHeight = cliffHeight + (v0y * v0y) / (2 * g)
   const range = v0x * timeOfFlight
+
+  useEffect(() => {
+    onSimStateChange?.({
+      type: 'projectile',
+      angle,
+      speed,
+      cliffHeight,
+      timeOfFlight,
+      range,
+      vx: v0x,
+      interacted,
+    })
+  }, [angle, speed, cliffHeight, timeOfFlight, range, v0x, interacted, onSimStateChange])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -491,22 +502,28 @@ function ProjectileSim({ onSimStateChange }: { onSimStateChange?: (state: SimSta
 
       <canvas ref={canvasRef} className="w-full h-36 rounded-xl bg-[var(--card2)] border border-[var(--line)]"/>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-3 gap-3">
         <div>
           <label className="text-xs text-[var(--muted)]">Angle: {angle}°</label>
-          <input type="range" min="5" max="85" value={angle} onChange={e => setAngle(Number(e.target.value))} className="w-full accent-indigo-500"/>
+          <input type="range" min="0" max="85" value={angle} onChange={e => { setAngle(Number(e.target.value)); setInteracted(true) }} className="w-full accent-indigo-500"/>
         </div>
         <div>
           <label className="text-xs text-[var(--muted)]">Speed: {speed} m/s</label>
-          <input type="range" min="5" max="30" value={speed} onChange={e => setSpeed(Number(e.target.value))} className="w-full accent-teal-600"/>
+          <input type="range" min="5" max="30" value={speed} onChange={e => { setSpeed(Number(e.target.value)); setInteracted(true) }} className="w-full accent-teal-600"/>
+        </div>
+        <div>
+          <label className="text-xs text-[var(--muted)]">Cliff: {cliffHeight} m</label>
+          <input type="range" min="0" max="20" value={cliffHeight} onChange={e => { setCliffHeight(Number(e.target.value)); setInteracted(true) }} className="w-full accent-amber-500"/>
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 text-center">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
         {[
           { label: 'Max Height', value: `${maxHeight.toFixed(1)} m` },
-          { label: 'Time of Flight', value: `${timeOfFlight.toFixed(2)} s` },
+          { label: 'Fall / Flight Time', value: `${timeOfFlight.toFixed(2)} s` },
           { label: 'Range', value: `${range.toFixed(1)} m` },
+          { label: 'Apex vₓ', value: `${v0x.toFixed(1)} m/s ≠ 0` },
+          { label: 'Apex vᵧ', value: '0.0 m/s' },
         ].map(({ label, value }) => (
           <div key={label} className="bg-[var(--card2)] rounded-xl p-2.5 border border-[var(--line)]">
             <p className="text-xs text-[var(--muted)]">{label}</p>
@@ -523,13 +540,16 @@ function ProjectileSim({ onSimStateChange }: { onSimStateChange?: (state: SimSta
 }
 
 // ─── Unit 2 Sim 1: Center of Mass ─────────────────────────────────────────────
-function CenterOfMassSim() {
+function CenterOfMassSim({ onSimStateChange }: { onSimStateChange?: (state: SimStateSnapshot) => void }) {
   const [m1, setM1] = useState(2)
   const [m2, setM2] = useState(6)
   const [x1, setX1] = useState(1)
   const [x2, setX2] = useState(5)
 
   const xcm = (m1 * x1 + m2 * x2) / (m1 + m2)
+  useEffect(() => {
+    onSimStateChange?.({ type: 'center-of-mass', m1, m2, xcm })
+  }, [m1, m2, xcm, onSimStateChange])
   const toSvgX = (x: number) => 40 + (x / 6) * 280
 
   return (
@@ -584,7 +604,7 @@ function CenterOfMassSim() {
 }
 
 // ─── Unit 2 Sim 2: Inclined Plane FBD ─────────────────────────────────────────
-function InclineFbdSim() {
+function InclineFbdSim({ onSimStateChange }: { onSimStateChange?: (state: SimStateSnapshot) => void }) {
   const [angle, setAngle] = useState(30)
   const [mass, setMass] = useState(5)
   const g = 10
@@ -592,6 +612,10 @@ function InclineFbdSim() {
   const fg = mass * g
   const fn = fg * Math.cos(rad)
   const fpar = fg * Math.sin(rad)
+
+  useEffect(() => {
+    onSimStateChange?.({ type: 'incline-fbd', angle, fn, fg })
+  }, [angle, fn, fg, onSimStateChange])
 
   return (
     <div className="flex flex-col h-full px-4 py-4 gap-4 overflow-y-auto">
@@ -640,13 +664,17 @@ function InclineFbdSim() {
 }
 
 // ─── Unit 2 Sim 3: Newton's Third Law Push ────────────────────────────────────
-function ThirdLawPushSim() {
+function ThirdLawPushSim({ onSimStateChange }: { onSimStateChange?: (state: SimStateSnapshot) => void }) {
   const [mA, setMA] = useState(4)
   const [mB, setMB] = useState(2)
   const [force, setForce] = useState(24)
 
   const aA = force / mA
   const aB = force / mB
+
+  useEffect(() => {
+    onSimStateChange?.({ type: 'third-law-push', force, aA, aB })
+  }, [force, aA, aB, onSimStateChange])
 
   return (
     <div className="flex flex-col h-full px-4 py-4 gap-4 overflow-y-auto">
@@ -698,13 +726,17 @@ function ThirdLawPushSim() {
 }
 
 // ─── Unit 2 Sim 4: Atwood Machine ─────────────────────────────────────────────
-function AtwoodMachineSim() {
+function AtwoodMachineSim({ onSimStateChange }: { onSimStateChange?: (state: SimStateSnapshot) => void }) {
   const [m1, setM1] = useState(3)
   const [m2, setM2] = useState(5)
   const g = 10
   const accel = Math.abs(m2 - m1) * g / (m1 + m2)
   const tension = (2 * m1 * m2 * g) / (m1 + m2)
   const heavier = m2 > m1 ? 'm₂ moves down' : m1 > m2 ? 'm₁ moves down' : 'Balanced (a = 0)'
+
+  useEffect(() => {
+    onSimStateChange?.({ type: 'atwood-machine', m1, m2, accel })
+  }, [m1, m2, accel, onSimStateChange])
 
   return (
     <div className="flex flex-col h-full px-4 py-4 gap-4 overflow-y-auto">
@@ -752,7 +784,7 @@ function AtwoodMachineSim() {
 }
 
 // ─── Unit 2 Sim 5: Uniform Circular Motion ────────────────────────────────────
-function CircularMotionSim() {
+function CircularMotionSim({ onSimStateChange }: { onSimStateChange?: (state: SimStateSnapshot) => void }) {
   const [speed, setSpeed] = useState(12)
   const [radius, setRadius] = useState(40)
   const [mass, setMass] = useState(1000)
@@ -760,6 +792,10 @@ function CircularMotionSim() {
   const ac = (speed * speed) / radius
   const fc = mass * ac
   const minMu = ac / 10
+
+  useEffect(() => {
+    onSimStateChange?.({ type: 'circular-motion', speed, fc, ac })
+  }, [speed, fc, ac, onSimStateChange])
 
   return (
     <div className="flex flex-col h-full px-4 py-4 gap-4 overflow-y-auto">
@@ -825,7 +861,7 @@ function KinematicEquationsSim({
 }: {
   onSimStateChange?: (state: SimStateSnapshot) => void
 }) {
-  const [selectedEq, setSelectedEq] = useState('no-t')
+  const [selectedEq, setSelectedEq] = useState('no-vf')
   const [v0, setV0] = useState(4)
   const [accel, setAccel] = useState(2)
   const [time, setTime] = useState(4)
@@ -842,7 +878,6 @@ function KinematicEquationsSim({
       time,
       finalVelocity: vf,
       displacement: dx,
-      interacted: true,
     })
   }, [selectedEq, v0, accel, time, vf, dx, onSimStateChange])
 

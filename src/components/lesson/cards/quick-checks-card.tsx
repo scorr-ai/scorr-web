@@ -104,6 +104,7 @@ export function QuickChecksCard({
     }
     setIdx((i) => i + 1)
     setSelected(null)
+    setCorrectIndex(null)
     setAnswerState('idle')
     setExplanation('')
     setMistakeType(null)

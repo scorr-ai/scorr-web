@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { CheckCircle2 } from 'lucide-react'
 import { SimulationTab, type SimStateSnapshot } from '../simulation-tab'
 import type { SimScenario } from '@/lib/lesson/scenarios'
@@ -22,12 +22,15 @@ export function SimulationChallengeCard({
 }: SimulationChallengeCardProps) {
   const [predicted, setPredicted] = useState<number | null>(null)
   const [history, setHistory] = useState<SimStateSnapshot[]>([])
-  const [latest, setLatest] = useState<SimStateSnapshot | null>(null)
   const [targetHit, setTargetHit] = useState(false)
+  const initialRef = useRef<SimStateSnapshot | null>(null)
 
   const handleSimStateChange = useCallback(
     (st: SimStateSnapshot) => {
-      setLatest(st)
+      if (!initialRef.current) {
+        initialRef.current = st
+        return
+      }
       setHistory((prev) => {
         const next = [...prev.slice(-20), st]
         if (scenario.checkSuccess(st, next)) {
@@ -39,7 +42,7 @@ export function SimulationChallengeCard({
     [scenario]
   )
 
-  const met = targetHit || (latest ? scenario.checkSuccess(latest, history) : false)
+  const met = targetHit && (history.length > 0 || predicted !== null)
 
   return (
     <div className="scorr-card space-y-4">

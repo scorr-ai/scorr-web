@@ -115,7 +115,9 @@ export function PredictCard({ prompt, onContinue }: PredictCardProps) {
           <b className="mb-1 block">
             {selected === prompt.correctIndex
               ? 'Exactly right.'
-              : 'Good guess — here is the key idea:'}
+              : selected === null
+                ? 'Here is the key idea:'
+                : 'Good guess — here is the key idea:'}
           </b>
           {prompt.takeaway}
         </div>

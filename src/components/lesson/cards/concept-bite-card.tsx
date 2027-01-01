@@ -68,7 +68,7 @@ export function ConceptBiteCard({
   return (
     <div className="scorr-card space-y-5">
       <div className="max-w-[68ch] overflow-x-hidden">
-        <ConceptNoteRenderer conceptNote={markdownChunk} />
+        <ConceptNoteRenderer conceptNote={markdownChunk} variant="bite" />
       </div>
 
       {checkProblem && Array.isArray(checkProblem.options) && checkProblem.options.length >= 2 && (
@@ -80,7 +80,7 @@ export function ConceptBiteCard({
           <p className="max-w-[68ch] text-sm font-bold" style={{ color: 'var(--ink)' }}>
             {checkProblem.question.replace(/^\[FRQ\]\s*/, '')}
           </p>
-          <div className="space-y-2">
+          <div className="space-y-2" role="radiogroup" aria-label="Pulse check options">
             {checkProblem.options.map((opt, idx) => {
               const isSelected = selected === idx
               const isCorrectOption = result?.correctIndex === idx
@@ -103,6 +103,8 @@ export function ConceptBiteCard({
                 <button
                   key={idx}
                   type="button"
+                  role="radio"
+                  aria-checked={isSelected}
                   disabled={checking || result !== null}
                   onClick={() => submitOrReveal(idx, false)}
                   className="flex min-h-[44px] w-full items-center gap-2.5 rounded-[14px] px-3.5 py-2.5 text-left text-sm font-semibold transition-colors"

@@ -92,10 +92,12 @@ const UNIT_1_SCENARIOS: Record<string, SimScenario[]> = {
       predictQuestion: 'To reach the highest final velocity, how should v₀ and a point?',
       predictOptions: ['Same direction', 'Opposite directions'],
       predictCorrectIndex: 0,
-      instruction: 'Set positive v₀ and positive acceleration, then try a = 0.',
-      targetDescription: 'Reach final velocity ≥ 30 m/s',
-      checkSuccess: (s) => (s.finalVelocity ?? 0) >= 30,
-      takeaway: 'Same-sign v and a means speeding up.',
+      instruction: 'Reach final velocity ≥ 30 m/s, then brake to v_f ≈ 0 m/s.',
+      targetDescription: 'Reach v_f ≥ 30 m/s, then brake to 0 m/s',
+      checkSuccess: (_s, h) =>
+        h.some((x) => (x.finalVelocity ?? 0) >= 30) &&
+        h.some((x) => Math.abs(x.finalVelocity ?? 99) <= 1),
+      takeaway: 'Same-sign v and a speeds you up; opposite-sign brakes you to zero.',
     },
     {
       id: '1c-s2',
@@ -141,13 +143,15 @@ const UNIT_1_SCENARIOS: Record<string, SimScenario[]> = {
     },
     {
       id: '1d-s3',
-      predictQuestion: 'If you know v₀, a, and t, how does Δx change when you double t from rest?',
-      predictOptions: ['Doubles (2×)', 'Quadruples (4×)'],
-      predictCorrectIndex: 1,
-      instruction: 'Set v₀ = 0, a = 2 m/s², and t = 6 s.',
-      targetDescription: 'Achieve Δx ≥ 36 m with v₀ = 0',
-      checkSuccess: (s) => (s.v0 ?? 1) === 0 && (s.displacement ?? 0) >= 36,
-      takeaway: 'From rest, Δx = ½at² grows with t² — doubling time quadruples distance.',
+      predictQuestion: 'You know v₀, v, and a, and need Δx. What is the clean two-step path?',
+      predictOptions: ['Find t with v = v₀ + at, then Δx', 'Guess Δx without time'],
+      predictCorrectIndex: 0,
+      instruction: 'Pick v = v₀ + at first to find t, then switch to Δx = v₀t + ½at².',
+      targetDescription: 'Use v = v₀ + at, then Δx = v₀t + ½at²',
+      checkSuccess: (_s, h) =>
+        h.some((x) => x.selectedEquation === 'no-dx') &&
+        h.some((x) => x.selectedEquation === 'no-vf'),
+      takeaway: 'Two-step problems chain equations: solve for t first, then plug into Δx.',
     },
   ],
   '1.E': [
@@ -173,23 +177,72 @@ const UNIT_1_SCENARIOS: Record<string, SimScenario[]> = {
     },
     {
       id: '1e-s3',
-      predictQuestion: 'If you increase launch speed, what happens to range?',
-      predictOptions: ['Increases', 'Stays the same'],
+      predictQuestion: 'Launch horizontally (0°) off a cliff. If you double horizontal speed, what happens to fall time?',
+      predictOptions: ['Stays the same', 'Doubles'],
       predictCorrectIndex: 0,
-      instruction: 'Increase speed to ≥ 25 m/s.',
-      targetDescription: 'Reach range ≥ 50 m',
-      checkSuccess: (s) => (s.range ?? 0) >= 50,
-      takeaway: 'Faster horizontal speed covers more ground during the flight.',
+      instruction: 'Set Angle = 0°, Cliff ≥ 10 m, then test two different speeds and watch Fall Time.',
+      targetDescription: 'Angle 0°, Cliff ≥ 10 m, test 2 speeds',
+      checkSuccess: (_s, h) => {
+        const cliffHits = h.filter((x) => (x.angle ?? 99) === 0 && (x.cliffHeight ?? 0) >= 10)
+        return cliffHits.length >= 2 && new Set(cliffHits.map((x) => x.speed)).size >= 2
+      },
+      takeaway: 'Horizontal and vertical motion are independent: speed changes range, not fall time!',
     },
   ],
 }
 
-const UNIT_2_SINGLE_CHALLENGE: Record<string, string> = {
-  'center-of-mass': 'Balance the system with unequal masses and watch x_cm shift.',
-  'incline-fbd': 'Find the angle where normal force F_N drops to half the weight.',
-  'third-law-push': 'Push harder and watch both forces grow equally.',
-  'atwood-machine': 'Make the system barely accelerate, then speed it up.',
-  'circular-motion': 'Double the speed and watch centripetal force F_c quadruple.',
+const UNIT_2_SCENARIOS: Record<string, SimScenario> = {
+  'center-of-mass': {
+    id: 'center-of-mass-s1',
+    predictQuestion: 'If you make mass m₂ much heavier than m₁, which way does the center of mass shift?',
+    predictOptions: ['Toward m₂', 'Toward m₁', 'Stays in the middle'],
+    predictCorrectIndex: 0,
+    instruction: 'Make m₁ and m₂ unequal and shift x_cm past 4.0 m.',
+    targetDescription: 'Shift x_cm ≥ 4.0 m with unequal masses',
+    checkSuccess: (s) => (s.xcm ?? 0) >= 4.0 && s.m1 !== s.m2,
+    takeaway: 'Center of mass always pulls closer to the heavier mass.',
+  },
+  'incline-fbd': {
+    id: 'incline-fbd-s1',
+    predictQuestion: 'As you tilt a ramp steeper (larger θ), what happens to normal force F_N?',
+    predictOptions: ['Decreases (mg cos θ)', 'Increases (mg sin θ)'],
+    predictCorrectIndex: 0,
+    instruction: 'Steepen the ramp until F_N drops to half of weight (θ ≥ 60°).',
+    targetDescription: 'Reach F_N ≤ 0.5 × F_g (θ ≥ 60°)',
+    checkSuccess: (s) => (s.fg ?? 1) > 0 && (s.fn ?? 999) <= (s.fg ?? 0) * 0.51,
+    takeaway: 'F_N = mg cos θ shrinks as θ grows, while mg sin θ pulls down the ramp.',
+  },
+  'third-law-push': {
+    id: 'third-law-push-s1',
+    predictQuestion: 'A heavy skater and a light skater push off each other. Who feels the larger force?',
+    predictOptions: ['Both feel the exact same force', 'The lighter skater'],
+    predictCorrectIndex: 0,
+    instruction: 'Increase the push force to ≥ 40 N and compare a_A and a_B.',
+    targetDescription: 'Set push force ≥ 40 N',
+    checkSuccess: (s) => (s.force ?? 0) >= 40,
+    takeaway: 'Third-law pairs are always equal in magnitude; smaller mass just gets larger acceleration.',
+  },
+  'atwood-machine': {
+    id: 'atwood-machine-s1',
+    predictQuestion: 'In an Atwood machine, when is acceleration zero?',
+    predictOptions: ['When m₁ = m₂', 'When m₂ is twice m₁'],
+    predictCorrectIndex: 0,
+    instruction: 'Balance m₁ = m₂ for a = 0, then make them unequal to accelerate.',
+    targetDescription: 'Hit a = 0 (m₁ = m₂) and a ≥ 2 m/s²',
+    checkSuccess: (_s, h) =>
+      h.some((x) => (x.accel ?? 99) === 0) && h.some((x) => (x.accel ?? 0) >= 2),
+    takeaway: 'Net force is (m₂ − m₁)g, so balanced masses give a = 0.',
+  },
+  'circular-motion': {
+    id: 'circular-motion-s1',
+    predictQuestion: 'If you double the speed v on the same curve, what happens to centripetal force F_c?',
+    predictOptions: ['Quadruples (4×)', 'Doubles (2×)'],
+    predictCorrectIndex: 0,
+    instruction: 'Increase speed to ≥ 24 m/s and watch F_c.',
+    targetDescription: 'Reach speed ≥ 24 m/s',
+    checkSuccess: (s) => (s.speed ?? 0) >= 24,
+    takeaway: 'F_c = mv²/r depends on v², so doubling speed quadruples the required grip.',
+  },
 }
 
 export function getScenariosForLesson(
@@ -212,20 +265,9 @@ export function getScenariosForLesson(
   }
   if (bySim[resolved]) return bySim[resolved]
 
-  const unit2Copy = UNIT_2_SINGLE_CHALLENGE[resolved]
-  if (unit2Copy) {
-    return [
-      {
-        id: `${resolved}-s1`,
-        predictQuestion: 'Before adjusting the sliders, predict what happens when you change the main parameter.',
-        predictOptions: ['It changes proportionally', 'It stays constant'],
-        predictCorrectIndex: 0,
-        instruction: unit2Copy,
-        targetDescription: unit2Copy,
-        checkSuccess: () => true,
-        takeaway: 'Nice exploration — keep these relationships in mind for the quick checks.',
-      },
-    ]
+  const unit2Scenario = UNIT_2_SCENARIOS[resolved]
+  if (unit2Scenario) {
+    return [unit2Scenario]
   }
 
   return []
