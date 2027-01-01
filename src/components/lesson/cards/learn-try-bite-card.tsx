@@ -73,9 +73,9 @@ export function LearnTryBiteCard({
               }
         ),
       })
-      const data = await res.json()
-      if (!res.ok) {
-        setErrorMsg(data.error ?? 'Could not check answer right now.')
+      const data = await res.json().catch(() => null)
+      if (!res.ok || !data) {
+        setErrorMsg(data?.error ?? `Server error (${res.status}) — please try again.`)
         return
       }
       const isFirstTry = !attempted
