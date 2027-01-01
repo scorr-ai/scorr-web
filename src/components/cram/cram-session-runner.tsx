@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import type { PastExamQuestion, Problem } from '@/lib/queries/lessons'
 import type { CramPlan } from '@/lib/cram/cram-plan'
@@ -44,7 +44,10 @@ export function CramSessionRunner({
   const [answeredProblems, setAnsweredProblems] = useState<
     Record<string, { problemId: string; selectedIndex: number | null; revealed: boolean }>
   >({})
-  const [frqAnswerText, setFrqAnswerText] = useState('')
+  const answeredRef = useRef<
+    Record<string, { problemId: string; selectedIndex: number | null; revealed: boolean }>
+  >({})
+  const frqAnswerTextRef = useRef('')
   const [persistedXp, setPersistedXp] = useState<number | null>(null)
   const [notebookSaved, setNotebookSaved] = useState(false)
   const [mistakesAdded, setMistakesAdded] = useState<string[]>([])
@@ -85,9 +88,9 @@ export function CramSessionRunner({
           subjectSlug,
           unitId,
           dayIndex,
-          answeredProblems: Object.values(answeredProblems),
+          answeredProblems: Object.values(answeredRef.current),
           frqQuestionId: frq?.id ?? null,
-          frqAnswerText,
+          frqAnswerText: frqAnswerTextRef.current,
           weakConcepts: mistakesAdded,
         }),
       })
@@ -177,25 +180,24 @@ export function CramSessionRunner({
                     retrievalMode
                     onXpEarned={() => {}}
                     onProblemAnswered={(entry) => {
-                      setAnsweredProblems((prev) =>
-                        prev[entry.problemId]
-                          ? prev
-                          : {
-                              ...prev,
-                              [entry.problemId]: {
-                                problemId: entry.problemId,
-                                selectedIndex: entry.selectedIndex,
-                                revealed: entry.revealed,
-                              },
-                            }
-                      )
+                      if (!answeredRef.current[entry.problemId]) {
+                        answeredRef.current = {
+                          ...answeredRef.current,
+                          [entry.problemId]: {
+                            problemId: entry.problemId,
+                            selectedIndex: entry.selectedIndex,
+                            revealed: entry.revealed,
+                          },
+                        }
+                        setAnsweredProblems(answeredRef.current)
+                      }
                     }}
                     onMistakeFound={(diag) =>
                       setMistakesAdded((prev) => (prev.includes(diag) ? prev : [...prev, diag]))
                     }
                     onCompleteChecks={(correct, total) => {
                       setChecksResult({ correct, total })
-                      const answeredUnrevealed = Object.values(answeredProblems).filter(
+                      const answeredUnrevealed = Object.values(answeredRef.current).filter(
                         (a) => typeof a.selectedIndex === 'number' && !a.revealed
                       ).length
                       const hasMinMcqProof = answeredUnrevealed >= 3 && correct >= 1
@@ -223,14 +225,16 @@ export function CramSessionRunner({
                     question={frq}
                     onXpEarned={() => {}}
                     onGraded={(_qId, text) => {
-                      if (text) setFrqAnswerText(text)
+                      if (text) {
+                        frqAnswerTextRef.current = text
+                      }
                     }}
                     onContinue={() => {
-                      const answeredUnrevealed = Object.values(answeredProblems).filter(
+                      const answeredUnrevealed = Object.values(answeredRef.current).filter(
                         (a) => typeof a.selectedIndex === 'number' && !a.revealed
                       ).length
                       const hasMinMcqProof = answeredUnrevealed >= 3 && checksResult.correct >= 1
-                      const hasMinFrqProof = frqAnswerText.trim().length >= 40
+                      const hasMinFrqProof = frqAnswerTextRef.current.trim().length >= 40
                       if (!hasMinMcqProof && !hasMinFrqProof) {
                         setSyncError(
                           'Write a ≥40-character FRQ response (or answer ≥3 MCQs with ≥1 correct) before finishing.'

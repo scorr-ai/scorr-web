@@ -81,22 +81,9 @@ $$g = \frac{GM}{r^2} \qquad \frac{GMm}{r^2} = \frac{mv^2}{r} \implies v_{\text{o
   SET total_lessons = GREATEST(COALESCE(total_lessons, 0), 6)
   WHERE id = v_unit_id;
 
-  IF (SELECT count(*) FROM public.problems WHERE lesson_id = v_lesson_id) < 5 THEN
-    DELETE FROM public.problems WHERE lesson_id = v_lesson_id;
-    INSERT INTO public.problems (
-      lesson_id,
-      question,
-      options,
-      correct_index,
-      explanation,
-      difficulty,
-      concept,
-      hints,
-      mistake_type
-    )
+  WITH seed_problems (question, options, correct_index, explanation, difficulty, concept, hints, mistake_type) AS (
     VALUES
       (
-        v_lesson_id,
         'Two asteroids of masses M and 2M are separated by a center-to-center distance d and exert a gravitational force F on each other. If the distance between their centers is doubled to 2d, what is the new gravitational force between them?',
         '["F / 4", "F / 2", "2F", "4F"]'::jsonb,
         0,
@@ -107,7 +94,6 @@ $$g = \frac{GM}{r^2} \qquad \frac{GMm}{r^2} = \frac{mv^2}{r} \implies v_{\text{o
         'Linear distance scaling: divided by 2 instead of 2² = 4'
       ),
       (
-        v_lesson_id,
         'At the surface of a planet of radius R, the gravitational field strength is g₀. What is the gravitational field strength at an altitude of 2R above the planet''s surface?',
         '["g₀ / 2", "g₀ / 3", "g₀ / 4", "g₀ / 9"]'::jsonb,
         3,
@@ -118,7 +104,6 @@ $$g = \frac{GM}{r^2} \qquad \frac{GMm}{r^2} = \frac{mv^2}{r} \implies v_{\text{o
         'Altitude trap: plugged altitude 2R into r instead of R + 2R = 3R'
       ),
       (
-        v_lesson_id,
         'Satellite A (mass m) and Satellite B (mass 3m) orbit the same planet in circular orbits of identical radius r. How does the orbital speed v_B of Satellite B compare to v_A?',
         '["v_B = v_A / 3", "v_B = v_A / √3", "v_B = v_A", "v_B = 3 v_A"]'::jsonb,
         2,
@@ -129,7 +114,6 @@ $$g = \frac{GM}{r^2} \qquad \frac{GMm}{r^2} = \frac{mv^2}{r} \implies v_{\text{o
         'Orbit mass trap: thought heavier satellites need a different orbital speed'
       ),
       (
-        v_lesson_id,
         'A planet has twice Earth''s mass (2M_E) and twice Earth''s radius (2R_E). How does the surface gravitational field strength g_p on this planet compare to Earth''s surface g_E?',
         '["g_p = g_E / 2", "g_p = g_E", "g_p = 2 g_E", "g_p = 4 g_E"]'::jsonb,
         0,
@@ -140,7 +124,6 @@ $$g = \frac{GM}{r^2} \qquad \frac{GMm}{r^2} = \frac{mv^2}{r} \implies v_{\text{o
         'Forgot to square the radius factor in g = GM/R²'
       ),
       (
-        v_lesson_id,
         'Astronauts aboard a space station in a circular orbit 400 km above Earth appear weightless primarily because:',
         '["Earth''s gravitational field is zero at that altitude", "Both the astronauts and the station are in continuous free fall toward Earth", "Centrifugal force pushes them outward to cancel gravity", "Air resistance balances Earth''s gravitational pull"]'::jsonb,
         1,
@@ -149,8 +132,42 @@ $$g = \frac{GM}{r^2} \qquad \frac{GMm}{r^2} = \frac{mv^2}{r} \implies v_{\text{o
         'apparent weightlessness in orbit',
         '["Check if gravity is actually zero at 400 km — if it were, the station would fly off in a straight line.", "Apparent weight is the normal force; what happens to normal force when floor and person fall at the same acceleration?"]'::jsonb,
         'Zero-gravity misconception: confused zero normal force with zero gravity'
-      );
-  END IF;
+      )
+  )
+  INSERT INTO public.problems (
+    lesson_id,
+    question,
+    options,
+    correct_index,
+    explanation,
+    difficulty,
+    concept,
+    hints,
+    mistake_type
+  )
+  SELECT
+    v_lesson_id,
+    s.question,
+    s.options,
+    s.correct_index,
+    s.explanation,
+    s.difficulty,
+    s.concept,
+    s.hints,
+    s.mistake_type
+  FROM seed_problems s
+  WHERE NOT EXISTS (
+    SELECT 1 FROM public.problems p
+    WHERE p.lesson_id = v_lesson_id
+      AND p.question = s.question
+  );
+
+  UPDATE public.past_exam_questions
+  SET year = 2026,
+      exam_type = 'Scorr Practice FRQ',
+      question_ref = 'Practice FRQ 1, Part (a)-(b)'
+  WHERE lesson_id = v_lesson_id
+    AND question_ref = 'Free Response Q2, Part (a)-(b)';
 
   IF NOT EXISTS (SELECT 1 FROM public.past_exam_questions WHERE lesson_id = v_lesson_id) THEN
     INSERT INTO public.past_exam_questions (

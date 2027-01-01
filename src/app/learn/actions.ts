@@ -2,7 +2,7 @@
 
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
-import { createServiceClient } from '@/lib/supabase/service'
+import { createServiceClient, isServiceKeyConfigured } from '@/lib/supabase/service'
 import { revalidatePath } from 'next/cache'
 import { getTodayIsoForTimeZone } from '@/lib/date/local-today'
 
@@ -23,16 +23,24 @@ export async function completeLessonAction(
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) return { error: 'Unauthorized' }
+  if (!isServiceKeyConfigured()) {
+    return { error: 'Server configuration error: SUPABASE_SERVICE_ROLE_KEY is not configured.' }
+  }
+  // Ignore client-supplied newWeakConcepts; derive strictly server-side below.
+  void newWeakConcepts
 
   const service = createServiceClient()
 
   const [{ data: lessonRow }, { data: lessonProblems }] = await Promise.all([
     service.from('lessons').select('id, xp_reward').eq('id', lessonId).single(),
-    service.from('problems').select('id, correct_index').eq('lesson_id', lessonId),
+    service
+      .from('problems')
+      .select('id, correct_index, options, concept, mistake_type')
+      .eq('lesson_id', lessonId),
   ])
   if (!lessonRow) return { error: 'Lesson not found' }
 
-  const probMap = new Map((lessonProblems ?? []).map((p) => [p.id, p.correct_index]))
+  const probMap = new Map((lessonProblems ?? []).map((p) => [p.id, p]))
   const hasProblems = probMap.size > 0
 
   // Dedupe submitted problem IDs and grade strictly server-side
@@ -40,16 +48,34 @@ export async function completeLessonAction(
   let correctCount = 0
   let validSubmittedCount = 0
   let unrevealedCount = 0
+  const serverWeakConcepts: string[] = []
   for (const sub of submittedChecks) {
     if (!sub || typeof sub.problemId !== 'string' || seen.has(sub.problemId)) continue
-    if (!probMap.has(sub.problemId)) continue
+    const prob = probMap.get(sub.problemId)
+    if (!prob) continue
+    const optsLen = Array.isArray(prob.options) ? prob.options.length : 4
+    if (
+      !sub.revealed &&
+      (typeof sub.selectedIndex !== 'number' ||
+        !Number.isInteger(sub.selectedIndex) ||
+        sub.selectedIndex < 0 ||
+        sub.selectedIndex >= optsLen)
+    ) {
+      continue
+    }
     seen.add(sub.problemId)
     validSubmittedCount += 1
     if (!sub.revealed) {
       unrevealedCount += 1
-      if (sub.selectedIndex === probMap.get(sub.problemId)) {
+      if (sub.selectedIndex === prob.correct_index) {
         correctCount += 1
+      } else {
+        const diag = prob.mistake_type?.trim() || prob.concept?.trim()
+        if (diag && !serverWeakConcepts.includes(diag)) serverWeakConcepts.push(diag)
       }
+    } else {
+      const diag = prob.mistake_type?.trim() || prob.concept?.trim()
+      if (diag && !serverWeakConcepts.includes(diag)) serverWeakConcepts.push(diag)
     }
   }
 
@@ -106,6 +132,17 @@ export async function completeLessonAction(
     }
   }
 
+  // Revealed-all: do NOT mark completed, award XP, or increment streak
+  if (allRevealed) {
+    return {
+      ok: true,
+      xpEarned: 0,
+      score: 0,
+      streakUpdated: false,
+      allRevealed: true,
+    }
+  }
+
   const serverXp = baseXp + checkXp + frqXp
 
   await service
@@ -131,7 +168,7 @@ export async function completeLessonAction(
   const mergedWeakConcepts = Array.from(
     new Set([
       ...((existing?.weak_concepts as string[] | null) ?? []),
-      ...newWeakConcepts.map((c) => c.trim()).filter(Boolean),
+      ...serverWeakConcepts,
     ])
   ).slice(0, 20)
 

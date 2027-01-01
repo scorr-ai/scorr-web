@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import { createServiceClient } from '@/lib/supabase/service'
+import { createServiceClient, isServiceKeyConfigured } from '@/lib/supabase/service'
 import { NUMERIC_ANSWER_KEYS } from '@/lib/lesson/numeric-checks'
 import { NextRequest } from 'next/server'
 
@@ -27,6 +27,13 @@ export async function POST(request: NextRequest) {
     body = await request.json()
   } catch {
     return Response.json({ error: 'Invalid JSON' }, { status: 400 })
+  }
+
+  if (!isServiceKeyConfigured()) {
+    return Response.json(
+      { error: 'Server configuration error: SUPABASE_SERVICE_ROLE_KEY is not configured.' },
+      { status: 503 }
+    )
   }
 
   const isReveal = body.reveal === true
@@ -92,23 +99,26 @@ export async function POST(request: NextRequest) {
   // ── Branch 2: Multiple-Choice Problem Check ────────────────────────────────
   const { problemId, selectedIndex } = body
 
-  if (typeof problemId !== 'string' || (!isReveal && typeof selectedIndex !== 'number')) {
+  if (
+    typeof problemId !== 'string' ||
+    (!isReveal && (typeof selectedIndex !== 'number' || !Number.isInteger(selectedIndex) || selectedIndex < 0))
+  ) {
     return Response.json(
-      { error: 'problemId and either selectedIndex or reveal=true are required' },
+      { error: 'problemId and a valid non-negative integer selectedIndex (or reveal=true) are required' },
       { status: 400 }
     )
   }
 
   let { data: problem, error } = await service
     .from('problems')
-    .select('correct_index, explanation, concept, mistake_type, lesson_id')
+    .select('correct_index, options, explanation, concept, mistake_type, lesson_id')
     .eq('id', problemId)
     .single()
 
   if (error) {
     const fallback = await service
       .from('problems')
-      .select('correct_index, explanation, concept, lesson_id')
+      .select('correct_index, options, explanation, concept, lesson_id')
       .eq('id', problemId)
       .single()
     problem = fallback.data ? { ...fallback.data, mistake_type: null } : null
@@ -117,6 +127,14 @@ export async function POST(request: NextRequest) {
 
   if (error || !problem) {
     return Response.json({ error: 'Problem not found' }, { status: 404 })
+  }
+
+  if (
+    !isReveal &&
+    Array.isArray(problem.options) &&
+    (selectedIndex as number) >= problem.options.length
+  ) {
+    return Response.json({ error: 'selectedIndex out of range' }, { status: 400 })
   }
 
   const correct = !isReveal && selectedIndex === problem.correct_index

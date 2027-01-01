@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
-import { createServiceClient } from '@/lib/supabase/service'
+import { createServiceClient, isServiceKeyConfigured } from '@/lib/supabase/service'
 import { getActiveCramPlan } from '@/lib/queries/cram'
 import { isCramPlanExpired } from '@/lib/cram/cram-plan'
 import { getTodayIsoForTimeZone } from '@/lib/date/local-today'
@@ -53,7 +53,12 @@ export async function POST(request: NextRequest) {
   }
 
   const validAnswered = rawAnswered.filter(
-    (a) => typeof a.selectedIndex === 'number' && !a.revealed
+    (a) =>
+      typeof a.selectedIndex === 'number' &&
+      Number.isInteger(a.selectedIndex) &&
+      a.selectedIndex >= 0 &&
+      a.selectedIndex <= 10 &&
+      !a.revealed
   )
   const hasFrqProof = Boolean(frqQuestionId && frqAnswerText.length >= 40)
   const hasProblemProof = validAnswered.length >= 3
@@ -118,6 +123,12 @@ export async function POST(request: NextRequest) {
     )
   }
 
+  if (!isServiceKeyConfigured()) {
+    return Response.json(
+      { error: 'Server configuration error: SUPABASE_SERVICE_ROLE_KEY is not configured.' },
+      { status: 503 }
+    )
+  }
   const service = createServiceClient()
 
   const { data: unitLessons } = await service
@@ -229,6 +240,25 @@ export async function POST(request: NextRequest) {
           { error: 'This FRQ response was already used on an earlier day. Write a fresh response or answer 3 MCQs.' },
           { status: 400 }
         )
+      }
+
+      // Record this FRQ submission in past_exam_attempts so repeat reuse on future days is blocked
+      const alreadyRecordedToday = (priorFrqs ?? []).some(
+        (r) =>
+          typeof r.answer_text === 'string' &&
+          r.answer_text.trim().toLowerCase().replace(/\s+/g, ' ') === normalizedFrq &&
+          r.created_at.slice(0, 10) === studentTodayIso
+      )
+      if (!alreadyRecordedToday) {
+        await service.from('past_exam_attempts').insert({
+          user_id: user.id,
+          question_id: frqQuestionId,
+          answer_text: frqAnswerText,
+          total_score: null,
+          max_score: null,
+          points_detail: [],
+          overall_feedback: 'Submitted as cram retrieval proof',
+        })
       }
     }
   }

@@ -111,7 +111,11 @@ BEGIN
     CREATE POLICY "Anyone can submit support_requests"
       ON public.support_requests FOR INSERT
       TO anon, authenticated
-      WITH CHECK (user_id IS NULL OR auth.uid() = user_id);
+      WITH CHECK (
+        (user_id IS NULL OR auth.uid() = user_id)
+        AND status = 'open'
+        AND admin_notes IS NULL
+      );
     CREATE POLICY "Users read own support_requests"
       ON public.support_requests FOR SELECT
       TO authenticated
@@ -127,9 +131,9 @@ DO $do$
 DECLARE
   pol record;
   tbl text;
-  catalog_tables text[] := ARRAY['subjects', 'units', 'lessons'];
+  public_catalog_tables text[] := ARRAY['subjects', 'units'];
 BEGIN
-  FOREACH tbl IN ARRAY catalog_tables
+  FOREACH tbl IN ARRAY public_catalog_tables
   LOOP
     IF to_regclass('public.' || tbl) IS NOT NULL THEN
       EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', tbl);
@@ -146,6 +150,22 @@ BEGIN
       EXECUTE format('REVOKE INSERT, UPDATE, DELETE ON TABLE public.%I FROM anon, authenticated', tbl);
     END IF;
   END LOOP;
+
+  -- lessons: hide lesson content from anon; authenticated users only
+  IF to_regclass('public.lessons') IS NOT NULL THEN
+    ALTER TABLE public.lessons ENABLE ROW LEVEL SECURITY;
+    FOR pol IN
+      SELECT policyname FROM pg_policies WHERE schemaname = 'public' AND tablename = 'lessons'
+    LOOP
+      EXECUTE format('DROP POLICY IF EXISTS %I ON public.lessons', pol.policyname);
+    END LOOP;
+    CREATE POLICY "Authenticated read lessons"
+      ON public.lessons FOR SELECT
+      TO authenticated
+      USING (true);
+    REVOKE ALL ON TABLE public.lessons FROM anon;
+    REVOKE INSERT, UPDATE, DELETE ON TABLE public.lessons FROM authenticated;
+  END IF;
 END $do$;
 
 -- problems & past_exam_questions RLS: authenticated SELECT only (columns restricted above)

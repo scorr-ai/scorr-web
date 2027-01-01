@@ -1049,6 +1049,8 @@ export function LessonFlow({
                   skills={Object.values(tryItSkills)}
                   checksCorrect={checksResult.correct}
                   checksTotal={checksResult.total}
+                  checkpointProblems={lesson.problems.slice(5, 7)}
+                  onMistakeFound={handleMistakeFound}
                   onContinue={goNext}
                 />
               )}
@@ -1101,6 +1103,7 @@ export function LessonFlow({
       <DeepDiveModal
         open={deepDiveOpen}
         onClose={() => setDeepDiveOpen(false)}
+        subjectSlug={subjectSlug}
         lessonTitle={lesson.title}
         apTopic={lesson.ap_topic}
         conceptNote={lesson.concept_note}
