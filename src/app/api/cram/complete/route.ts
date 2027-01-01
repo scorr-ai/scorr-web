@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { NextRequest } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { cookies } from 'next/headers'
@@ -205,6 +206,8 @@ export async function POST(request: NextRequest) {
     )
   }
 
+  let frqHashMarker: string | null = null
+  let shouldRecordFrq = false
   if (frqQuestionId) {
     const { data: matchedFrq } = await service
       .from('past_exam_questions')
@@ -221,20 +224,23 @@ export async function POST(request: NextRequest) {
 
     // Prevent reusing the exact same FRQ response across different days as sole proof
     if (hasFrqProof && (answeredIds.length < 3 || correctCount < 1)) {
-      const normalizedFrq = frqAnswerText.toLowerCase().replace(/\s+/g, ' ')
+      const normalizedFrq = frqAnswerText.trim().toLowerCase().replace(/\s+/g, ' ')
+      const hash = createHash('sha256').update(normalizedFrq).digest('hex')
+      frqHashMarker = `cram-frq:${hash}`
       const { data: priorFrqs } = await service
         .from('past_exam_attempts')
-        .select('answer_text, created_at')
+        .select('answer_text, overall_feedback, created_at')
         .eq('user_id', user.id)
         .eq('question_id', frqQuestionId)
-        .order('created_at', { ascending: false })
-        .limit(10)
-      const reused = (priorFrqs ?? []).some(
-        (r) =>
+      const reused = (priorFrqs ?? []).some((r) => {
+        const isEarlierDay = r.created_at.slice(0, 10) !== studentTodayIso
+        if (!isEarlierDay) return false
+        if (r.overall_feedback === frqHashMarker) return true
+        return (
           typeof r.answer_text === 'string' &&
-          r.answer_text.trim().toLowerCase().replace(/\s+/g, ' ') === normalizedFrq &&
-          r.created_at.slice(0, 10) !== studentTodayIso
-      )
+          r.answer_text.trim().toLowerCase().replace(/\s+/g, ' ') === normalizedFrq
+        )
+      })
       if (reused) {
         return Response.json(
           { error: 'This FRQ response was already used on an earlier day. Write a fresh response or answer 3 MCQs.' },
@@ -242,24 +248,14 @@ export async function POST(request: NextRequest) {
         )
       }
 
-      // Record this FRQ submission in past_exam_attempts so repeat reuse on future days is blocked
       const alreadyRecordedToday = (priorFrqs ?? []).some(
         (r) =>
-          typeof r.answer_text === 'string' &&
-          r.answer_text.trim().toLowerCase().replace(/\s+/g, ' ') === normalizedFrq &&
-          r.created_at.slice(0, 10) === studentTodayIso
+          r.created_at.slice(0, 10) === studentTodayIso &&
+          (r.overall_feedback === frqHashMarker ||
+            (typeof r.answer_text === 'string' &&
+              r.answer_text.trim().toLowerCase().replace(/\s+/g, ' ') === normalizedFrq))
       )
-      if (!alreadyRecordedToday) {
-        await service.from('past_exam_attempts').insert({
-          user_id: user.id,
-          question_id: frqQuestionId,
-          answer_text: frqAnswerText,
-          total_score: null,
-          max_score: null,
-          points_detail: [],
-          overall_feedback: 'Submitted as cram retrieval proof',
-        })
-      }
+      shouldRecordFrq = !alreadyRecordedToday
     }
   }
 
@@ -282,6 +278,25 @@ export async function POST(request: NextRequest) {
       { error: rpcErr.message || 'Could not complete cram day.' },
       { status: 400 }
     )
+  }
+
+  // Record FRQ submission in past_exam_attempts AFTER successful completion RPC
+  if (frqQuestionId && shouldRecordFrq && frqHashMarker) {
+    const { error: frqInsertErr } = await service.from('past_exam_attempts').insert({
+      user_id: user.id,
+      question_id: frqQuestionId,
+      answer_text: frqAnswerText,
+      total_score: null,
+      max_score: null,
+      points_detail: [],
+      overall_feedback: frqHashMarker,
+    })
+    if (frqInsertErr) {
+      return Response.json(
+        { error: 'Cram day completed, but FRQ ledger failed to record. Please retry.' },
+        { status: 500 }
+      )
+    }
   }
 
   revalidatePath('/dashboard')

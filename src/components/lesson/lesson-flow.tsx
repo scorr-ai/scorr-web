@@ -24,6 +24,7 @@ import {
   getLearnTryBitesForLesson,
   type LearnTryBite,
 } from '@/lib/lesson/learn-and-try'
+import { getCheckpointQuestionsForLesson } from '@/lib/lesson/checkpoint-prompts'
 import { ObjectivesCard } from './cards/objectives-card'
 import { PredictCard, type PredictPrompt } from './cards/predict-card'
 import { ConceptBiteCard } from './cards/concept-bite-card'
@@ -1046,10 +1047,11 @@ export function LessonFlow({
 
               {currentStep.kind === 'checkpoint' && (
                 <ConfidenceCheckpointCard
+                  lessonId={lesson.id}
                   skills={Object.values(tryItSkills)}
                   checksCorrect={checksResult.correct}
                   checksTotal={checksResult.total}
-                  checkpointProblems={lesson.problems.slice(5, 7)}
+                  checkpointQuestions={getCheckpointQuestionsForLesson(lesson.ap_topic, subjectSlug)}
                   onMistakeFound={handleMistakeFound}
                   onContinue={goNext}
                 />

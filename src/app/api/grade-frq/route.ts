@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@/lib/supabase/server'
-import { createServiceClient } from '@/lib/supabase/service'
+import { createServiceClient, isServiceKeyConfigured } from '@/lib/supabase/service'
 import type { RubricCriterion } from '@/lib/queries/lessons'
 
 // ── Types ───────────────────────────────────────────────────────────────────
@@ -121,6 +121,12 @@ export async function POST(request: Request) {
   }
 
   // 3. Fetch the question + rubric via service role (rubric is revoked from authenticated)
+  if (!isServiceKeyConfigured()) {
+    return Response.json(
+      { error: 'Server configuration error: SUPABASE_SERVICE_ROLE_KEY is not configured.' },
+      { status: 503 }
+    )
+  }
   const service = createServiceClient()
   const { data: question, error: qErr } = await service
     .from('past_exam_questions')

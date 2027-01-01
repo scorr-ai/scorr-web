@@ -35,6 +35,8 @@ export function QuickChecksCard({
   const [correctIndex, setCorrectIndex] = useState<number | null>(null)
   const [mistakeType, setMistakeType] = useState<string | null>(null)
   const [hintLevel, setHintLevel] = useState<0 | 1 | 2>(0)
+  const [fetchedHints, setFetchedHints] = useState<Record<string, string[]>>({})
+  const [hintLoading, setHintLoading] = useState(false)
   const [loading, setLoading] = useState(false)
   const [correctIds, setCorrectIds] = useState<Set<string>>(new Set())
   const [attemptedIds, setAttemptedIds] = useState<Set<string>>(new Set())
@@ -58,7 +60,33 @@ export function QuickChecksCard({
   }
 
   const problem = problems[idx]
-  const hints = Array.isArray(problem.hints) ? problem.hints : []
+  const hints = fetchedHints[problem.id] ?? (Array.isArray(problem.hints) ? problem.hints : [])
+
+  async function requestHint(nextLevel: 1 | 2) {
+    const hintIdx = nextLevel - 1
+    setHintLevel(nextLevel)
+    if (hints[hintIdx]) return
+    setHintLoading(true)
+    try {
+      const res = await fetch('/api/check-answer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ problemId: problem.id, hintIndex: hintIdx }),
+      })
+      const data = await res.json().catch(() => null)
+      if (res.ok && data?.hint) {
+        setFetchedHints((prev) => {
+          const cur = [...(prev[problem.id] ?? [])]
+          cur[hintIdx] = data.hint
+          return { ...prev, [problem.id]: cur }
+        })
+      }
+    } catch {
+      // Fallback text in UI handles network hiccup
+    } finally {
+      setHintLoading(false)
+    }
+  }
   const options = problem.options ?? []
 
   async function handleSubmit(reveal = false) {
@@ -157,11 +185,12 @@ export function QuickChecksCard({
           {hintLevel < 2 && (
             <button
               type="button"
-              onClick={() => setHintLevel((h) => (h === 0 ? 1 : 2))}
+              disabled={hintLoading}
+              onClick={() => void requestHint(hintLevel === 0 ? 1 : 2)}
               className="min-h-[44px] px-1 text-sm font-extrabold"
               style={{ color: 'var(--violet)' }}
             >
-              {hintLevel === 0 ? 'Need a hint?' : 'Another hint?'}
+              {hintLoading ? 'Loading hint…' : hintLevel === 0 ? 'Need a hint?' : 'Another hint?'}
             </button>
           )}
 

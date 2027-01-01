@@ -17,8 +17,8 @@ BEGIN
 END $do$;
 
 -- ─── 1. problems: revoke table SELECT, grant only safe columns to authenticated ─
--- NOTE: correct_index, explanation, and mistake_type are intentionally excluded
--- so answers, explanations, and trap labels are never readable pre-answer.
+-- NOTE: correct_index, explanation, hints, and mistake_type are intentionally excluded
+-- so answers, explanations, hints, and trap labels are never readable pre-answer/hint-request.
 REVOKE ALL ON TABLE public.problems FROM anon, authenticated;
 GRANT SELECT (
   id,
@@ -27,7 +27,6 @@ GRANT SELECT (
   options,
   difficulty,
   concept,
-  hints,
   created_at
 ) ON TABLE public.problems TO authenticated;
 

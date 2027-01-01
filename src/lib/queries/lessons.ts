@@ -80,23 +80,12 @@ export async function getLessonWithProblems(
     return null
   }
 
-  // Fetch problems WITHOUT correct_index, explanation, or mistake_type — never leak answers/traps pre-answer
-  let { data: problems, error: probError } = await service
+  // Fetch problems WITHOUT correct_index, explanation, hints, or mistake_type — never leak answers/hints/traps in initial payload
+  const { data: problems, error: probError } = await service
     .from('problems')
-    .select('id, lesson_id, question, options, difficulty, concept, hints')
+    .select('id, lesson_id, question, options, difficulty, concept')
     .eq('lesson_id', lessonId)
     .order('difficulty', { ascending: true })
-
-  // Graceful fallback if 006_problem_hints_and_mistakes.sql has not been run yet
-  if (probError) {
-    const fallback = await service
-      .from('problems')
-      .select('id, lesson_id, question, options, difficulty, concept')
-      .eq('lesson_id', lessonId)
-      .order('difficulty', { ascending: true })
-    problems = (fallback.data ?? []).map((p) => ({ ...p, hints: [] }))
-    probError = fallback.error
-  }
 
   if (probError) {
     console.error('[getLessonWithProblems] probError:', lessonId, probError)
@@ -112,7 +101,7 @@ export async function getLessonWithProblems(
 
   return {
     ...lesson,
-    problems: (problems ?? []).map((p) => ({ ...p, explanation: '', mistake_type: null })),
+    problems: (problems ?? []).map((p) => ({ ...p, hints: [], explanation: '', mistake_type: null })),
     pastExamQuestions: (pastExamQuestions ?? []).map((q) => ({
       ...q,
       rubric: [],

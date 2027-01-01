@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
-import { createServiceClient } from '@/lib/supabase/service'
+import { createServiceClient, isServiceKeyConfigured } from '@/lib/supabase/service'
 import { getTodayIsoForTimeZone } from '@/lib/date/local-today'
 import { estimateApScore } from '@/lib/scoring/estimate-ap-score'
 import { selectUnitTestFrq, selectUnitTestProblems } from '@/lib/queries/unit-test'
@@ -142,6 +142,12 @@ export async function POST(request: NextRequest) {
     )
   }
 
+  if (!isServiceKeyConfigured()) {
+    return Response.json(
+      { error: 'Server configuration error: SUPABASE_SERVICE_ROLE_KEY is not configured.' },
+      { status: 503 }
+    )
+  }
   const service = createServiceClient()
 
   // Validate against the server-issued unit_test_sessions row (no replay/tampering)

@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@/lib/supabase/server'
-import { createServiceClient } from '@/lib/supabase/service'
+import { createServiceClient, isServiceKeyConfigured } from '@/lib/supabase/service'
 
 const DAILY_LIMIT = 20
 
@@ -28,6 +28,12 @@ export async function POST(request: Request) {
 
   if (!user) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+  if (!isServiceKeyConfigured()) {
+    return Response.json(
+      { error: 'Server configuration error: SUPABASE_SERVICE_ROLE_KEY is not configured.' },
+      { status: 503 }
+    )
   }
   const service = createServiceClient()
 
