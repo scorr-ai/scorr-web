@@ -75,10 +75,10 @@ export async function getLessonWithProblems(
 
   if (lessonError || !lesson) return null
 
-  // Fetch problems WITHOUT correct_index — never send answer to client
+  // Fetch problems WITHOUT correct_index or explanation — never send answers/explanations to client
   let { data: problems, error: probError } = await supabase
     .from('problems')
-    .select('id, lesson_id, question, options, explanation, difficulty, concept, hints, mistake_type')
+    .select('id, lesson_id, question, options, difficulty, concept, hints, mistake_type')
     .eq('lesson_id', lessonId)
     .order('difficulty', { ascending: true })
 
@@ -86,7 +86,7 @@ export async function getLessonWithProblems(
   if (probError) {
     const fallback = await supabase
       .from('problems')
-      .select('id, lesson_id, question, options, explanation, difficulty, concept')
+      .select('id, lesson_id, question, options, difficulty, concept')
       .eq('lesson_id', lessonId)
       .order('difficulty', { ascending: true })
     problems = (fallback.data ?? []).map((p) => ({ ...p, hints: [], mistake_type: null }))
@@ -104,7 +104,7 @@ export async function getLessonWithProblems(
 
   return {
     ...lesson,
-    problems: problems ?? [],
+    problems: (problems ?? []).map((p) => ({ ...p, explanation: '' })),
     pastExamQuestions: (pastExamQuestions ?? []).map((q) => ({
       ...q,
       rubric: [],
