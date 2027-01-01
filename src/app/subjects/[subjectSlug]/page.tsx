@@ -13,7 +13,7 @@ import { StreakStrip } from '@/components/home/streak-strip'
 import { MistakeNotebookCard } from '@/components/home/mistake-notebook-card'
 import { MasteryMap } from '@/components/home/mastery-map'
 import { CramModeCard, type CramUnitOption } from '@/components/home/cram-mode-card'
-import { getActiveCramPlan } from '@/app/api/cram/route'
+import { getActiveCramPlan } from '@/lib/queries/cram'
 import { getTodaysCramDay } from '@/lib/cram/cram-plan'
 
 export const dynamic = 'force-dynamic'
@@ -131,7 +131,13 @@ export default async function SubjectPage({ params }: Props) {
                     ? `Test day (${cramResult.plan.testDate}) — take the unit test now.`
                     : `Day ${activeCramDay.dayIndex} retrieval queue: ${activeCramDay.lessonTitles.join(', ')}.`
                 }
-                xpReward={25}
+                xpReward={0}
+                xpChipOverride="Earn +5 XP per check"
+                footnote={
+                  !cramResult.tableAvailable
+                    ? 'Cram plans are saved on this device until DB migration runs.'
+                    : null
+                }
                 isDiagnostic={false}
                 eyebrow={`Today's cram session · ${course.subjectTitle}`}
                 hrefOverride={cramHref}

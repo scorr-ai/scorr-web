@@ -10,7 +10,7 @@ import { StreakStrip } from '@/components/home/streak-strip'
 import { SubjectCard } from '@/components/home/subject-card'
 import { StudySquadCard } from '@/components/home/study-squad-card'
 import { ComingSoonSubjects } from '@/components/home/coming-soon-subjects'
-import { getActiveCramPlan } from '@/app/api/cram/route'
+import { getActiveCramPlan } from '@/lib/queries/cram'
 import { getTodaysCramDay } from '@/lib/cram/cram-plan'
 
 export const dynamic = 'force-dynamic'
@@ -39,7 +39,7 @@ export default async function DashboardPage() {
     redirect('/auth/sign-in')
   }
 
-  const [courses, progressRows, activity] = await Promise.all([
+  const [{ courses, dbError }, progressRows, activity] = await Promise.all([
     getLiveSubjectCourses(user.id),
     getHomeProgress(user.id),
     getDailyActivitySummary(user.id),
@@ -85,7 +85,13 @@ export default async function DashboardPage() {
                     ? `Test day (${focusCram.plan.testDate}) — take the unit test now.`
                     : `Day ${activeCramDay.dayIndex} retrieval queue: ${activeCramDay.lessonTitles.join(', ')}.`
                 }
-                xpReward={25}
+                xpReward={0}
+                xpChipOverride="Earn +5 XP per check"
+                footnote={
+                  focusCram && !focusCram.tableAvailable
+                    ? 'Cram plans are saved on this device until DB migration runs.'
+                    : null
+                }
                 isDiagnostic={false}
                 eyebrow={`Today's cram session · ${focus.course.subjectTitle}`}
                 hrefOverride={cramHref}
@@ -103,6 +109,15 @@ export default async function DashboardPage() {
                 isDiagnostic={focus.mission.isDiagnostic}
                 eyebrow={`Today's mission · ${focus.course.subjectTitle}`}
               />
+            ) : dbError ? (
+              <section className="scorr-card" aria-labelledby="db-error-heading">
+                <h2 id="db-error-heading" className="text-[1.4rem] font-extrabold">
+                  Could not load subjects right now
+                </h2>
+                <p className="mt-2 text-[0.98rem] leading-[1.55]" style={{ color: 'var(--muted)' }}>
+                  We hit a temporary database error loading your courses. Please refresh in a moment.
+                </p>
+              </section>
             ) : (
               <section className="scorr-card" aria-labelledby="no-lessons-heading">
                 <h2 id="no-lessons-heading" className="text-[1.4rem] font-extrabold">

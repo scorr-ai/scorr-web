@@ -1,7 +1,10 @@
+import Anthropic from '@anthropic-ai/sdk'
 import { NextRequest } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { estimateApScore } from '@/lib/scoring/estimate-ap-score'
+import { selectUnitTestProblems } from '@/lib/queries/unit-test'
+import type { RubricCriterion } from '@/lib/queries/lessons'
 
 export const TEST_OUT_THRESHOLD_PCT = 80
 export const UNIT_TEST_PASS_XP = 50
@@ -10,6 +13,86 @@ export const UNIT_TEST_ATTEMPT_XP = 20
 interface SubmittedAnswer {
   problemId: string
   selectedIndex: number | null
+}
+
+interface FrqGradeResult {
+  questionId: string
+  totalScore: number
+  maxScore: number
+  points: { criterion: string; earned: boolean; feedback: string }[]
+  overallFeedback: string
+  rubric: RubricCriterion[]
+  skipped: boolean
+}
+
+async function gradeUnitTestFrq(
+  questionText: string,
+  rubric: RubricCriterion[],
+  answerText: string,
+  questionId: string
+): Promise<FrqGradeResult> {
+  const maxScore = rubric.reduce((s, r) => s + r.points, 0)
+  if (!answerText.trim()) {
+    return {
+      questionId,
+      totalScore: 0,
+      maxScore,
+      points: rubric.map((r) => ({
+        criterion: r.criterion,
+        earned: false,
+        feedback: 'Skipped — no written response submitted.',
+      })),
+      overallFeedback: 'Skipped FRQ (0 points). Review the rubric criteria below.',
+      rubric,
+      skipped: true,
+    }
+  }
+
+  try {
+    const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
+    const rubricLines = rubric
+      .map((r, i) => `Point ${i + 1} (${r.points} pt${r.points > 1 ? 's' : ''}): ${r.criterion}`)
+      .join('\n')
+
+    const msg = await anthropic.messages.create({
+      model: 'claude-haiku-4-5-20251001',
+      max_tokens: 800,
+      system: `You are an expert AP exam grader. Grade the student's response strictly against the rubric. Respond ONLY with valid JSON: {"totalScore":<int>,"maxScore":<int>,"points":[{"criterion":"<text>","earned":<bool>,"feedback":"<1 sentence>"}],"overallFeedback":"<1-2 sentences>"}`,
+      messages: [
+        {
+          role: 'user',
+          content: `QUESTION:\n${questionText}\n\nRUBRIC (${maxScore} pts):\n${rubricLines}\n\nSTUDENT ANSWER:\n${answerText}`,
+        },
+      ],
+    })
+
+    const raw = msg.content[0]?.type === 'text' ? msg.content[0].text : ''
+    const cleaned = raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim()
+    const parsed = JSON.parse(cleaned) as Omit<FrqGradeResult, 'questionId' | 'rubric' | 'skipped'>
+    return {
+      questionId,
+      totalScore: Math.min(maxScore, Math.max(0, Number(parsed.totalScore) || 0)),
+      maxScore,
+      points: Array.isArray(parsed.points) ? parsed.points : [],
+      overallFeedback: parsed.overallFeedback ?? '',
+      rubric,
+      skipped: false,
+    }
+  } catch {
+    return {
+      questionId,
+      totalScore: 0,
+      maxScore,
+      points: rubric.map((r) => ({
+        criterion: r.criterion,
+        earned: false,
+        feedback: 'Auto-grading unavailable — compare your response against this criterion.',
+      })),
+      overallFeedback: 'Auto-grading was unavailable; review the official rubric below.',
+      rubric,
+      skipped: false,
+    }
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -24,7 +107,9 @@ export async function POST(request: NextRequest) {
   let body: {
     subjectSlug?: unknown
     unitId?: unknown
+    attemptSeed?: unknown
     answers?: unknown
+    frqSubmission?: unknown
     elapsedSeconds?: unknown
   }
   try {
@@ -35,8 +120,17 @@ export async function POST(request: NextRequest) {
 
   const subjectSlug = typeof body.subjectSlug === 'string' ? body.subjectSlug : ''
   const unitId = typeof body.unitId === 'string' ? body.unitId : ''
+  const attemptSeed =
+    typeof body.attemptSeed === 'number' && Number.isFinite(body.attemptSeed) && body.attemptSeed > 0
+      ? Math.floor(body.attemptSeed)
+      : 1
   const rawAnswers = Array.isArray(body.answers) ? (body.answers as SubmittedAnswer[]) : []
-  const elapsedSeconds = typeof body.elapsedSeconds === 'number' ? Math.max(0, Math.round(body.elapsedSeconds)) : 0
+  const elapsedSeconds =
+    typeof body.elapsedSeconds === 'number' ? Math.max(0, Math.round(body.elapsedSeconds)) : 0
+  const frqSub =
+    body.frqSubmission && typeof body.frqSubmission === 'object'
+      ? (body.frqSubmission as { questionId?: unknown; answerText?: unknown })
+      : null
 
   if (!subjectSlug || !unitId || rawAnswers.length === 0) {
     return Response.json(
@@ -45,9 +139,7 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const problemIds = rawAnswers.map((a) => a.problemId).filter((id) => typeof id === 'string')
-
-  // Fetch subject + all lessons in this subject for before/after score estimate
+  // Fetch subject + all lessons in this subject
   const { data: subject } = await supabase
     .from('subjects')
     .select('id')
@@ -75,6 +167,54 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: 'Unit not found' }, { status: 404 })
   }
 
+  const unitLessonIds = unitLessons.map((l) => l.id)
+
+  // Recompute expected problem selection server-side to validate membership, count, and no duplicates
+  let { data: allUnitProblems, error: probErr } = await supabase
+    .from('problems')
+    .select('id, lesson_id, options, difficulty, correct_index, explanation, concept, mistake_type')
+    .in('lesson_id', unitLessonIds)
+    .order('difficulty', { ascending: true })
+
+  if (probErr) {
+    const fallback = await supabase
+      .from('problems')
+      .select('id, lesson_id, options, difficulty, correct_index, explanation, concept')
+      .in('lesson_id', unitLessonIds)
+      .order('difficulty', { ascending: true })
+    allUnitProblems = (fallback.data ?? []).map((p) => ({ ...p, mistake_type: null }))
+    probErr = fallback.error
+  }
+
+  if (probErr || !allUnitProblems) {
+    return Response.json({ error: 'Could not load unit problems' }, { status: 500 })
+  }
+
+  const validUnitProblems = allUnitProblems.filter(
+    (p) => Array.isArray(p.options) && p.options.length >= 2
+  )
+  const expectedProblems = selectUnitTestProblems(
+    unitLessons,
+    validUnitProblems,
+    unitId,
+    user.id,
+    attemptSeed
+  )
+  const expectedIds = new Set(expectedProblems.map((p) => p.id))
+
+  const submittedIds = rawAnswers.map((a) => a.problemId)
+  const uniqueSubmitted = new Set(submittedIds)
+  if (
+    submittedIds.length !== expectedProblems.length ||
+    uniqueSubmitted.size !== expectedProblems.length ||
+    submittedIds.some((id) => typeof id !== 'string' || !expectedIds.has(id))
+  ) {
+    return Response.json(
+      { error: 'Submitted question set does not match this unit test.' },
+      { status: 400 }
+    )
+  }
+
   const subjectLessonIds = allSubjectLessons.map((l) => l.id)
   const { data: existingProgressRows } = await supabase
     .from('progress')
@@ -85,26 +225,7 @@ export async function POST(request: NextRequest) {
   const beforeProgress = existingProgressRows ?? []
   const scoreBefore = estimateApScore(allSubjectLessons.length, beforeProgress)
 
-  // Fetch problems WITH correct_index server-side
-  let { data: problems, error: probErr } = await supabase
-    .from('problems')
-    .select('id, lesson_id, correct_index, explanation, concept, mistake_type')
-    .in('id', problemIds)
-
-  if (probErr) {
-    const fallback = await supabase
-      .from('problems')
-      .select('id, lesson_id, correct_index, explanation, concept')
-      .in('id', problemIds)
-    problems = (fallback.data ?? []).map((p) => ({ ...p, mistake_type: null }))
-    probErr = fallback.error
-  }
-
-  if (probErr || !problems) {
-    return Response.json({ error: 'Could not load problems' }, { status: 500 })
-  }
-
-  const probMap = new Map(problems.map((p) => [p.id, p]))
+  const probMap = new Map(expectedProblems.map((p) => [p.id, p]))
   const existingByLesson = new Map(beforeProgress.map((r) => [r.lesson_id, r]))
 
   let totalCorrect = 0
@@ -112,19 +233,7 @@ export async function POST(request: NextRequest) {
   const statsByLesson = new Map<string, { correct: number; total: number }>()
 
   const questionResults = rawAnswers.map((ans) => {
-    const prob = probMap.get(ans.problemId)
-    if (!prob) {
-      return {
-        problemId: ans.problemId,
-        lessonId: '',
-        selectedIndex: ans.selectedIndex,
-        correctIndex: -1,
-        correct: false,
-        explanation: '',
-        mistakeType: null as string | null,
-      }
-    }
-
+    const prob = probMap.get(ans.problemId)!
     const correct = ans.selectedIndex !== null && ans.selectedIndex === prob.correct_index
     if (correct) totalCorrect += 1
 
@@ -153,21 +262,48 @@ export async function POST(request: NextRequest) {
     }
   })
 
-  const totalQuestions = rawAnswers.length
-  const scorePct = totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0
-  const passed = scorePct >= TEST_OUT_THRESHOLD_PCT
+  // Grade FRQ if part of this unit test
+  let frqResult: FrqGradeResult | null = null
+  if (frqSub && typeof frqSub.questionId === 'string') {
+    const { data: frqRow } = await supabase
+      .from('past_exam_questions')
+      .select('id, lesson_id, question_text, rubric')
+      .eq('id', frqSub.questionId)
+      .in('lesson_id', unitLessonIds)
+      .single()
 
-  // Ensure profiles row exists
-  await supabase
+    if (frqRow) {
+      const rubric = (frqRow.rubric ?? []) as RubricCriterion[]
+      const answerText = typeof frqSub.answerText === 'string' ? frqSub.answerText : ''
+      frqResult = await gradeUnitTestFrq(frqRow.question_text, rubric, answerText, frqRow.id)
+    }
+  }
+
+  const totalMcq = rawAnswers.length
+  const frqMax = frqResult?.maxScore ?? 0
+  const frqEarned = frqResult?.totalScore ?? 0
+  const totalPoints = totalMcq + frqMax
+  const earnedPoints = totalCorrect + frqEarned
+  const scorePct = totalPoints > 0 ? Math.round((earnedPoints / totalPoints) * 100) : 0
+
+  const minQuestionsForTestOut = Math.max(4, unitLessons.length)
+  const testOutEligible = totalMcq >= minQuestionsForTestOut
+  const passed = scorePct >= TEST_OUT_THRESHOLD_PCT && testOutEligible
+
+  const { error: profErr } = await supabase
     .from('profiles')
     .upsert({ id: user.id, email: user.email ?? null }, { onConflict: 'id', ignoreDuplicates: true })
+  if (profErr) {
+    return Response.json({ error: 'Could not verify profile' }, { status: 500 })
+  }
 
-  // Check prior attempts for XP deduplication (defensive if table doesn't exist)
+  // Prior attempts for XP dedupe and best score
   let priorAttemptsCount = 0
   let priorPassed = false
+  let bestAttemptPct = scorePct
   const { data: priorAttempts, error: priorErr } = await supabase
     .from('unit_test_attempts')
-    .select('passed')
+    .select('passed, score_pct')
     .eq('user_id', user.id)
     .eq('unit_id', unitId)
 
@@ -175,20 +311,30 @@ export async function POST(request: NextRequest) {
   if (attemptsTableAvailable && priorAttempts) {
     priorAttemptsCount = priorAttempts.length
     priorPassed = priorAttempts.some((a) => a.passed)
+    for (const a of priorAttempts) {
+      if (a.score_pct > bestAttemptPct) bestAttemptPct = a.score_pct
+    }
   } else {
-    // Fallback heuristic if table not migrated yet: if all unit lessons were already completed, treat as retake
     priorPassed = unitLessons.every((l) => existingByLesson.get(l.id)?.completed)
   }
 
   let xpAwarded = 0
-  if (passed && !priorPassed) {
-    xpAwarded = priorAttemptsCount > 0 ? UNIT_TEST_PASS_XP - UNIT_TEST_ATTEMPT_XP : UNIT_TEST_PASS_XP
-  } else if (!passed && priorAttemptsCount === 0 && !priorPassed) {
-    xpAwarded = UNIT_TEST_ATTEMPT_XP
+  if (attemptsTableAvailable) {
+    if (passed && !priorPassed) {
+      xpAwarded = priorAttemptsCount > 0 ? UNIT_TEST_PASS_XP - UNIT_TEST_ATTEMPT_XP : UNIT_TEST_PASS_XP
+    } else if (!passed && priorAttemptsCount === 0 && !priorPassed) {
+      xpAwarded = UNIT_TEST_ATTEMPT_XP
+    }
+  } else {
+    // Without unit_test_attempts table, never award repeatable failed-attempt XP
+    if (passed && !priorPassed) {
+      xpAwarded = UNIT_TEST_PASS_XP
+    }
   }
 
-  // Persist progress per lesson in the unit
   const nowIso = new Date().toISOString()
+  const anchorLessonId = unitLessons[0].id
+
   for (const lesson of unitLessons) {
     const existing = existingByLesson.get(lesson.id)
     const newMissed = missedConceptsByLesson.get(lesson.id) ?? []
@@ -196,56 +342,63 @@ export async function POST(request: NextRequest) {
       new Set([...((existing?.weak_concepts as string[] | null) ?? []), ...newMissed])
     ).slice(0, 20)
 
+    const bonusXp = lesson.id === anchorLessonId ? xpAwarded : 0
+
     if (passed) {
-      // Test-out rule: mark complete with test score ONLY if not already completed with a higher score
       const existingScore = existing?.score ?? 0
       const nextScore = Math.max(existingScore, scorePct)
-      await supabase.from('progress').upsert(
+      const { error: upErr } = await supabase.from('progress').upsert(
         {
           user_id: user.id,
           lesson_id: lesson.id,
           completed: true,
           score: nextScore,
           attempts: (existing?.attempts ?? 0) + 1,
-          xp_earned: existing?.xp_earned ?? 0,
+          xp_earned: (existing?.xp_earned ?? 0) + bonusXp,
           weak_concepts: mergedWeak,
           last_seen: nowIso,
         },
         { onConflict: 'user_id,lesson_id' }
       )
-    } else if (newMissed.length > 0 || existing) {
-      // Below threshold: lessons stay incomplete, missed concepts still added to Mistake Notebook
-      await supabase.from('progress').upsert(
+      if (upErr) {
+        return Response.json({ error: 'Could not save lesson progress' }, { status: 500 })
+      }
+    } else if (newMissed.length > 0 || existing || bonusXp > 0) {
+      const { error: upErr } = await supabase.from('progress').upsert(
         {
           user_id: user.id,
           lesson_id: lesson.id,
           completed: existing?.completed ?? false,
           score: existing?.score ?? 0,
           attempts: (existing?.attempts ?? 0) + (newMissed.length > 0 ? 1 : 0),
-          xp_earned: existing?.xp_earned ?? 0,
+          xp_earned: (existing?.xp_earned ?? 0) + bonusXp,
           weak_concepts: mergedWeak,
           last_seen: nowIso,
         },
         { onConflict: 'user_id,lesson_id' }
       )
+      if (upErr) {
+        return Response.json({ error: 'Could not save mistake notebook' }, { status: 500 })
+      }
     }
   }
 
-  // Record attempt in unit_test_attempts if table exists
   if (attemptsTableAvailable) {
-    await supabase.from('unit_test_attempts').insert({
+    const { error: insErr } = await supabase.from('unit_test_attempts').insert({
       user_id: user.id,
       unit_id: unitId,
       score_pct: scorePct,
       correct_count: totalCorrect,
-      total_count: totalQuestions,
+      total_count: totalMcq,
       passed,
       xp_awarded: xpAwarded,
       elapsed_seconds: elapsedSeconds,
     })
+    if (insErr) {
+      return Response.json({ error: 'Could not record unit test attempt' }, { status: 500 })
+    }
   }
 
-  // Update daily_activity best-effort
   if (xpAwarded > 0) {
     const today = nowIso.slice(0, 10)
     const { data: dayRow, error: dayErr } = await supabase
@@ -268,7 +421,29 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // Re-fetch progress for accurate scoreBefore -> scoreAfter
+  // If an active cram plan for this subject targets this unit's final unit-test day, mark it complete
+  const { data: cramRow } = await supabase
+    .from('cram_plans')
+    .select('id, unit_id, plan_json')
+    .eq('user_id', user.id)
+    .eq('subject_slug', subjectSlug)
+    .maybeSingle()
+  if (cramRow && cramRow.unit_id === unitId && cramRow.plan_json) {
+    const planJson = cramRow.plan_json as { days?: Array<{ kind: string; completed: boolean }> }
+    if (Array.isArray(planJson.days)) {
+      const updatedPlan = {
+        ...planJson,
+        days: planJson.days.map((d) =>
+          d.kind === 'unit-test' ? { ...d, completed: true } : d
+        ),
+      }
+      await supabase
+        .from('cram_plans')
+        .update({ plan_json: updatedPlan, updated_at: nowIso })
+        .eq('id', cramRow.id)
+    }
+  }
+
   const { data: afterProgressRows } = await supabase
     .from('progress')
     .select('lesson_id, completed, score, attempts')
@@ -277,7 +452,6 @@ export async function POST(request: NextRequest) {
 
   const scoreAfter = estimateApScore(allSubjectLessons.length, afterProgressRows ?? [])
 
-  // Per-lesson breakdown
   const lessonBreakdown = unitLessons.map((l) => {
     const st = statsByLesson.get(l.id) ?? { correct: 0, total: 0 }
     const pct = st.total > 0 ? Math.round((st.correct / st.total) * 100) : 0
@@ -294,9 +468,9 @@ export async function POST(request: NextRequest) {
     }
   })
 
-  const weakestLesson = [...lessonBreakdown]
-    .filter((b) => b.total > 0)
-    .sort((a, b) => a.pct - b.pct)[0] ?? lessonBreakdown[0]
+  const weakestLesson =
+    [...lessonBreakdown].filter((b) => b.total > 0).sort((a, b) => a.pct - b.pct)[0] ??
+    lessonBreakdown[0]
 
   revalidatePath('/dashboard')
   revalidatePath('/subjects', 'layout')
@@ -304,9 +478,13 @@ export async function POST(request: NextRequest) {
 
   return Response.json({
     scorePct,
+    bestAttemptPct,
     totalCorrect,
-    totalQuestions,
+    totalQuestions: totalMcq,
+    frqResult,
     passed,
+    testOutEligible,
+    minQuestionsForTestOut,
     thresholdPct: TEST_OUT_THRESHOLD_PCT,
     xpAwarded,
     questionResults,

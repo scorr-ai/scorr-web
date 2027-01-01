@@ -11,8 +11,13 @@ export interface SimScenario {
   takeaway: string
 }
 
-export function resolveSimType(apTopic: string | null, simType: string | null): string | null {
+export function resolveSimType(
+  apTopic: string | null,
+  simType: string | null,
+  subjectSlug?: string
+): string | null {
   if (simType) return simType
+  if (subjectSlug && subjectSlug !== 'ap-physics-1') return null
   if (apTopic === '1.A') return 'numberline'
   if (apTopic === '1.B') return 'velocity-graph'
   if (apTopic === '1.C') return 'acceleration-graph'
@@ -80,9 +85,9 @@ const UNIT_1_SCENARIOS: Record<string, SimScenario[]> = {
       predictQuestion: 'How do you find displacement from a velocity-time graph?',
       predictOptions: ['Area under the v–t graph', 'Slope of the v–t graph'],
       predictCorrectIndex: 0,
-      instruction: 'Adjust velocity so displacement over 5 s hits +25 m.',
-      targetDescription: 'Hit displacement = +25 m (v = +5 m/s over 5 s)',
-      checkSuccess: (s) => Math.abs((s.displacement ?? 0) - 25) < 1,
+      instruction: 'Adjust velocity so displacement over 6 s hits +30 m.',
+      targetDescription: 'Hit displacement = +30 m (v = +5 m/s over 6 s)',
+      checkSuccess: (s) => Math.abs((s.displacement ?? 0) - 30) < 1,
       takeaway: 'Area under v(t) gives displacement Δx = v · Δt.',
     },
   ],
@@ -150,7 +155,7 @@ const UNIT_1_SCENARIOS: Record<string, SimScenario[]> = {
       targetDescription: 'Use v = v₀ + at, then Δx = v₀t + ½at²',
       checkSuccess: (_s, h) =>
         h.some((x) => x.selectedEquation === 'no-dx') &&
-        h.some((x) => x.selectedEquation === 'no-vf'),
+        h.some((x) => x.selectedEquation === 'no-v'),
       takeaway: 'Two-step problems chain equations: solve for t first, then plug into Δx.',
     },
   ],
@@ -247,12 +252,13 @@ const UNIT_2_SCENARIOS: Record<string, SimScenario> = {
 
 export function getScenariosForLesson(
   apTopic: string | null,
-  simType: string | null
+  simType: string | null,
+  subjectSlug?: string
 ): SimScenario[] {
-  const resolved = resolveSimType(apTopic, simType)
+  const resolved = resolveSimType(apTopic, simType, subjectSlug)
   if (!resolved) return []
 
-  if (apTopic && UNIT_1_SCENARIOS[apTopic]) {
+  if ((!subjectSlug || subjectSlug === 'ap-physics-1') && apTopic && UNIT_1_SCENARIOS[apTopic]) {
     return UNIT_1_SCENARIOS[apTopic]
   }
 

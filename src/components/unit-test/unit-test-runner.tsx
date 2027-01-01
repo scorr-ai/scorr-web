@@ -2,16 +2,27 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { CheckCircle2, Clock, Flag, XCircle } from 'lucide-react'
 import type { UnitTestPayload } from '@/lib/queries/unit-test'
 import { Breadcrumbs } from '@/components/nav/breadcrumbs'
-import { BossFrqCard } from '@/components/lesson/cards/boss-frq-card'
 
 interface SubmitResult {
   scorePct: number
+  bestAttemptPct: number
   totalCorrect: number
   totalQuestions: number
+  frqResult: {
+    questionId: string
+    totalScore: number
+    maxScore: number
+    points: { criterion: string; earned: boolean; feedback: string }[]
+    overallFeedback: string
+    skipped: boolean
+  } | null
   passed: boolean
+  testOutEligible: boolean
+  minQuestionsForTestOut: number
   thresholdPct: number
   xpAwarded: number
   questionResults: {
@@ -49,15 +60,16 @@ function formatTimer(seconds: number): string {
 }
 
 export function UnitTestRunner({ data }: { data: UnitTestPayload }) {
+  const router = useRouter()
   const [phase, setPhase] = useState<'intro' | 'active' | 'results'>('intro')
   const [idx, setIdx] = useState(0)
   const [answers, setAnswers] = useState<Record<string, number | null>>({})
+  const [frqAnswerText, setFrqAnswerText] = useState('')
   const [flagged, setFlagged] = useState<Set<string>>(new Set())
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [result, setResult] = useState<SubmitResult | null>(null)
-  const [showFrq, setShowFrq] = useState(false)
 
   useEffect(() => {
     if (phase !== 'active') return
@@ -68,7 +80,10 @@ export function UnitTestRunner({ data }: { data: UnitTestPayload }) {
   }, [phase])
 
   const questions = data.questions
-  const currentQ = questions[idx]
+  const hasFrq = Boolean(data.frq)
+  const totalSections = questions.length + (hasFrq ? 1 : 0)
+  const onFrqStep = hasFrq && idx === questions.length
+  const currentQ = !onFrqStep ? questions[idx] : undefined
   const answeredCount = questions.filter((q) => answers[q.id] !== undefined && answers[q.id] !== null).length
   const skippedCount = questions.length - answeredCount
 
@@ -89,11 +104,15 @@ export function UnitTestRunner({ data }: { data: UnitTestPayload }) {
       const payload = {
         subjectSlug: data.subjectSlug,
         unitId: data.unitId,
+        attemptSeed: data.attemptSeed,
         elapsedSeconds,
         answers: questions.map((q) => ({
           problemId: q.id,
           selectedIndex: answers[q.id] ?? null,
         })),
+        frqSubmission: data.frq
+          ? { questionId: data.frq.id, answerText: frqAnswerText }
+          : undefined,
       }
       const res = await fetch('/api/unit-test/submit', {
         method: 'POST',
@@ -116,14 +135,16 @@ export function UnitTestRunner({ data }: { data: UnitTestPayload }) {
   }
 
   function handleRetake() {
+    const nextAttempt = data.attemptSeed + 1
     setAnswers({})
+    setFrqAnswerText('')
     setFlagged(new Set())
     setElapsedSeconds(0)
     setResult(null)
-    setShowFrq(false)
     setIdx(0)
-    setPhase('active')
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    setPhase('intro')
+    router.push(`/learn/${data.subjectSlug}/${data.unitId}/test?attempt=${nextAttempt}`)
+    router.refresh()
   }
 
   const subjectHref = `/subjects/${data.subjectSlug}`
@@ -191,7 +212,7 @@ export function UnitTestRunner({ data }: { data: UnitTestPayload }) {
                 className="inline-flex items-center rounded-full px-3 py-1.5 text-[0.78rem] font-extrabold uppercase tracking-[0.12em]"
                 style={{ background: 'var(--violet-soft)', color: 'var(--violet)' }}
               >
-                Unit Test · Test-out eligible
+                {data.testOutEligible ? 'Unit Test · Test-out eligible' : 'Unit Practice Test'}
               </span>
               {data.bestAttemptPct !== null && (
                 <span className="scorr-mono text-xs font-bold" style={{ color: 'var(--teal)' }}>
@@ -205,18 +226,19 @@ export function UnitTestRunner({ data }: { data: UnitTestPayload }) {
                 {data.unitTitle}
               </h1>
               <p className="mt-2 max-w-[65ch] text-[0.98rem] leading-relaxed" style={{ color: 'var(--muted)' }}>
-                Mixed questions across all lessons in this unit. No hints and no show-me until
-                you submit.
+                Mixed questions across all lessons in this unit
+                {data.frq ? ' plus a final FRQ section that counts toward your score' : ''}. No hints and
+                no show-me until you submit.
               </p>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="rounded-[16px] p-4" style={{ background: 'var(--card2)', border: '1px solid var(--line)' }}>
                 <p className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--muted)' }}>
-                  Questions
+                  Sections
                 </p>
                 <p className="scorr-mono mt-1 text-xl font-extrabold">
-                  {questions.length} MCQ{data.frq ? ' + 1 FRQ' : ''}
+                  {questions.length} MCQ{data.frq ? ` + 1 FRQ (${data.frq.points} pts)` : ''}
                 </p>
               </div>
               <div className="rounded-[16px] p-4" style={{ background: 'var(--card2)', border: '1px solid var(--line)' }}>
@@ -231,13 +253,22 @@ export function UnitTestRunner({ data }: { data: UnitTestPayload }) {
                   Test-out bar
                 </p>
                 <p className="scorr-mono mt-1 text-xl font-extrabold" style={{ color: 'var(--teal)' }}>
-                  ≥ 80%
+                  {data.testOutEligible ? '≥ 80%' : 'Not enough Qs'}
                 </p>
                 <p className="text-[0.75rem]" style={{ color: 'var(--muted)' }}>Updates score estimate</p>
               </div>
             </div>
 
-            {questions.length < data.lessons.length * 2 && (
+            {!data.testOutEligible ? (
+              <p
+                className="rounded-[14px] px-4 py-3 text-xs font-semibold"
+                style={{ background: 'var(--amber-soft)', color: 'var(--ink)' }}
+              >
+                Honest note: This unit currently has {questions.length} multiple-choice questions (minimum{' '}
+                {data.minQuestionsForTestOut} required for unit test-out). You can still take this assessment
+                for diagnosis, but test-out completion is disabled until more questions are added.
+              </p>
+            ) : questions.length < data.lessons.length * 2 ? (
               <p
                 className="rounded-[14px] px-4 py-3 text-xs font-semibold"
                 style={{ background: 'var(--amber-soft)', color: 'var(--ink)' }}
@@ -245,12 +276,14 @@ export function UnitTestRunner({ data }: { data: UnitTestPayload }) {
                 Note: This unit currently has {questions.length} available multiple-choice questions across{' '}
                 {data.lessons.length} lessons — using all available questions.
               </p>
-            )}
+            ) : null}
 
             <ul className="space-y-1.5 text-sm" style={{ color: 'var(--muted)' }}>
               <li>• You can flag or skip questions and return before submitting.</li>
-              <li>• Skipped questions count as wrong at submit.</li>
-              <li>• Scoring ≥80% marks incomplete lessons in this unit complete (never lowers higher existing scores).</li>
+              <li>• Skipped questions (and skipped FRQ) count as 0 points at submit.</li>
+              {data.testOutEligible && (
+                <li>• Scoring ≥80% marks incomplete lessons in this unit complete (never lowers higher existing scores).</li>
+              )}
             </ul>
 
             <button
@@ -261,13 +294,15 @@ export function UnitTestRunner({ data }: { data: UnitTestPayload }) {
               Start unit test →
             </button>
           </div>
-        ) : phase === 'active' && currentQ ? (
+        ) : phase === 'active' ? (
           <div className="space-y-5">
             {/* Progress & Navigator */}
             <div className="scorr-card space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold" style={{ color: 'var(--muted)' }}>
                 <span>
-                  Question {idx + 1} of {questions.length} · {answeredCount} answered
+                  {onFrqStep
+                    ? `Final section · FRQ (${answeredCount}/${questions.length} MCQ answered)`
+                    : `Question ${idx + 1} of ${questions.length} · ${answeredCount} answered`}
                 </span>
                 <span>Skipped = wrong at submit</span>
               </div>
@@ -307,100 +342,88 @@ export function UnitTestRunner({ data }: { data: UnitTestPayload }) {
                     </button>
                   )
                 })}
+                {hasFrq && (
+                  <button
+                    type="button"
+                    onClick={() => setIdx(questions.length)}
+                    aria-current={onFrqStep ? 'step' : undefined}
+                    className="scorr-mono grid h-9 place-items-center rounded-xl px-3 text-xs font-extrabold transition-colors"
+                    style={{
+                      background: onFrqStep
+                        ? 'var(--violet)'
+                        : frqAnswerText.trim()
+                        ? 'var(--violet-soft)'
+                        : 'var(--card2)',
+                      color: onFrqStep ? '#fff' : frqAnswerText.trim() ? 'var(--violet)' : 'var(--muted)',
+                      border: onFrqStep ? '2px solid var(--violet)' : '1px solid var(--line)',
+                    }}
+                  >
+                    FRQ
+                  </button>
+                )}
               </div>
             </div>
 
-            {/* Active Question Card */}
-            <div className="scorr-card space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="scorr-chip">
-                  {currentQ.apTopic ? `Topic ${currentQ.apTopic} · ` : ''}
-                  {currentQ.lessonTitle}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => toggleFlag(currentQ.id)}
-                  aria-pressed={flagged.has(currentQ.id)}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
-                  style={{
-                    background: flagged.has(currentQ.id) ? 'var(--amber-soft)' : 'var(--card2)',
-                    color: flagged.has(currentQ.id) ? 'var(--amber)' : 'var(--muted)',
-                    border: '1px solid var(--line)',
-                  }}
-                >
-                  <Flag className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{flagged.has(currentQ.id) ? 'Flagged' : 'Flag'}</span>
-                </button>
-              </div>
-
-              <p className="max-w-[68ch] text-base font-extrabold leading-snug" style={{ color: 'var(--ink)' }}>
-                {currentQ.question.replace(/^\[FRQ\]\s*/, '')}
-              </p>
-
-              <div className="grid gap-2.5" role="radiogroup" aria-label="Answer choices">
-                {currentQ.options.map((opt, i) => {
-                  const isSel = answers[currentQ.id] === i
-                  return (
-                    <button
-                      key={i}
-                      type="button"
-                      role="radio"
-                      aria-checked={isSel}
-                      onClick={() => setAnswers((prev) => ({ ...prev, [currentQ.id]: i }))}
-                      className="flex min-h-[48px] w-full items-start gap-3 rounded-[14px] px-4 py-3.5 text-left text-[0.98rem] font-semibold leading-[1.4] transition-colors"
-                      style={{
-                        background: isSel ? 'var(--mint)' : 'var(--card2)',
-                        border: `1.5px solid ${isSel ? 'var(--teal-bright)' : 'var(--line)'}`,
-                        color: 'var(--ink)',
-                      }}
-                    >
-                      <span
-                        className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[8px] text-[0.82rem] font-extrabold"
-                        style={{
-                          background: isSel ? 'var(--teal)' : 'var(--card)',
-                          color: isSel ? '#fff' : 'var(--ink)',
-                          border: `1.5px solid ${isSel ? 'var(--teal)' : 'var(--line)'}`,
-                        }}
-                      >
-                        {String.fromCharCode(65 + i)}
-                      </span>
-                      <span>{opt}</span>
-                    </button>
-                  )
-                })}
-              </div>
-
-              {submitError && (
-                <div
-                  className="rounded-[14px] px-4 py-3 text-xs font-bold"
-                  style={{ background: 'var(--coral-soft)', color: 'var(--coral)' }}
-                  role="alert"
-                >
-                  {submitError}
+            {onFrqStep && data.frq ? (
+              <div className="scorr-card space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span
+                    className="inline-flex items-center rounded-full px-3 py-1.5 text-[0.78rem] font-extrabold uppercase tracking-[0.12em]"
+                    style={{ background: 'var(--coral-soft)', color: 'var(--coral)' }}
+                  >
+                    Final section · {data.frq.year} {data.frq.exam_type} FRQ
+                  </span>
+                  <span className="scorr-mono text-xs font-bold" style={{ color: 'var(--muted)' }}>
+                    {data.frq.points} pts · counts toward score
+                  </span>
                 </div>
-              )}
 
-              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2">
-                <button
-                  type="button"
-                  disabled={idx === 0}
-                  onClick={() => setIdx((i) => Math.max(0, i - 1))}
-                  className="scorr-btn scorr-btn-ghost"
-                >
-                  ← Previous
-                </button>
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--muted)' }}>
+                    {data.frq.question_ref} · {data.frq.lessonTitle}
+                  </p>
+                  <p className="mt-2 max-w-[68ch] whitespace-pre-wrap text-sm leading-relaxed">
+                    {data.frq.question_text}
+                  </p>
+                </div>
 
-                {idx + 1 < questions.length ? (
+                <div>
+                  <label htmlFor="unit-test-frq" className="mb-2 block text-xs font-bold" style={{ color: 'var(--muted)' }}>
+                    Your written response (leave blank to skip for 0 FRQ pts)
+                  </label>
+                  <textarea
+                    id="unit-test-frq"
+                    rows={6}
+                    value={frqAnswerText}
+                    onChange={(e) => setFrqAnswerText(e.target.value)}
+                    placeholder="Show equations, reasoning, units, and direction..."
+                    className="w-full rounded-[16px] p-4 text-sm leading-relaxed focus:outline-none"
+                    style={{
+                      background: 'var(--card2)',
+                      border: '1.5px solid var(--line)',
+                      color: 'var(--ink)',
+                    }}
+                  />
+                </div>
+
+                {submitError && (
+                  <div
+                    className="rounded-[14px] px-4 py-3 text-xs font-bold"
+                    style={{ background: 'var(--coral-soft)', color: 'var(--coral)' }}
+                    role="alert"
+                  >
+                    {submitError}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
                   <button
                     type="button"
-                    onClick={() => setIdx((i) => Math.min(questions.length - 1, i + 1))}
-                    className="scorr-btn"
+                    onClick={() => setIdx(questions.length - 1)}
+                    className="scorr-btn scorr-btn-ghost"
                   >
-                    {answers[currentQ.id] !== undefined && answers[currentQ.id] !== null
-                      ? 'Next →'
-                      : 'Skip for now →'}
+                    ← Back to MCQs
                   </button>
-                ) : (
                   <button
                     type="button"
                     disabled={submitting}
@@ -408,14 +431,122 @@ export function UnitTestRunner({ data }: { data: UnitTestPayload }) {
                     className="scorr-btn scorr-btn-violet"
                   >
                     {submitting
-                      ? 'Grading…'
+                      ? 'Grading test & FRQ…'
                       : skippedCount > 0
-                      ? `Submit test (${skippedCount} skipped)`
+                      ? `Submit unit test (${skippedCount} MCQ skipped)`
                       : 'Submit unit test'}
                   </button>
-                )}
+                </div>
               </div>
-            </div>
+            ) : currentQ ? (
+              <div className="scorr-card space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="scorr-chip">
+                    {currentQ.apTopic ? `Topic ${currentQ.apTopic} · ` : ''}
+                    {currentQ.lessonTitle}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => toggleFlag(currentQ.id)}
+                    aria-pressed={flagged.has(currentQ.id)}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
+                    style={{
+                      background: flagged.has(currentQ.id) ? 'var(--amber-soft)' : 'var(--card2)',
+                      color: flagged.has(currentQ.id) ? 'var(--amber)' : 'var(--muted)',
+                      border: '1px solid var(--line)',
+                    }}
+                  >
+                    <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{flagged.has(currentQ.id) ? 'Flagged' : 'Flag'}</span>
+                  </button>
+                </div>
+
+                <p className="max-w-[68ch] text-base font-extrabold leading-snug" style={{ color: 'var(--ink)' }}>
+                  {currentQ.question.replace(/^\[FRQ\]\s*/, '')}
+                </p>
+
+                <div className="grid gap-2.5" role="radiogroup" aria-label="Answer choices">
+                  {currentQ.options.map((opt, i) => {
+                    const isSel = answers[currentQ.id] === i
+                    return (
+                      <button
+                        key={i}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSel}
+                        onClick={() => setAnswers((prev) => ({ ...prev, [currentQ.id]: i }))}
+                        className="flex min-h-[48px] w-full items-start gap-3 rounded-[14px] px-4 py-3.5 text-left text-[0.98rem] font-semibold leading-[1.4] transition-colors"
+                        style={{
+                          background: isSel ? 'var(--mint)' : 'var(--card2)',
+                          border: `1.5px solid ${isSel ? 'var(--teal-bright)' : 'var(--line)'}`,
+                          color: 'var(--ink)',
+                        }}
+                      >
+                        <span
+                          className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[8px] text-[0.82rem] font-extrabold"
+                          style={{
+                            background: isSel ? 'var(--teal)' : 'var(--card)',
+                            color: isSel ? '#fff' : 'var(--ink)',
+                            border: `1.5px solid ${isSel ? 'var(--teal)' : 'var(--line)'}`,
+                          }}
+                        >
+                          {String.fromCharCode(65 + i)}
+                        </span>
+                        <span>{opt}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+
+                {submitError && (
+                  <div
+                    className="rounded-[14px] px-4 py-3 text-xs font-bold"
+                    style={{ background: 'var(--coral-soft)', color: 'var(--coral)' }}
+                    role="alert"
+                  >
+                    {submitError}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    disabled={idx === 0}
+                    onClick={() => setIdx((i) => Math.max(0, i - 1))}
+                    className="scorr-btn scorr-btn-ghost"
+                  >
+                    ← Previous
+                  </button>
+
+                  {idx + 1 < totalSections ? (
+                    <button
+                      type="button"
+                      onClick={() => setIdx((i) => Math.min(totalSections - 1, i + 1))}
+                      className="scorr-btn"
+                    >
+                      {hasFrq && idx === questions.length - 1
+                        ? 'Next: Final FRQ →'
+                        : answers[currentQ.id] !== undefined && answers[currentQ.id] !== null
+                        ? 'Next →'
+                        : 'Skip for now →'}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={handleSubmit}
+                      className="scorr-btn scorr-btn-violet"
+                    >
+                      {submitting
+                        ? 'Grading…'
+                        : skippedCount > 0
+                        ? `Submit test (${skippedCount} skipped)`
+                        : 'Submit unit test'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : null}
           </div>
         ) : result ? (
           <div className="space-y-6">
@@ -432,13 +563,19 @@ export function UnitTestRunner({ data }: { data: UnitTestPayload }) {
                   >
                     {result.passed
                       ? `Tested out (≥${result.thresholdPct}%)`
-                      : `Below ${result.thresholdPct}% — keep training`}
+                      : result.testOutEligible
+                      ? `Below ${result.thresholdPct}% — keep training`
+                      : 'Practice assessment complete'}
                   </span>
                   <h1 className="mt-2.5 text-[2.8rem] font-extrabold leading-none">
                     {result.scorePct}%
                   </h1>
                   <p className="mt-1 text-sm" style={{ color: 'var(--on-navy-muted)' }}>
-                    {result.totalCorrect} of {result.totalQuestions} correct · {formatTimer(elapsedSeconds)}
+                    {result.totalCorrect}/{result.totalQuestions} MCQ
+                    {result.frqResult
+                      ? ` · FRQ ${result.frqResult.totalScore}/${result.frqResult.maxScore}`
+                      : ''}{' '}
+                    · Best: {result.bestAttemptPct}% · {formatTimer(elapsedSeconds)}
                   </p>
                 </div>
 
@@ -523,34 +660,32 @@ export function UnitTestRunner({ data }: { data: UnitTestPayload }) {
               </div>
             </section>
 
-            {/* Final Section: Optional Unit FRQ */}
-            {data.frq && (
+            {/* FRQ Results */}
+            {result.frqResult && (
               <section className="scorr-card space-y-3" aria-labelledby="unit-frq-heading">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="scorr-eyebrow" style={{ color: 'var(--coral)' }}>
-                      Final section · Free Response
-                    </p>
-                    <h2 id="unit-frq-heading" className="mt-1 text-lg font-extrabold">
-                      Bonus AP FRQ ({data.frq.year} {data.frq.exam_type})
-                    </h2>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowFrq((s) => !s)}
-                    className="scorr-btn scorr-btn-ghost"
-                  >
-                    {showFrq ? 'Hide FRQ' : 'Open Unit FRQ →'}
-                  </button>
+                  <h2 id="unit-frq-heading" className="text-lg font-extrabold">
+                    FRQ section: {result.frqResult.totalScore} / {result.frqResult.maxScore} pts
+                  </h2>
                 </div>
-
-                {showFrq && (
-                  <BossFrqCard
-                    question={data.frq}
-                    onXpEarned={() => {}}
-                    onContinue={() => setShowFrq(false)}
-                  />
-                )}
+                <p className="text-sm" style={{ color: 'var(--muted)' }}>
+                  {result.frqResult.overallFeedback}
+                </p>
+                <ul className="space-y-2">
+                  {result.frqResult.points.map((pt, i) => (
+                    <li
+                      key={i}
+                      className="rounded-[14px] p-3 text-xs"
+                      style={{
+                        background: pt.earned ? 'var(--green-soft)' : 'var(--coral-soft)',
+                        border: `1.5px solid ${pt.earned ? 'var(--green)' : 'var(--coral)'}`,
+                      }}
+                    >
+                      <p className="font-bold">{pt.criterion}</p>
+                      <p className="mt-1">{pt.feedback}</p>
+                    </li>
+                  ))}
+                </ul>
               </section>
             )}
 

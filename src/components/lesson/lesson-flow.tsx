@@ -77,6 +77,14 @@ function extractObjectives(lesson: LessonWithProblems): string[] {
   ]
 }
 
+function isHeadingOnlyChunk(chunk: string): boolean {
+  const nonEmpty = chunk
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+  return nonEmpty.length > 0 && nonEmpty.every((l) => /^#{1,4}\s+/.test(l))
+}
+
 function splitConceptBites(conceptNote: string): string[] {
   const rawSections = conceptNote
     .split(/\n---\n/)
@@ -90,30 +98,108 @@ function splitConceptBites(conceptNote: string): string[] {
     return true
   })
 
-  const bites: string[] = []
+  const rawChunks: string[] = []
   for (const sec of bodySections) {
     const subParts = sec.split(/\n(?=###\s)/).map((s) => s.trim()).filter(Boolean)
     if (subParts.length > 1) {
-      for (const part of subParts) bites.push(part)
+      for (const part of subParts) rawChunks.push(part)
     } else {
-      bites.push(sec)
+      rawChunks.push(sec)
     }
   }
 
-  return bites.length > 0 ? bites : [conceptNote]
+  // Merge heading-only chunks into the following chunk so no step is ever just a heading
+  const merged: string[] = []
+  let pendingHeading = ''
+  for (const chunk of rawChunks) {
+    if (isHeadingOnlyChunk(chunk)) {
+      pendingHeading = pendingHeading ? `${pendingHeading}\n\n${chunk}` : chunk
+      continue
+    }
+    const combined = pendingHeading ? `${pendingHeading}\n\n${chunk}` : chunk
+    pendingHeading = ''
+    merged.push(combined)
+  }
+  if (pendingHeading && merged.length > 0) {
+    merged[merged.length - 1] = `${merged[merged.length - 1]}\n\n${pendingHeading}`
+  }
+
+  const list = merged.length > 0 ? merged : [conceptNote]
+  // Cap concept bites at 3 (definitions, formula & trap, summary) so total steps stay <= 12
+  if (list.length <= 3) return list
+  return [list[0], list[1], list.slice(2).join('\n\n---\n\n')]
 }
 
-function buildPredictPrompt(lesson: LessonWithProblems): PredictPrompt {
-  return {
-    question: `Before we dive into ${lesson.title}, what is the most common mistake students make on AP Physics 1 questions about this topic?`,
+const UNIT1_PREDICT: Record<string, PredictPrompt> = {
+  '1.A': {
+    question:
+      'Suppose you walk 8 m east, then 8 m back west to where you started. What are your distance and displacement?',
     options: [
-      'Mixing up direction/signs or forgetting which quantity stays constant',
-      'Always using the same equation regardless of what is constant',
-      'All of the above — checking setup first prevents every one',
+      'Distance 16 m, displacement 0 m',
+      'Distance 0 m, displacement 16 m',
+      'Both are 16 m',
+    ],
+    correctIndex: 0,
+    takeaway:
+      'Distance counts every step you took (8 + 8 = 16 m). Displacement only compares start to finish (0 − 0 = 0 m).',
+  },
+  '1.B': {
+    question:
+      'A car moves at constant speed around a circular track. Is its velocity constant?',
+    options: [
+      'No — direction changes, so velocity changes',
+      'Yes — constant speed means constant velocity',
+    ],
+    correctIndex: 0,
+    takeaway:
+      'Velocity is a vector (speed + direction). Changing direction means changing velocity.',
+  },
+  '1.C': {
+    question:
+      'A ball is tossed straight up. At its highest point, what is its acceleration?',
+    options: [
+      'Still 9.8 m/s² downward',
+      'Zero because it stops for an instant',
+    ],
+    correctIndex: 0,
+    takeaway:
+      'Velocity is zero at the apex, but gravity never turns off — acceleration stays 9.8 m/s² downward.',
+  },
+  '1.D': {
+    question:
+      'If a problem gives v₀, a, and Δx — and does NOT give time t — which kinematic equation solves it in one step?',
+    options: ['v² = v₀² + 2aΔx', 'Δx = v₀t + ½at²'],
+    correctIndex: 0,
+    takeaway:
+      'Pick the equation missing the unknown you do not have: v² = v₀² + 2aΔx has no t.',
+  },
+  '1.E': {
+    question:
+      'At the very top of a projectile arc (angled launch), what is its velocity?',
+    options: [
+      'v_y = 0, but v_x is still nonzero',
+      'Both v_x and v_y are zero',
+    ],
+    correctIndex: 0,
+    takeaway:
+      'Horizontal velocity v_x stays constant throughout the flight; only vertical velocity v_y hits zero at the peak.',
+  },
+}
+
+function buildPredictPrompt(lesson: LessonWithProblems, subjectSlug: string): PredictPrompt {
+  if (subjectSlug === 'ap-physics-1' && lesson.ap_topic && UNIT1_PREDICT[lesson.ap_topic]) {
+    return UNIT1_PREDICT[lesson.ap_topic]
+  }
+  return {
+    question: `Before we dive into ${lesson.title}, what is the most common mistake students make on exam questions about this topic?`,
+    options: [
+      'Mixing up signs/units or overlooking which quantity stays constant',
+      'Always using the same formula regardless of the given setup',
+      'Both — checking setup first prevents every one',
     ],
     correctIndex: 2,
     takeaway:
-      'Top scorers pause to check their coordinate system, signs, and what the question is actually asking before plugging in numbers.',
+      'Top scorers pause to check their setup, signs, and what the question is actually asking before plugging in numbers.',
   }
 }
 
@@ -133,15 +219,18 @@ export function LessonFlow({
 }: LessonFlowProps) {
   const objectives = useMemo(() => extractObjectives(lesson), [lesson])
   const conceptBites = useMemo(() => splitConceptBites(lesson.concept_note), [lesson.concept_note])
-  const predictPrompt = useMemo(() => buildPredictPrompt(lesson), [lesson])
+  const predictPrompt = useMemo(
+    () => buildPredictPrompt(lesson, subjectSlug),
+    [lesson, subjectSlug]
+  )
 
   const resolvedSimType = useMemo(
-    () => resolveSimType(lesson.ap_topic, lesson.sim_type),
-    [lesson.ap_topic, lesson.sim_type]
+    () => resolveSimType(lesson.ap_topic, lesson.sim_type, subjectSlug),
+    [lesson.ap_topic, lesson.sim_type, subjectSlug]
   )
   const scenarios = useMemo(
-    () => getScenariosForLesson(lesson.ap_topic, lesson.sim_type),
-    [lesson.ap_topic, lesson.sim_type]
+    () => getScenariosForLesson(lesson.ap_topic, lesson.sim_type, subjectSlug),
+    [lesson.ap_topic, lesson.sim_type, subjectSlug]
   )
 
   const quickCheckProblems = useMemo(() => lesson.problems.slice(0, 5), [lesson.problems])
@@ -402,7 +491,7 @@ export function LessonFlow({
 
       {/* 2-Column Shell */}
       <div className="mx-auto max-w-[1240px] px-4 pb-14 pt-[26px] min-[901px]:px-6">
-        <div className="grid grid-cols-1 items-start gap-7 min-[901px]:grid-cols-[310px_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 items-start gap-7 min-[901px]:grid-cols-[330px_minmax(0,1fr)]">
           {/* Unit Context Sidebar */}
           {currentUnit && (
             <aside
@@ -455,7 +544,7 @@ export function LessonFlow({
                           {l.title}
                         </span>
                         <span
-                          className="mt-0.5 block text-[0.8rem] font-semibold"
+                          className="mt-0.5 block whitespace-nowrap text-[0.8rem] font-semibold"
                           style={{ color: 'var(--muted)' }}
                         >
                           {l.ap_topic ? `Topic ${l.ap_topic} · ` : ''}
@@ -506,7 +595,7 @@ export function LessonFlow({
                         className="flex min-h-[40px] items-center justify-between rounded-lg px-2 py-1.5 text-xs font-bold hover:bg-[var(--card2)]"
                         style={{ color: 'var(--ink)' }}
                       >
-                        <span className="truncate">{u.title}</span>
+                        <span className="line-clamp-2 leading-snug">{u.title}</span>
                         <span className="shrink-0 pl-2" style={{ color: 'var(--muted)' }}>
                           {u.completedCount}/{u.lessons.length}
                         </span>

@@ -37,11 +37,15 @@ export function addDaysIso(baseIso: string, offsetDays: number): string {
   return dt.toISOString().slice(0, 10)
 }
 
-export function todayUtcIso(): string {
-  return new Date().toISOString().slice(0, 10)
+/** Local calendar date YYYY-MM-DD (avoids ~7pm EST UTC rollover on client). */
+export function localTodayIso(now = new Date()): string {
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, '0')
+  const d = String(now.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
 }
 
-export function testDateFromHorizon(horizon: CramHorizon, todayIso = todayUtcIso()): string {
+export function testDateFromHorizon(horizon: CramHorizon, todayIso = localTodayIso()): string {
   if (horizon === 'tomorrow') return addDaysIso(todayIso, 1)
   if (horizon === '3days') return addDaysIso(todayIso, 3)
   return addDaysIso(todayIso, 7)
@@ -50,7 +54,7 @@ export function testDateFromHorizon(horizon: CramHorizon, todayIso = todayUtcIso
 /**
  * Generates a day-by-day cram queue from real student data:
  * - Weakest lessons first (lowest score + most weak_concepts + incomplete first)
- * - Each retrieval day mixes problems from those lessons + mistake notebook + 1 FRQ
+ * - Consecutive days from today through testDate - 1 (no skipped days on "Next week")
  * - Final day (testDate) is always the Unit Test
  * - Tomorrow = 1 compressed retrieval session today + Unit Test on testDate
  */
@@ -62,7 +66,7 @@ export function generateCramPlan(params: {
   lessons: CramLessonInput[]
   todayIso?: string
 }): CramPlan {
-  const todayIso = params.todayIso ?? todayUtcIso()
+  const todayIso = params.todayIso ?? localTodayIso()
   const ranked = [...params.lessons].sort((a, b) => {
     const aWeakScore = (a.isCompleted ? 20 : 0) + a.score - a.weakConcepts.length * 10
     const bWeakScore = (b.isCompleted ? 20 : 0) + b.score - b.weakConcepts.length * 10
@@ -72,12 +76,12 @@ export function generateCramPlan(params: {
   const diffMs =
     Date.parse(`${params.testDate}T00:00:00Z`) - Date.parse(`${todayIso}T00:00:00Z`)
   const daysUntil = Math.max(1, Math.round(diffMs / 86400000))
-  const retrievalDayCount = daysUntil <= 1 ? 1 : Math.min(daysUntil, 6)
+  // Cover every day up to testDate - 1 (or 1 compressed day if testDate is tomorrow)
+  const retrievalDayCount = daysUntil <= 1 ? 1 : daysUntil
 
   const days: CramDayItem[] = []
   for (let i = 0; i < retrievalDayCount; i++) {
     const dateIso = addDaysIso(todayIso, i)
-    // Assign 2 weakest lessons per day (or all ranked lessons on compressed 1-day cram)
     const slice =
       retrievalDayCount === 1
         ? ranked.slice(0, Math.min(3, ranked.length))
@@ -93,7 +97,7 @@ export function generateCramPlan(params: {
     days.push({
       dayIndex: i + 1,
       dateIso,
-      label: i === 0 ? 'Today · Mixed retrieval + 1 FRQ' : `Day ${i + 1} · Mixed retrieval + 1 FRQ`,
+      label: i === 0 ? `Day 1 (${dateIso}) · Mixed retrieval + FRQ` : `Day ${i + 1} (${dateIso}) · Mixed retrieval + FRQ`,
       kind: 'retrieval',
       lessonIds: slice.map((l) => l.id),
       lessonTitles: slice.map((l) => l.title),
@@ -123,13 +127,23 @@ export function generateCramPlan(params: {
   }
 }
 
-export function isCramPlanExpired(plan: CramPlan, todayIso = todayUtcIso()): boolean {
+export function isCramPlanExpired(plan: CramPlan, todayIso = localTodayIso()): boolean {
   return plan.testDate < todayIso
 }
 
-export function getTodaysCramDay(plan: CramPlan, todayIso = todayUtcIso()): CramDayItem | null {
-  if (isCramPlanExpired(plan, todayIso)) return null
-  const exactToday = plan.days.find((d) => d.dateIso === todayIso && !d.completed)
-  if (exactToday) return exactToday
-  return plan.days.find((d) => !d.completed) ?? null
+export function isCramPlanCompleted(plan: CramPlan): boolean {
+  const finalDay = plan.days.find((d) => d.kind === 'unit-test')
+  return Boolean(finalDay?.completed) || plan.days.every((d) => d.completed)
+}
+
+/**
+ * Date-based "today" lookup:
+ * - Never pulls tomorrow's day forward if today's day is already completed.
+ * - Returns null if the plan is expired or its final unit-test day is completed.
+ */
+export function getTodaysCramDay(plan: CramPlan, todayIso = localTodayIso()): CramDayItem | null {
+  if (isCramPlanExpired(plan, todayIso) || isCramPlanCompleted(plan)) return null
+  const todays = plan.days.find((d) => d.dateIso === todayIso)
+  if (!todays) return null
+  return todays.completed ? null : todays
 }

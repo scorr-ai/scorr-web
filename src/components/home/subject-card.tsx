@@ -59,9 +59,27 @@ export function SubjectCard({ home }: { home: SubjectHome }) {
         />
       </div>
 
-      <Link href={`/subjects/${course.subjectSlug}`} className="scorr-btn mt-5 w-full">
-        {hasScore ? `Continue ${course.subjectTitle} →` : 'Take the 7-minute check →'}
-      </Link>
+      {hasScore || !home.mission ? (
+        <Link href={`/subjects/${course.subjectSlug}`} className="scorr-btn mt-5 w-full">
+          Continue {course.subjectTitle} →
+        </Link>
+      ) : (
+        <div className="mt-5 flex flex-col gap-2">
+          <Link
+            href={`/learn/${course.subjectSlug}/${home.mission.lesson.unitId}/${home.mission.lesson.id}`}
+            className="scorr-btn w-full"
+          >
+            Take the 7-minute check →
+          </Link>
+          <Link
+            href={`/subjects/${course.subjectSlug}`}
+            className="text-center text-xs font-bold hover:underline"
+            style={{ color: 'var(--muted)' }}
+          >
+            View {course.subjectTitle} units →
+          </Link>
+        </div>
+      )}
     </article>
   )
 }

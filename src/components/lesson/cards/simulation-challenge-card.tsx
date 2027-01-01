@@ -32,7 +32,7 @@ export function SimulationChallengeCard({
         return
       }
       setHistory((prev) => {
-        const next = [...prev.slice(-20), st]
+        const next = [...prev.slice(-200), st]
         if (scenario.checkSuccess(st, next)) {
           setTargetHit(true)
         }

@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { CheckCircle2 } from 'lucide-react'
+import { CheckCircle2, Lock } from 'lucide-react'
 import {
   generateCramPlan,
   getTodaysCramDay,
+  isCramPlanCompleted,
   isCramPlanExpired,
+  localTodayIso,
   testDateFromHorizon,
   type CramHorizon,
   type CramLessonInput,
@@ -49,6 +51,8 @@ export function CramModeCard({
   )
   const [selectedHorizon, setSelectedHorizon] = useState<CramHorizon | null>(null)
   const [saving, setSaving] = useState(false)
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const todayIso = localTodayIso()
 
   useEffect(() => {
     if (initialPlan) return
@@ -71,14 +75,16 @@ export function CramModeCard({
     const unit = units.find((u) => u.id === unitId)
     if (!unit || saving) return
     setSaving(true)
+    setErrorMsg(null)
 
-    const testDate = testDateFromHorizon(horizon)
+    const testDate = testDateFromHorizon(horizon, todayIso)
     const nextPlan = generateCramPlan({
       subjectSlug,
       unitId: unit.id,
       unitTitle: unit.title,
       testDate,
       lessons: unit.lessons,
+      todayIso,
     })
 
     try {
@@ -88,6 +94,10 @@ export function CramModeCard({
         body: JSON.stringify({ plan: nextPlan }),
       })
       const json = await res.json()
+      if (!res.ok) {
+        setErrorMsg(json.error ?? 'Could not save cram plan.')
+        return
+      }
       const savedPlan = (json.plan as CramPlan) ?? nextPlan
       setPlan(savedPlan)
       setEditing(false)
@@ -102,37 +112,39 @@ export function CramModeCard({
         window.localStorage.removeItem(`${LOCAL_STORAGE_PREFIX}${subjectSlug}`)
       }
     } catch {
-      setPlan(nextPlan)
-      setEditing(false)
-      setStorage('local_fallback')
-      window.localStorage.setItem(
-        `${LOCAL_STORAGE_PREFIX}${subjectSlug}`,
-        JSON.stringify(nextPlan)
-      )
+      setErrorMsg('Network error — could not save cram plan.')
     } finally {
       setSaving(false)
     }
   }
 
   async function handleTurnOff() {
-    setPlan(null)
-    setSelectedUnitId(null)
-    setSelectedHorizon(null)
-    setEditing(true)
-    if (typeof window !== 'undefined') {
-      window.localStorage.removeItem(`${LOCAL_STORAGE_PREFIX}${subjectSlug}`)
-    }
+    setErrorMsg(null)
     try {
-      await fetch(`/api/cram?subjectSlug=${encodeURIComponent(subjectSlug)}`, {
+      const res = await fetch(`/api/cram?subjectSlug=${encodeURIComponent(subjectSlug)}`, {
         method: 'DELETE',
       })
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}))
+        setErrorMsg(json.error ?? 'Could not turn off cram plan.')
+        return
+      }
+      setPlan(null)
+      setSelectedUnitId(null)
+      setSelectedHorizon(null)
+      setEditing(true)
+      if (typeof window !== 'undefined') {
+        window.localStorage.removeItem(`${LOCAL_STORAGE_PREFIX}${subjectSlug}`)
+      }
     } catch {
-      // ignore
+      setErrorMsg('Network error — could not turn off cram plan.')
     }
   }
 
-  const expired = plan ? isCramPlanExpired(plan) : false
-  const todaysDay = plan ? getTodaysCramDay(plan) : null
+  const expired = plan ? isCramPlanExpired(plan, todayIso) : false
+  const completed = plan ? isCramPlanCompleted(plan) : false
+  const todaysDay = plan ? getTodaysCramDay(plan, todayIso) : null
+  const doneToday = plan ? plan.days.some((d) => d.dateIso === todayIso && d.completed) : false
 
   return (
     <section aria-labelledby="cram-mode-heading" className="scorr-card">
@@ -171,6 +183,16 @@ export function CramModeCard({
       <h3 id="cram-mode-heading" className="mt-1.5 text-[1.2rem] font-extrabold">
         {plan && !editing ? `Cram plan: ${plan.unitTitle}` : 'Unit test coming up?'}
       </h3>
+
+      {errorMsg && (
+        <p
+          className="mt-2 rounded-xl px-3 py-2 text-xs font-bold"
+          style={{ background: 'var(--coral-soft)', color: 'var(--coral)' }}
+          role="alert"
+        >
+          {errorMsg}
+        </p>
+      )}
 
       {editing || !plan ? (
         <>
@@ -245,14 +267,16 @@ export function CramModeCard({
             })}
           </div>
         </>
-      ) : expired ? (
+      ) : expired || completed ? (
         <div
           className="mt-3.5 space-y-3 rounded-[14px] px-4 py-3.5 text-sm"
-          style={{ background: 'var(--amber-soft)' }}
+          style={{ background: completed ? 'var(--green-soft)' : 'var(--amber-soft)' }}
           role="status"
         >
           <p className="font-bold">
-            Test date ({plan.testDate}) has passed — nice work training!
+            {completed
+              ? `Cram plan complete (${plan.unitTitle}) — nice work!`
+              : `Test date (${plan.testDate}) has passed — ready for a fresh plan?`}
           </p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => setEditing(true)} className="scorr-btn">
@@ -270,12 +294,14 @@ export function CramModeCard({
         <div className="mt-3.5 space-y-3">
           <p className="text-xs font-bold" style={{ color: 'var(--muted)' }}>
             Target test date: {plan.testDate}
-            {storage === 'local_fallback' ? ' · Plan saved on this device' : ''}
+            {storage === 'local_fallback' ? ' · Plan saved on this device (DB table not migrated yet)' : ''}
+            {doneToday ? ' · Today’s session complete ✓' : ''}
           </p>
 
           <ul className="space-y-2">
             {plan.days.map((d) => {
-              const isNext = todaysDay?.dayIndex === d.dayIndex
+              const isToday = todaysDay?.dayIndex === d.dayIndex
+              const isFuture = d.dateIso > todayIso
               const href =
                 d.kind === 'unit-test'
                   ? `/learn/${subjectSlug}/${plan.unitId}/test`
@@ -286,8 +312,8 @@ export function CramModeCard({
                   key={d.dayIndex}
                   className="flex items-center justify-between gap-3 rounded-[14px] px-3.5 py-2.5 text-xs"
                   style={{
-                    background: isNext ? 'var(--mint)' : 'var(--card2)',
-                    border: `1.5px solid ${isNext ? 'var(--teal-bright)' : 'var(--line)'}`,
+                    background: isToday ? 'var(--mint)' : 'var(--card2)',
+                    border: `1.5px solid ${isToday ? 'var(--teal-bright)' : 'var(--line)'}`,
                   }}
                 >
                   <div className="min-w-0">
@@ -302,17 +328,27 @@ export function CramModeCard({
                     </p>
                   </div>
 
-                  <Link
-                    href={href}
-                    className="shrink-0 rounded-full px-3 py-1.5 text-xs font-extrabold"
-                    style={
-                      isNext
-                        ? { background: 'var(--teal)', color: '#fff' }
-                        : { background: 'var(--card)', color: 'var(--ink)', border: '1px solid var(--line)' }
-                    }
-                  >
-                    {d.kind === 'unit-test' ? 'Unit Test →' : d.completed ? 'Redo' : 'Start →'}
-                  </Link>
+                  {isFuture ? (
+                    <span
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold"
+                      style={{ background: 'var(--card)', color: 'var(--muted)', border: '1px solid var(--line)' }}
+                    >
+                      <Lock className="h-3 w-3" aria-hidden="true" />
+                      <span>{d.dateIso}</span>
+                    </span>
+                  ) : (
+                    <Link
+                      href={href}
+                      className="shrink-0 rounded-full px-3 py-1.5 text-xs font-extrabold"
+                      style={
+                        isToday
+                          ? { background: 'var(--teal)', color: '#fff' }
+                          : { background: 'var(--card)', color: 'var(--ink)', border: '1px solid var(--line)' }
+                      }
+                    >
+                      {d.kind === 'unit-test' ? 'Unit Test →' : d.completed ? 'Done ✓' : 'Start →'}
+                    </Link>
+                  )}
                 </li>
               )
             })}

@@ -523,11 +523,12 @@ export function ConceptNoteRenderer({
               style={{
                 borderLeft: '4px solid #F59E0B',
                 background: 'var(--amber-soft)',
-                padding: '10px 16px',
-                marginTop: '24px',
+                padding: '8px 14px',
+                marginTop: '12px',
                 marginBottom: '12px',
                 borderRadius: '0 8px 8px 0',
-                display: 'flex',
+                display: 'inline-flex',
+                maxWidth: '100%',
                 alignItems: 'center',
                 gap: '8px',
               }}

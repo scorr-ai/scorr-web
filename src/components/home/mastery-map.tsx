@@ -15,7 +15,7 @@ function getLessonTag(
   isCurrent: boolean,
   score: number
 ): { kind: TagKind; label: string; pct: number; ringColor: string; bg: string; fg: string } {
-  const pct = score > 0 ? Math.min(100, score) : isDone ? 100 : 0
+  const pct = score > 0 ? Math.min(100, score) : 0
   if (isCurrent) {
     return {
       kind: 'today',
@@ -37,12 +37,11 @@ function getLessonTag(
     }
   }
   if (score <= 0) {
-    // Completed without a recorded mastery score — say "Done", do not
-    // invent a percentage.
+    // Completed without a recorded mastery score — show check without claiming 100% ring fill.
     return {
       kind: 'done',
       label: 'Done',
-      pct,
+      pct: 0,
       ringColor: 'var(--teal-bright)',
       bg: 'var(--mint)',
       fg: 'var(--teal)',

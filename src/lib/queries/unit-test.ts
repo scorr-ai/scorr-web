@@ -1,9 +1,23 @@
 import { createClient } from '@/lib/supabase/server'
-import type { PastExamQuestion, Problem } from '@/lib/queries/lessons'
+import type { Problem } from '@/lib/queries/lessons'
 
-export type UnitTestQuestion = Omit<Problem, 'explanation'> & {
+export type UnitTestQuestion = Omit<Problem, 'explanation' | 'hints' | 'mistake_type'> & {
   lessonTitle: string
   apTopic: string | null
+}
+
+/** Public FRQ metadata sent to client BEFORE submit — never includes rubric. */
+export interface UnitTestFrqPublic {
+  id: string
+  lesson_id: string
+  year: number
+  exam_type: string
+  question_ref: string
+  points: number
+  difficulty: 'easy' | 'medium' | 'hard'
+  question_text: string
+  diagram_url: string | null
+  lessonTitle: string
 }
 
 export interface UnitTestPayload {
@@ -11,14 +25,17 @@ export interface UnitTestPayload {
   unitTitle: string
   subjectTitle: string
   subjectSlug: string
+  attemptSeed: number
   questions: UnitTestQuestion[]
-  frq: (PastExamQuestion & { lessonTitle: string }) | null
+  frq: UnitTestFrqPublic | null
   lessons: { id: string; title: string; apTopic: string | null; orderNum: number }[]
   totalAvailableProblems: number
+  minQuestionsForTestOut: number
+  testOutEligible: boolean
   bestAttemptPct: number | null
 }
 
-/** Deterministic PRNG (Mulberry32) so question order is stable per unit/user. */
+/** Deterministic PRNG (Mulberry32) so question order is stable within an attempt. */
 function hashSeed(str: string): number {
   let h = 2166136261
   for (let i = 0; i < str.length; i++) {
@@ -28,7 +45,7 @@ function hashSeed(str: string): number {
   return h >>> 0
 }
 
-function seededShuffle<T>(arr: T[], seedStr: string): T[] {
+export function seededShuffle<T>(arr: T[], seedStr: string): T[] {
   const out = [...arr]
   let a = hashSeed(seedStr)
   for (let i = out.length - 1; i > 0; i--) {
@@ -43,10 +60,36 @@ function seededShuffle<T>(arr: T[], seedStr: string): T[] {
   return out
 }
 
+/**
+ * Shared deterministic selector used by both getUnitTestData and /api/unit-test/submit
+ * so the server can validate submitted problem IDs against the exact selection.
+ */
+export function selectUnitTestProblems<
+  T extends { id: string; lesson_id: string; difficulty?: number | null }
+>(
+  lessons: { id: string }[],
+  allProblems: T[],
+  unitId: string,
+  userId: string,
+  attemptSeed: number
+): T[] {
+  const selected: T[] = []
+  for (const l of lessons) {
+    const pool = allProblems.filter((p) => p.lesson_id === l.id)
+    if (pool.length === 0) continue
+    const shuffled = seededShuffle(pool, `${unitId}:${l.id}:${userId}:a${attemptSeed}`)
+    const byDiff = [...shuffled].sort((a, b) => (a.difficulty ?? 1) - (b.difficulty ?? 1))
+    const picks = byDiff.length <= 2 ? byDiff : [byDiff[0], byDiff[byDiff.length - 1]]
+    selected.push(...picks)
+  }
+  return seededShuffle(selected, `mix:${unitId}:${userId}:a${attemptSeed}`)
+}
+
 export async function getUnitTestData(
   subjectSlug: string,
   unitId: string,
-  userId: string
+  userId: string,
+  requestedSeed?: number
 ): Promise<UnitTestPayload | null> {
   const supabase = await createClient()
 
@@ -75,7 +118,26 @@ export async function getUnitTestData(
   const lessonIds = lessons.map((l) => l.id)
   const lessonMap = new Map(lessons.map((l) => [l.id, l]))
 
-  // Fetch problems WITHOUT correct_index or explanation during test
+  // Prior attempts count (defensive if unit_test_attempts table doesn't exist yet)
+  let bestAttemptPct: number | null = null
+  let attemptCount = 0
+  const { data: attempts, error: attErr } = await supabase
+    .from('unit_test_attempts')
+    .select('score_pct')
+    .eq('user_id', userId)
+    .eq('unit_id', unitId)
+    .order('score_pct', { ascending: false })
+  if (!attErr && attempts) {
+    attemptCount = attempts.length
+    if (attempts.length > 0) bestAttemptPct = attempts[0].score_pct
+  }
+
+  const attemptSeed =
+    typeof requestedSeed === 'number' && Number.isFinite(requestedSeed) && requestedSeed > 0
+      ? Math.floor(requestedSeed)
+      : attemptCount + 1
+
+  // Fetch problems WITHOUT correct_index, explanation, or hints during test
   const { data: rawProblems } = await supabase
     .from('problems')
     .select('id, lesson_id, question, options, difficulty, concept')
@@ -86,67 +148,55 @@ export async function getUnitTestData(
     (p) => Array.isArray(p.options) && p.options.length >= 2
   )
 
-  // Balance: pick up to 2 problems per lesson with difficulty spread
-  const selected: UnitTestQuestion[] = []
-  for (const l of lessons) {
-    const pool = allProblems.filter((p) => p.lesson_id === l.id)
-    if (pool.length === 0) continue
-    // Spread difficulties: take from different difficulty tiers when available
-    const shuffled = seededShuffle(pool, `${unitId}:${l.id}:${userId}`)
-    const byDiff = [...shuffled].sort((a, b) => (a.difficulty ?? 1) - (b.difficulty ?? 1))
-    const picks = byDiff.length <= 2 ? byDiff : [byDiff[0], byDiff[byDiff.length - 1]]
-    for (const p of picks) {
-      selected.push({
-        id: p.id,
-        lesson_id: p.lesson_id,
-        question: p.question,
-        options: p.options as string[],
-        difficulty: p.difficulty ?? 1,
-        concept: p.concept ?? '',
-        lessonTitle: l.title,
-        apTopic: l.ap_topic ?? null,
-      })
+  const mixed = selectUnitTestProblems(lessons, allProblems, unitId, userId, attemptSeed)
+  const questions: UnitTestQuestion[] = mixed.map((p) => {
+    const l = lessonMap.get(p.lesson_id)
+    return {
+      id: p.id,
+      lesson_id: p.lesson_id,
+      question: p.question,
+      options: p.options as string[],
+      difficulty: p.difficulty ?? 1,
+      concept: p.concept ?? '',
+      lessonTitle: l?.title ?? unit.title,
+      apTopic: l?.ap_topic ?? null,
     }
-  }
+  })
 
-  // Mix question order across lessons deterministically
-  const mixedQuestions = seededShuffle(selected, `mix:${unitId}:${userId}`)
-
-  // Pick 1 FRQ from the unit's past_exam_questions if available
+  // Pick 1 FRQ WITHOUT rubric (rubric stays server-side until submit)
   const { data: frqs } = await supabase
     .from('past_exam_questions')
-    .select('*')
+    .select('id, lesson_id, year, exam_type, question_ref, points, difficulty, question_text, diagram_url')
     .in('lesson_id', lessonIds)
     .order('year', { ascending: false })
     .limit(5)
 
-  const pickedFrq = frqs && frqs.length > 0 ? (frqs[0] as PastExamQuestion) : null
-  const frqWithLesson = pickedFrq
+  const pickedFrq = frqs && frqs.length > 0 ? frqs[0] : null
+  const frqWithLesson: UnitTestFrqPublic | null = pickedFrq
     ? {
-        ...pickedFrq,
+        id: pickedFrq.id,
+        lesson_id: pickedFrq.lesson_id,
+        year: pickedFrq.year,
+        exam_type: pickedFrq.exam_type,
+        question_ref: pickedFrq.question_ref,
+        points: pickedFrq.points,
+        difficulty: pickedFrq.difficulty as 'easy' | 'medium' | 'hard',
+        question_text: pickedFrq.question_text,
+        diagram_url: pickedFrq.diagram_url ?? null,
         lessonTitle: lessonMap.get(pickedFrq.lesson_id)?.title ?? unit.title,
       }
     : null
 
-  // Best previous attempt (defensive if unit_test_attempts table doesn't exist yet)
-  let bestAttemptPct: number | null = null
-  const { data: attempts, error: attErr } = await supabase
-    .from('unit_test_attempts')
-    .select('score_pct')
-    .eq('user_id', userId)
-    .eq('unit_id', unitId)
-    .order('score_pct', { ascending: false })
-    .limit(1)
-  if (!attErr && attempts && attempts.length > 0) {
-    bestAttemptPct = attempts[0].score_pct
-  }
+  const minQuestionsForTestOut = Math.max(4, lessons.length)
+  const testOutEligible = questions.length >= minQuestionsForTestOut
 
   return {
     unitId: unit.id,
     unitTitle: unit.title,
     subjectTitle: subject.title,
     subjectSlug: subject.slug,
-    questions: mixedQuestions,
+    attemptSeed,
+    questions,
     frq: frqWithLesson,
     lessons: lessons.map((l) => ({
       id: l.id,
@@ -155,6 +205,8 @@ export async function getUnitTestData(
       orderNum: l.order_num,
     })),
     totalAvailableProblems: allProblems.length,
+    minQuestionsForTestOut,
+    testOutEligible,
     bestAttemptPct,
   }
 }

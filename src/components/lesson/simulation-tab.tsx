@@ -93,6 +93,24 @@ function NumberLineSim({
   const totalDist = useRef(0)
 
   useEffect(() => {
+    onSimStateChange?.({
+      type: 'numberline',
+      position,
+      displacement: position - startPos,
+      distance,
+    })
+  }, [position, startPos, distance, onSimStateChange])
+
+  useEffect(() => {
+    onSimStateChange?.({
+      type: 'numberline',
+      position,
+      displacement: position - startPos,
+      distance,
+    })
+  }, [position, startPos, distance, onSimStateChange])
+
+  useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
@@ -245,8 +263,8 @@ function VelocityGraphSim({ onSimStateChange }: { onSimStateChange?: (state: Sim
     onSimStateChange?.({
       type: 'velocity-graph',
       velocity,
-      time: 5,
-      displacement: velocity * 5,
+      time: 6,
+      displacement: velocity * 6,
     })
   }, [velocity, onSimStateChange])
   const time = 6
@@ -328,8 +346,8 @@ function AccelerationGraphSim({ onSimStateChange }: { onSimStateChange?: (state:
       type: 'acceleration-graph',
       v0,
       accel,
-      time: 6,
-      finalVelocity: v0 + accel * 6,
+      time: 4,
+      finalVelocity: v0 + accel * 4,
     })
   }, [v0, accel, onSimStateChange])
   const t = 4
@@ -541,8 +559,8 @@ function ProjectileSim({ onSimStateChange }: { onSimStateChange?: (state: SimSta
 
 // ─── Unit 2 Sim 1: Center of Mass ─────────────────────────────────────────────
 function CenterOfMassSim({ onSimStateChange }: { onSimStateChange?: (state: SimStateSnapshot) => void }) {
-  const [m1, setM1] = useState(2)
-  const [m2, setM2] = useState(6)
+  const [m1, setM1] = useState(4)
+  const [m2, setM2] = useState(4)
   const [x1, setX1] = useState(1)
   const [x2, setX2] = useState(5)
 
@@ -727,7 +745,7 @@ function ThirdLawPushSim({ onSimStateChange }: { onSimStateChange?: (state: SimS
 
 // ─── Unit 2 Sim 4: Atwood Machine ─────────────────────────────────────────────
 function AtwoodMachineSim({ onSimStateChange }: { onSimStateChange?: (state: SimStateSnapshot) => void }) {
-  const [m1, setM1] = useState(3)
+  const [m1, setM1] = useState(4)
   const [m2, setM2] = useState(5)
   const g = 10
   const accel = Math.abs(m2 - m1) * g / (m1 + m2)

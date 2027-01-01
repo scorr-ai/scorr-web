@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import type { PastExamQuestion, Problem } from '@/lib/queries/lessons'
-import type { CramPlan } from '@/lib/cram/cram-plan'
+import { localTodayIso, type CramPlan } from '@/lib/cram/cram-plan'
 import { Breadcrumbs } from '@/components/nav/breadcrumbs'
 import { QuickChecksCard } from '@/components/lesson/cards/quick-checks-card'
 import { BossFrqCard } from '@/components/lesson/cards/boss-frq-card'
@@ -38,46 +38,55 @@ export function CramSessionRunner({
   )
   const [checksResult, setChecksResult] = useState({ correct: 0, total: problems.length })
   const [sessionXp, setSessionXp] = useState(0)
+  const [persistedXp, setPersistedXp] = useState<number | null>(null)
   const [mistakesAdded, setMistakesAdded] = useState<string[]>([])
   const [syncNote, setSyncNote] = useState<string | null>(null)
 
   const subjectHref = `/subjects/${subjectSlug}`
 
-  async function markDayComplete() {
-    let planToUpdate = initialPlan
-    if (!planToUpdate && typeof window !== 'undefined') {
-      try {
-        const raw = window.localStorage.getItem(`${LOCAL_STORAGE_PREFIX}${subjectSlug}`)
-        if (raw) planToUpdate = JSON.parse(raw) as CramPlan
-      } catch {
-        // ignore parse errors
-      }
-    }
-    if (!planToUpdate) return
-
-    const updated: CramPlan = {
-      ...planToUpdate,
-      days: planToUpdate.days.map((d) =>
-        d.dayIndex === dayIndex ? { ...d, completed: true } : d
-      ),
-    }
-
+  async function markDayComplete(earnedXpTotal: number) {
     try {
-      const res = await fetch('/api/cram', {
+      const res = await fetch('/api/cram/complete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan: updated }),
+        body: JSON.stringify({
+          subjectSlug,
+          unitId,
+          dayIndex,
+          xpEarned: earnedXpTotal,
+          localDate: localTodayIso(),
+        }),
       })
       const json = await res.json()
-      if (json.storage === 'local_fallback' && typeof window !== 'undefined') {
-        window.localStorage.setItem(`${LOCAL_STORAGE_PREFIX}${subjectSlug}`, JSON.stringify(updated))
-        setSyncNote('Progress saved on this device.')
+      if (res.ok) {
+        setPersistedXp(typeof json.xpPersisted === 'number' ? json.xpPersisted : 0)
+        if (json.storage === 'local_fallback' && typeof window !== 'undefined') {
+          let planToUpdate = initialPlan
+          try {
+            const raw = window.localStorage.getItem(`${LOCAL_STORAGE_PREFIX}${subjectSlug}`)
+            if (raw) planToUpdate = JSON.parse(raw) as CramPlan
+          } catch {
+            // ignore
+          }
+          if (planToUpdate) {
+            const updated: CramPlan = {
+              ...planToUpdate,
+              days: planToUpdate.days.map((d) =>
+                d.dayIndex === dayIndex ? { ...d, completed: true } : d
+              ),
+            }
+            window.localStorage.setItem(
+              `${LOCAL_STORAGE_PREFIX}${subjectSlug}`,
+              JSON.stringify(updated)
+            )
+          }
+          setSyncNote('Day completion saved on this device.')
+        }
+      } else {
+        setSyncNote(json.error ?? 'Could not save cram day completion.')
       }
     } catch {
-      if (typeof window !== 'undefined') {
-        window.localStorage.setItem(`${LOCAL_STORAGE_PREFIX}${subjectSlug}`, JSON.stringify(updated))
-        setSyncNote('Progress saved on this device.')
-      }
+      setSyncNote('Network error — could not sync cram day completion.')
     }
   }
 
@@ -123,14 +132,16 @@ export function CramSessionRunner({
       </header>
 
       <main className="mx-auto max-w-[960px] space-y-5 px-4 pb-16 pt-6 sm:px-6">
-        {/* Mistake Notebook Review Strip */}
         {weakConcepts.length > 0 && stage !== 'done' && (
           <div
             className="rounded-[18px] p-4"
-            style={{ background: 'var(--coral-soft)', border: '1px solid color-mix(in srgb, var(--coral) 35%, transparent)' }}
+            style={{
+              background: 'var(--coral-soft)',
+              border: '1px solid color-mix(in srgb, var(--coral) 35%, transparent)',
+            }}
           >
             <p className="text-xs font-extrabold uppercase tracking-wide" style={{ color: 'var(--coral)' }}>
-              Mistake notebook focus for this session
+              Mistake notebook retrieval — weak concepts prioritized first
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {weakConcepts.map((c) => (
@@ -164,7 +175,7 @@ export function CramSessionRunner({
                   setStage('frq')
                 } else {
                   setStage('done')
-                  void markDayComplete()
+                  void markDayComplete(sessionXp)
                 }
               }}
             />
@@ -181,7 +192,7 @@ export function CramSessionRunner({
               onXpEarned={(xp) => setSessionXp((s) => s + xp)}
               onContinue={() => {
                 setStage('done')
-                void markDayComplete()
+                void markDayComplete(sessionXp)
               }}
             />
           </div>
@@ -197,7 +208,8 @@ export function CramSessionRunner({
             </span>
             <h1 className="text-2xl font-extrabold">{unitTitle}: retrieval locked in</h1>
             <p className="text-sm" style={{ color: 'var(--muted)' }}>
-              Mixed checks: {checksResult.correct}/{checksResult.total} first-try correct · +{sessionXp} XP
+              Mixed checks: {checksResult.correct}/{checksResult.total} first-try correct
+              {persistedXp !== null ? ` · +${persistedXp} XP saved` : ''}
             </p>
             {mistakesAdded.length > 0 && (
               <p className="text-xs font-semibold" style={{ color: 'var(--coral)' }}>

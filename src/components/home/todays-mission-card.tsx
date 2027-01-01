@@ -14,6 +14,8 @@ interface TodaysMissionCardProps {
   /** Optional direct href override (used when an active cram session replaces the default mission) */
   hrefOverride?: string
   ctaLabel?: string
+  xpChipOverride?: string
+  footnote?: string | null
 }
 
 export function TodaysMissionCard({
@@ -28,6 +30,8 @@ export function TodaysMissionCard({
   eyebrow = "Today's mission",
   hrefOverride,
   ctaLabel,
+  xpChipOverride,
+  footnote,
 }: TodaysMissionCardProps) {
   const targetHref = hrefOverride ?? `/learn/${subjectSlug}/${unitId}/${lessonId}`
   return (
@@ -72,10 +76,18 @@ export function TodaysMissionCard({
       </ul>
 
       <div className="mb-3.5 flex flex-wrap gap-2">
-        <span className="scorr-chip">Earn up to +{xpReward} XP</span>
+        <span className="scorr-chip">
+          {xpChipOverride ?? `Earn up to +${xpReward} XP`}
+        </span>
         <span className="scorr-chip">Counts toward your streak</span>
         {apTopic && <span className="scorr-chip">Topic {apTopic}</span>}
       </div>
+
+      {footnote && (
+        <p className="mb-3 text-xs font-semibold" style={{ color: 'var(--muted)' }}>
+          {footnote}
+        </p>
+      )}
 
       <Link
         href={targetHref}

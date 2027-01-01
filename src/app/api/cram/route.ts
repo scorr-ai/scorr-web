@@ -1,41 +1,16 @@
 import { NextRequest } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
+import { getActiveCramPlan, isValidCramPlanShape } from '@/lib/queries/cram'
 import type { CramPlan } from '@/lib/cram/cram-plan'
 
-export async function getActiveCramPlan(
-  userId: string,
-  subjectSlug: string
-): Promise<{ plan: CramPlan | null; tableAvailable: boolean }> {
-  const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('cram_plans')
-    .select('id, subject_slug, unit_id, unit_title, test_date, created_at, plan_json')
-    .eq('user_id', userId)
-    .eq('subject_slug', subjectSlug)
-    .order('updated_at', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-
-  if (error) {
-    return { plan: null, tableAvailable: false }
-  }
-  if (!data) {
-    return { plan: null, tableAvailable: true }
-  }
-
-  const parsed = data.plan_json as CramPlan
-  return {
-    plan: {
-      ...parsed,
-      id: data.id,
-      subjectSlug: data.subject_slug,
-      unitId: data.unit_id,
-      unitTitle: data.unit_title,
-      testDate: data.test_date,
-    },
-    tableAvailable: true,
-  }
+function isMissingTableError(err: { code?: string; message?: string } | null): boolean {
+  if (!err) return false
+  return (
+    err.code === '42P01' ||
+    err.code === 'PGRST205' ||
+    Boolean(err.message && /does not exist|schema cache/i.test(err.message))
+  )
 }
 
 export async function GET(request: NextRequest) {
@@ -64,21 +39,24 @@ export async function POST(request: NextRequest) {
   } = await supabase.auth.getUser()
   if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
 
-  let body: { plan?: CramPlan }
+  let body: { plan?: unknown }
   try {
     body = await request.json()
   } catch {
     return Response.json({ error: 'Invalid JSON' }, { status: 400 })
   }
 
-  const plan = body.plan
-  if (!plan || !plan.subjectSlug || !plan.unitId || !plan.testDate) {
-    return Response.json({ error: 'Valid plan is required' }, { status: 400 })
+  if (!isValidCramPlanShape(body.plan)) {
+    return Response.json({ error: 'Invalid cram plan payload' }, { status: 400 })
   }
+  const plan: CramPlan = body.plan
 
-  await supabase
+  const { error: profErr } = await supabase
     .from('profiles')
     .upsert({ id: user.id, email: user.email ?? null }, { onConflict: 'id', ignoreDuplicates: true })
+  if (profErr) {
+    return Response.json({ error: 'Could not verify profile' }, { status: 500 })
+  }
 
   const { data, error } = await supabase
     .from('cram_plans')
@@ -98,11 +76,13 @@ export async function POST(request: NextRequest) {
     .single()
 
   if (error) {
-    // Table not migrated yet — instruct client to use labeled localStorage fallback
-    return Response.json({
-      plan,
-      storage: 'local_fallback',
-    })
+    if (isMissingTableError(error)) {
+      return Response.json({
+        plan,
+        storage: 'local_fallback',
+      })
+    }
+    return Response.json({ error: 'Could not save cram plan' }, { status: 500 })
   }
 
   revalidatePath('/dashboard')
@@ -132,13 +112,15 @@ export async function DELETE(request: NextRequest) {
     .eq('user_id', user.id)
     .eq('subject_slug', subjectSlug)
 
-  if (!error) {
-    revalidatePath('/dashboard')
-    revalidatePath(`/subjects/${subjectSlug}`)
+  if (error) {
+    if (isMissingTableError(error)) {
+      return Response.json({ ok: true, storage: 'local_fallback' })
+    }
+    return Response.json({ error: 'Could not delete cram plan' }, { status: 500 })
   }
 
-  return Response.json({
-    ok: true,
-    storage: error ? 'local_fallback' : 'supabase',
-  })
+  revalidatePath('/dashboard')
+  revalidatePath(`/subjects/${subjectSlug}`)
+
+  return Response.json({ ok: true, storage: 'supabase' })
 }

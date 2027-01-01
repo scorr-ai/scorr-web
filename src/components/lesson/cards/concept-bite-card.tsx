@@ -136,7 +136,11 @@ export function ConceptBiteCard({
           )}
 
           {result && (
-            <p className="max-w-[68ch] text-xs leading-relaxed" style={{ color: 'var(--ink)' }}>
+            <p
+              role="status"
+              className="max-w-[68ch] text-xs leading-relaxed"
+              style={{ color: 'var(--ink)' }}
+            >
               <span className="font-bold">
                 {result.correct ? '✓ Nice! ' : 'Heads up: '}
               </span>
