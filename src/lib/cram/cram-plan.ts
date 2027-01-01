@@ -97,7 +97,7 @@ export function generateCramPlan(params: {
     days.push({
       dayIndex: i + 1,
       dateIso,
-      label: i === 0 ? `Day 1 (${dateIso}) · Mixed retrieval + FRQ` : `Day ${i + 1} (${dateIso}) · Mixed retrieval + FRQ`,
+      label: `Day ${i + 1} (${dateIso}) · Mixed retrieval`,
       kind: 'retrieval',
       lessonIds: slice.map((l) => l.id),
       lessonTitles: slice.map((l) => l.title),

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import type { PastExamQuestion, Problem } from '@/lib/queries/lessons'
-import { localTodayIso, type CramPlan } from '@/lib/cram/cram-plan'
+import type { CramPlan } from '@/lib/cram/cram-plan'
 import { Breadcrumbs } from '@/components/nav/breadcrumbs'
 import { QuickChecksCard } from '@/components/lesson/cards/quick-checks-card'
 import { BossFrqCard } from '@/components/lesson/cards/boss-frq-card'
@@ -18,6 +18,7 @@ interface CramSessionRunnerProps {
   frq: PastExamQuestion | null
   weakConcepts: string[]
   initialPlan: CramPlan | null
+  cramTableAvailable: boolean
 }
 
 const LOCAL_STORAGE_PREFIX = 'scorr_cram_plan_v1:'
@@ -32,19 +33,44 @@ export function CramSessionRunner({
   frq,
   weakConcepts,
   initialPlan,
+  cramTableAvailable,
 }: CramSessionRunnerProps) {
-  const [stage, setStage] = useState<'checks' | 'frq' | 'done'>(
-    problems.length > 0 ? 'checks' : frq ? 'frq' : 'done'
+  const isEmptySession = problems.length === 0 && !frq
+  const [stage, setStage] = useState<'empty' | 'checks' | 'frq' | 'done'>(
+    isEmptySession ? 'empty' : problems.length > 0 ? 'checks' : 'frq'
   )
   const [checksResult, setChecksResult] = useState({ correct: 0, total: problems.length })
-  const [sessionXp, setSessionXp] = useState(0)
   const [persistedXp, setPersistedXp] = useState<number | null>(null)
   const [mistakesAdded, setMistakesAdded] = useState<string[]>([])
+  const [syncError, setSyncError] = useState<string | null>(null)
   const [syncNote, setSyncNote] = useState<string | null>(null)
 
   const subjectHref = `/subjects/${subjectSlug}`
 
-  async function markDayComplete(earnedXpTotal: number) {
+  async function markDayComplete() {
+    if (!cramTableAvailable && typeof window !== 'undefined') {
+      try {
+        const raw = window.localStorage.getItem(`${LOCAL_STORAGE_PREFIX}${subjectSlug}`)
+        if (raw) {
+          const parsed = JSON.parse(raw) as CramPlan
+          const updated: CramPlan = {
+            ...parsed,
+            days: parsed.days.map((d) =>
+              d.dayIndex === dayIndex ? { ...d, completed: true } : d
+            ),
+          }
+          window.localStorage.setItem(
+            `${LOCAL_STORAGE_PREFIX}${subjectSlug}`,
+            JSON.stringify(updated)
+          )
+        }
+      } catch {
+        // ignore
+      }
+      setSyncNote('Day completion saved on this device (DB table not migrated — no server XP awarded).')
+      return
+    }
+
     try {
       const res = await fetch('/api/cram/complete', {
         method: 'POST',
@@ -53,40 +79,16 @@ export function CramSessionRunner({
           subjectSlug,
           unitId,
           dayIndex,
-          xpEarned: earnedXpTotal,
-          localDate: localTodayIso(),
         }),
       })
       const json = await res.json()
-      if (res.ok) {
-        setPersistedXp(typeof json.xpPersisted === 'number' ? json.xpPersisted : 0)
-        if (json.storage === 'local_fallback' && typeof window !== 'undefined') {
-          let planToUpdate = initialPlan
-          try {
-            const raw = window.localStorage.getItem(`${LOCAL_STORAGE_PREFIX}${subjectSlug}`)
-            if (raw) planToUpdate = JSON.parse(raw) as CramPlan
-          } catch {
-            // ignore
-          }
-          if (planToUpdate) {
-            const updated: CramPlan = {
-              ...planToUpdate,
-              days: planToUpdate.days.map((d) =>
-                d.dayIndex === dayIndex ? { ...d, completed: true } : d
-              ),
-            }
-            window.localStorage.setItem(
-              `${LOCAL_STORAGE_PREFIX}${subjectSlug}`,
-              JSON.stringify(updated)
-            )
-          }
-          setSyncNote('Day completion saved on this device.')
-        }
-      } else {
-        setSyncNote(json.error ?? 'Could not save cram day completion.')
+      if (!res.ok) {
+        setSyncError(json.error ?? 'Could not save cram day completion.')
+        return
       }
+      setPersistedXp(typeof json.xpPersisted === 'number' ? json.xpPersisted : 0)
     } catch {
-      setSyncNote('Network error — could not sync cram day completion.')
+      setSyncError('Network error — could not save cram day completion.')
     }
   }
 
@@ -126,13 +128,29 @@ export function CramSessionRunner({
             className="rounded-full px-3 py-1.5 text-xs font-extrabold"
             style={{ background: 'var(--violet-soft)', color: 'var(--violet)' }}
           >
-            Retrieval mode · +{sessionXp} XP
+            {persistedXp !== null
+              ? `+${persistedXp} XP saved`
+              : cramTableAvailable
+              ? 'Retrieval mode · +15 XP on finish'
+              : 'Retrieval mode · device only'}
           </span>
         </div>
       </header>
 
       <main className="mx-auto max-w-[960px] space-y-5 px-4 pb-16 pt-6 sm:px-6">
-        {weakConcepts.length > 0 && stage !== 'done' && (
+        {stage === 'empty' && (
+          <div className="scorr-card space-y-4">
+            <h1 className="text-xl font-extrabold">No retrieval questions available yet</h1>
+            <p className="text-sm" style={{ color: 'var(--muted)' }}>
+              This unit does not have practice questions or FRQs yet, so this cram session cannot be completed.
+            </p>
+            <Link href={subjectHref} className="scorr-btn">
+              Back to {subjectTitle} →
+            </Link>
+          </div>
+        )}
+
+        {weakConcepts.length > 0 && stage !== 'done' && stage !== 'empty' && (
           <div
             className="rounded-[18px] p-4"
             style={{
@@ -165,7 +183,7 @@ export function CramSessionRunner({
             <QuickChecksCard
               problems={problems}
               retrievalMode
-              onXpEarned={(xp) => setSessionXp((s) => s + xp)}
+              onXpEarned={() => {}}
               onMistakeFound={(diag) =>
                 setMistakesAdded((prev) => (prev.includes(diag) ? prev : [...prev, diag]))
               }
@@ -175,7 +193,7 @@ export function CramSessionRunner({
                   setStage('frq')
                 } else {
                   setStage('done')
-                  void markDayComplete(sessionXp)
+                  void markDayComplete()
                 }
               }}
             />
@@ -185,14 +203,14 @@ export function CramSessionRunner({
         {stage === 'frq' && frq && (
           <div className="space-y-3">
             <p className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--muted)' }}>
-              Cram FRQ · 1 per day
+              Cram FRQ
             </p>
             <BossFrqCard
               question={frq}
-              onXpEarned={(xp) => setSessionXp((s) => s + xp)}
+              onXpEarned={() => {}}
               onContinue={() => {
                 setStage('done')
-                void markDayComplete(sessionXp)
+                void markDayComplete()
               }}
             />
           </div>
@@ -202,18 +220,23 @@ export function CramSessionRunner({
           <div className="scorr-card space-y-4">
             <span
               className="inline-flex items-center rounded-full px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider"
-              style={{ background: 'var(--green-soft)', color: 'var(--green)' }}
+              style={{ background: syncError ? 'var(--amber-soft)' : 'var(--green-soft)', color: syncError ? 'var(--amber)' : 'var(--green)' }}
             >
-              Cram Day {dayIndex} complete
+              {syncError ? 'Session finished (save failed)' : `Cram Day ${dayIndex} complete`}
             </span>
-            <h1 className="text-2xl font-extrabold">{unitTitle}: retrieval locked in</h1>
+            <h1 className="text-2xl font-extrabold">{unitTitle}: retrieval complete</h1>
             <p className="text-sm" style={{ color: 'var(--muted)' }}>
               Mixed checks: {checksResult.correct}/{checksResult.total} first-try correct
-              {persistedXp !== null ? ` · +${persistedXp} XP saved` : ''}
+              {persistedXp !== null && persistedXp > 0 ? ` · +${persistedXp} XP saved` : ''}
             </p>
             {mistakesAdded.length > 0 && (
               <p className="text-xs font-semibold" style={{ color: 'var(--coral)' }}>
                 Added to Mistake Notebook: {mistakesAdded.join(', ')}
+              </p>
+            )}
+            {syncError && (
+              <p className="text-xs font-bold" style={{ color: 'var(--coral)' }} role="alert">
+                {syncError}
               </p>
             )}
             {syncNote && (
@@ -230,6 +253,12 @@ export function CramSessionRunner({
               </Link>
             </div>
           </div>
+        )}
+
+        {initialPlan === null && cramTableAvailable && stage !== 'empty' && (
+          <p className="text-xs" style={{ color: 'var(--muted)' }}>
+            Using saved device plan.
+          </p>
         )}
       </main>
     </div>

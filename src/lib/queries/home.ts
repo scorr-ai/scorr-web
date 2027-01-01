@@ -1,4 +1,7 @@
+import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
+import { getTodayIsoForTimeZone } from '@/lib/date/local-today'
+import { addDaysIso } from '@/lib/cram/cram-plan'
 
 export interface HomeProgressRow {
   lesson_id: string
@@ -14,10 +17,6 @@ export interface DailyActivitySummary {
   streakDays: number
   missionsToday: number
   xpToday: number
-}
-
-function toUtcDateString(date: Date): string {
-  return date.toISOString().slice(0, 10)
 }
 
 export async function getHomeProgress(userId: string): Promise<HomeProgressRow[]> {
@@ -49,11 +48,10 @@ export async function getDailyActivitySummary(userId: string): Promise<DailyActi
     return { streakDays: 0, missionsToday: 0, xpToday: 0 }
   }
 
-  const today = new Date()
-  const todayStr = toUtcDateString(today)
-  const yesterday = new Date(today)
-  yesterday.setUTCDate(yesterday.getUTCDate() - 1)
-  const yesterdayStr = toUtcDateString(yesterday)
+  const cookieStore = await cookies()
+  const tz = cookieStore.get('scorr_tz')?.value
+  const todayStr = getTodayIsoForTimeZone(tz)
+  const yesterdayStr = addDaysIso(todayStr, -1)
 
   const byDate = new Map(
     data.map((row) => [row.activity_date, row])
@@ -65,22 +63,19 @@ export async function getDailyActivitySummary(userId: string): Promise<DailyActi
 
   // Compute consecutive active days ending today or yesterday
   let streakDays = 0
-  let cursor = byDate.has(todayStr)
-    ? new Date(today)
+  let cursorStr: string | null = byDate.has(todayStr)
+    ? todayStr
     : byDate.has(yesterdayStr)
-    ? yesterday
+    ? yesterdayStr
     : null
 
-  while (cursor) {
-    const key = toUtcDateString(cursor)
-    const row = byDate.get(key)
+  while (cursorStr) {
+    const row = byDate.get(cursorStr)
     if (!row || (row.missions_completed <= 0 && row.xp_earned <= 0)) {
       break
     }
     streakDays += 1
-    const prev = new Date(cursor)
-    prev.setUTCDate(prev.getUTCDate() - 1)
-    cursor = prev
+    cursorStr = addDaysIso(cursorStr, -1)
   }
 
   return { streakDays, missionsToday, xpToday }

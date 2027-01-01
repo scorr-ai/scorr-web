@@ -85,7 +85,27 @@ function isHeadingOnlyChunk(chunk: string): boolean {
   return nonEmpty.length > 0 && nonEmpty.every((l) => /^#{1,4}\s+/.test(l))
 }
 
+function splitLongChunk(chunk: string, maxChars = 650): string[] {
+  if (chunk.length <= maxChars) return [chunk]
+  const paragraphs = chunk.split(/\n\n+/).map((p) => p.trim()).filter(Boolean)
+  const out: string[] = []
+  let buf = ''
+  for (const p of paragraphs) {
+    if (!buf) {
+      buf = p
+    } else if (buf.length + p.length + 2 <= maxChars) {
+      buf = `${buf}\n\n${p}`
+    } else {
+      out.push(buf)
+      buf = p
+    }
+  }
+  if (buf) out.push(buf)
+  return out
+}
+
 function splitConceptBites(conceptNote: string): string[] {
+  const MAX_BITE_CHARS = 750
   const rawSections = conceptNote
     .split(/\n---\n/)
     .map((s) => s.trim())
@@ -101,10 +121,8 @@ function splitConceptBites(conceptNote: string): string[] {
   const rawChunks: string[] = []
   for (const sec of bodySections) {
     const subParts = sec.split(/\n(?=###\s)/).map((s) => s.trim()).filter(Boolean)
-    if (subParts.length > 1) {
-      for (const part of subParts) rawChunks.push(part)
-    } else {
-      rawChunks.push(sec)
+    for (const part of subParts) {
+      rawChunks.push(...splitLongChunk(part, 650))
     }
   }
 
@@ -124,10 +142,30 @@ function splitConceptBites(conceptNote: string): string[] {
     merged[merged.length - 1] = `${merged[merged.length - 1]}\n\n${pendingHeading}`
   }
 
-  const list = merged.length > 0 ? merged : [conceptNote]
-  // Cap concept bites at 3 (definitions, formula & trap, summary) so total steps stay <= 12
-  if (list.length <= 3) return list
-  return [list[0], list[1], list.slice(2).join('\n\n---\n\n')]
+  // Merge tiny trailing chunks (< 120 chars) into previous chunk
+  const cleaned: string[] = []
+  for (const c of merged) {
+    if (cleaned.length > 0 && c.length < 120 && cleaned[cleaned.length - 1].length + c.length < MAX_BITE_CHARS) {
+      cleaned[cleaned.length - 1] = `${cleaned[cleaned.length - 1]}\n\n${c}`
+    } else {
+      cleaned.push(c)
+    }
+  }
+
+  const list = cleaned.length > 0 ? cleaned : [conceptNote.slice(0, MAX_BITE_CHARS)]
+
+  // Group adjacent chunks up to MAX_BITE_CHARS and cap at 3 bites (never fold all remaining into one mega-bite)
+  const budgeted: string[] = []
+  for (const c of list) {
+    const lastIdx = budgeted.length - 1
+    if (lastIdx >= 0 && budgeted[lastIdx].length + c.length + 2 <= MAX_BITE_CHARS) {
+      budgeted[lastIdx] = `${budgeted[lastIdx]}\n\n${c}`
+    } else {
+      budgeted.push(c)
+    }
+  }
+
+  return budgeted.slice(0, 3)
 }
 
 const UNIT1_PREDICT: Record<string, PredictPrompt> = {
@@ -228,10 +266,23 @@ export function LessonFlow({
     () => resolveSimType(lesson.ap_topic, lesson.sim_type, subjectSlug),
     [lesson.ap_topic, lesson.sim_type, subjectSlug]
   )
-  const scenarios = useMemo(
-    () => getScenariosForLesson(lesson.ap_topic, lesson.sim_type, subjectSlug),
-    [lesson.ap_topic, lesson.sim_type, subjectSlug]
-  )
+  const scenarios = useMemo(() => {
+    const base = getScenariosForLesson(lesson.ap_topic, lesson.sim_type, subjectSlug)
+    if (base.length === 0) return base
+    // Wire per-topic predict prompt into scenario 1 so it is always reachable without adding extra steps
+    const topicPredict =
+      subjectSlug === 'ap-physics-1' && lesson.ap_topic ? UNIT1_PREDICT[lesson.ap_topic] : null
+    if (!topicPredict) return base
+    return [
+      {
+        ...base[0],
+        predictQuestion: topicPredict.question,
+        predictOptions: topicPredict.options,
+        predictCorrectIndex: topicPredict.correctIndex,
+      },
+      ...base.slice(1),
+    ]
+  }, [lesson.ap_topic, lesson.sim_type, subjectSlug])
 
   const quickCheckProblems = useMemo(() => lesson.problems.slice(0, 5), [lesson.problems])
   const inlineCheckPool: Problem[] = useMemo(() => lesson.problems.slice(5), [lesson.problems])
@@ -708,6 +759,7 @@ export function LessonFlow({
                   nextLessonHref={nextLessonHref}
                   nextLessonTitle={nextLessonTitle}
                   subjectHref={`/subjects/${subjectSlug}`}
+                  subjectTitle={courseStructure.subjectTitle}
                 />
               )}
             </div>

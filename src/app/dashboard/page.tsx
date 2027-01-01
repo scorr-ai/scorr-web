@@ -1,5 +1,7 @@
 import { redirect } from 'next/navigation'
+import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
+import { getTodayIsoForTimeZone } from '@/lib/date/local-today'
 import { getDailyActivitySummary, getHomeProgress, sumProgressXp } from '@/lib/queries/home'
 import { getLiveSubjectCourses } from '@/lib/queries/subjects'
 import { buildSubjectHome, type SubjectHome } from '@/lib/subject/build-subject-home'
@@ -45,11 +47,15 @@ export default async function DashboardPage() {
     getDailyActivitySummary(user.id),
   ])
 
+  const cookieStore = await cookies()
+  const studentTodayIso = getTodayIsoForTimeZone(cookieStore.get('scorr_tz')?.value)
+
   const homes = courses.map((c) => buildSubjectHome(c, progressRows))
   const focus = pickFocusSubject(homes)
   const firstName = getStudentFirstName(user)
   const focusCram = focus ? await getActiveCramPlan(user.id, focus.course.subjectSlug) : null
-  const activeCramDay = focusCram?.plan ? getTodaysCramDay(focusCram.plan) : null
+  const activeCramDay = focusCram?.plan ? getTodaysCramDay(focusCram.plan, studentTodayIso) : null
+  const cramTableMissing = Boolean(focusCram && !focusCram.tableAvailable)
   const cramHref =
     focus && focusCram?.plan && activeCramDay
       ? activeCramDay.kind === 'unit-test'
@@ -86,9 +92,11 @@ export default async function DashboardPage() {
                     : `Day ${activeCramDay.dayIndex} retrieval queue: ${activeCramDay.lessonTitles.join(', ')}.`
                 }
                 xpReward={0}
-                xpChipOverride="Earn +5 XP per check"
+                xpChipOverride={
+                  activeCramDay.kind === 'unit-test' ? 'Earn up to +50 XP' : 'Earn +15 XP'
+                }
                 footnote={
-                  focusCram && !focusCram.tableAvailable
+                  cramTableMissing
                     ? 'Cram plans are saved on this device until DB migration runs.'
                     : null
                 }
@@ -108,6 +116,11 @@ export default async function DashboardPage() {
                 xpReward={focus.mission.lesson.xp_reward}
                 isDiagnostic={focus.mission.isDiagnostic}
                 eyebrow={`Today's mission · ${focus.course.subjectTitle}`}
+                footnote={
+                  cramTableMissing
+                    ? 'Note: Cram plans save on this device only until the cram_plans DB migration runs.'
+                    : null
+                }
               />
             ) : dbError ? (
               <section className="scorr-card" aria-labelledby="db-error-heading">

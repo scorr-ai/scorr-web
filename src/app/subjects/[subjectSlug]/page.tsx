@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
+import { getTodayIsoForTimeZone } from '@/lib/date/local-today'
 import { getCourseStructure } from '@/lib/queries/course'
 import { getDailyActivitySummary, getHomeProgress, sumProgressXp } from '@/lib/queries/home'
 import { buildSubjectHome } from '@/lib/subject/build-subject-home'
@@ -92,7 +94,11 @@ export default async function SubjectPage({ params }: Props) {
       })),
     }))
 
-  const activeCramDay = cramResult.plan ? getTodaysCramDay(cramResult.plan) : null
+  const cookieStore = await cookies()
+  const studentTodayIso = getTodayIsoForTimeZone(cookieStore.get('scorr_tz')?.value)
+  const activeCramDay = cramResult.plan
+    ? getTodaysCramDay(cramResult.plan, studentTodayIso)
+    : null
   const cramHref =
     cramResult.plan && activeCramDay
       ? activeCramDay.kind === 'unit-test'
@@ -132,7 +138,9 @@ export default async function SubjectPage({ params }: Props) {
                     : `Day ${activeCramDay.dayIndex} retrieval queue: ${activeCramDay.lessonTitles.join(', ')}.`
                 }
                 xpReward={0}
-                xpChipOverride="Earn +5 XP per check"
+                xpChipOverride={
+                  activeCramDay.kind === 'unit-test' ? 'Earn up to +50 XP' : 'Earn +15 XP'
+                }
                 footnote={
                   !cramResult.tableAvailable
                     ? 'Cram plans are saved on this device until DB migration runs.'
@@ -154,6 +162,11 @@ export default async function SubjectPage({ params }: Props) {
                   reason={mission.reason}
                   xpReward={mission.lesson.xp_reward}
                   isDiagnostic={mission.isDiagnostic}
+                  footnote={
+                    !cramResult.tableAvailable
+                      ? 'Note: Cram plans save on this device only until the cram_plans DB migration runs.'
+                      : null
+                  }
                 />
               )
             )}

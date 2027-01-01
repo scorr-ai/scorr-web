@@ -1,7 +1,9 @@
 'use server'
 
+import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { getTodayIsoForTimeZone } from '@/lib/date/local-today'
 
 export async function completeLessonAction(
   lessonId: string,
@@ -60,9 +62,10 @@ export async function completeLessonAction(
     return { error: 'Could not save progress' }
   }
 
-  // Best-effort update to daily_activity for streak & daily mission tracking
+  // Best-effort update to daily_activity for streak & daily mission tracking (even for 0-XP completions)
   if (isFirstCompletion || deltaXp > 0) {
-    const today = new Date().toISOString().slice(0, 10)
+    const cookieStore = await cookies()
+    const today = getTodayIsoForTimeZone(cookieStore.get('scorr_tz')?.value)
     const { data: dayRow, error: dayErr } = await supabase
       .from('daily_activity')
       .select('missions_completed, xp_earned')

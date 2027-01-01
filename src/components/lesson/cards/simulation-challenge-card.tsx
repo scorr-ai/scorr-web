@@ -32,6 +32,22 @@ export function SimulationChallengeCard({
         return
       }
       setHistory((prev) => {
+        const last = prev[prev.length - 1]
+        if (
+          last &&
+          last.type === st.type &&
+          last.position === st.position &&
+          last.displacement === st.displacement &&
+          last.distance === st.distance &&
+          last.velocity === st.velocity &&
+          last.accel === st.accel &&
+          last.angle === st.angle &&
+          last.speed === st.speed &&
+          last.cliffHeight === st.cliffHeight &&
+          last.selectedEquation === st.selectedEquation
+        ) {
+          return prev
+        }
         const next = [...prev.slice(-200), st]
         if (scenario.checkSuccess(st, next)) {
           setTargetHit(true)

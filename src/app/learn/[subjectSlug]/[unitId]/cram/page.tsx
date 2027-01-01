@@ -1,9 +1,11 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveCramPlan } from '@/lib/queries/cram'
 import { seededShuffle } from '@/lib/queries/unit-test'
-import { addDaysIso, isCramPlanExpired } from '@/lib/cram/cram-plan'
+import { isCramPlanExpired } from '@/lib/cram/cram-plan'
+import { getTodayIsoForTimeZone } from '@/lib/date/local-today'
 import type { PastExamQuestion, Problem } from '@/lib/queries/lessons'
 import { CramSessionRunner } from '@/components/cram/cram-session-runner'
 
@@ -51,7 +53,10 @@ export default async function CramSessionPage({ params, searchParams }: Props) {
     )
   }
 
-  const [{ plan }, { data: lessons }] = await Promise.all([
+  const cookieStore = await cookies()
+  const studentTodayIso = getTodayIsoForTimeZone(cookieStore.get('scorr_tz')?.value)
+
+  const [{ plan, tableAvailable }, { data: lessons }] = await Promise.all([
     getActiveCramPlan(user.id, subjectSlug),
     supabase
       .from('lessons')
@@ -60,11 +65,24 @@ export default async function CramSessionPage({ params, searchParams }: Props) {
       .order('order_num', { ascending: true }),
   ])
 
-  // Validate plan belongs to this unit
   const validPlan = plan && plan.unitId === unit.id ? plan : null
-  const todayUtc = new Date().toISOString().slice(0, 10)
 
-  if (validPlan && isCramPlanExpired(validPlan, todayUtc)) {
+  // Do not serve a generic session as if planned when no plan exists for this unit
+  if (tableAvailable && !validPlan) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
+        <p className="text-lg font-extrabold">No active cram plan for {unit.title}</p>
+        <p className="max-w-sm text-sm" style={{ color: 'var(--muted)' }}>
+          Set up a cram plan on the {subject.title} page first to start a dated retrieval session.
+        </p>
+        <Link href={`/subjects/${subjectSlug}`} className="scorr-btn">
+          Back to {subject.title} →
+        </Link>
+      </div>
+    )
+  }
+
+  if (validPlan && isCramPlanExpired(validPlan, studentTodayIso)) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
         <p className="text-lg font-extrabold">Cram plan test date ({validPlan.testDate}) has passed</p>
@@ -84,12 +102,22 @@ export default async function CramSessionPage({ params, searchParams }: Props) {
   }
 
   const dayItem = validPlan?.days.find((d) => d.dayIndex === dayIndex) ?? null
+  if (validPlan && !dayItem) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
+        <p className="text-lg font-extrabold">Day {dayIndex} is not in your cram plan</p>
+        <Link href={`/subjects/${subjectSlug}`} className="scorr-btn">
+          Back to {subject.title} →
+        </Link>
+      </div>
+    )
+  }
+
   if (dayItem?.kind === 'unit-test') {
     redirect(`/learn/${subjectSlug}/${unit.id}/test`)
   }
 
-  // Do not allow starting future cram days early (allow 1-day timezone buffer on server, enforced strictly on client)
-  if (dayItem && dayItem.dateIso > addDaysIso(todayUtc, 1)) {
+  if (dayItem && dayItem.dateIso > studentTodayIso) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
         <p className="text-lg font-extrabold">Day {dayIndex} unlocks on {dayItem.dateIso}</p>
@@ -109,12 +137,10 @@ export default async function CramSessionPage({ params, searchParams }: Props) {
     dayItem && dayItem.lessonIds.length > 0 ? dayItem.lessonIds : unitLessonIds
 
   const [{ data: rawProblems }, { data: rawFrqs }, { data: progressRows }] = await Promise.all([
-    // Strip correct_index, explanation, hints before attempt
     supabase
       .from('problems')
       .select('id, lesson_id, question, options, difficulty, concept')
       .in('lesson_id', targetLessonIds.length > 0 ? targetLessonIds : unitLessonIds),
-    // Strip rubric before submission
     supabase
       .from('past_exam_questions')
       .select('id, lesson_id, year, exam_type, question_ref, points, difficulty, question_text, diagram_url, created_at')
@@ -137,7 +163,6 @@ export default async function CramSessionPage({ params, searchParams }: Props) {
 
   const weakLower = new Set(weakConcepts.map((w) => w.toLowerCase()))
 
-  // Rotate & balance problems per day, prioritizing mistake-notebook concepts first
   const validProbs = (rawProblems ?? []).filter(
     (p) => Array.isArray(p.options) && p.options.length >= 2
   )
@@ -159,7 +184,6 @@ export default async function CramSessionPage({ params, searchParams }: Props) {
     mistake_type: null,
   }))
 
-  // Rotate FRQs across days too, without leaking rubric
   const frqPool = rawFrqs ?? []
   const pickedRawFrq = frqPool.length > 0 ? frqPool[(dayIndex - 1) % frqPool.length] : null
   const pickedFrq: PastExamQuestion | null = pickedRawFrq
@@ -189,6 +213,7 @@ export default async function CramSessionPage({ params, searchParams }: Props) {
       frq={pickedFrq}
       weakConcepts={weakConcepts}
       initialPlan={validPlan}
+      cramTableAvailable={tableAvailable}
     />
   )
 }

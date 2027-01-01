@@ -142,14 +142,16 @@ export function BossFrqCard({ question, onXpEarned, onContinue }: BossFrqCardPro
             >
               {grading ? 'Grading against rubric…' : 'Grade against the rubric'}
             </button>
-            <button
-              type="button"
-              aria-expanded={showRubric}
-              onClick={() => setShowRubric((s) => !s)}
-              className="scorr-btn scorr-btn-ghost"
-            >
-              {showRubric ? 'Hide Rubric' : 'Self-Score Rubric'}
-            </button>
+            {question.rubric.length > 0 && (
+              <button
+                type="button"
+                aria-expanded={showRubric}
+                onClick={() => setShowRubric((s) => !s)}
+                className="scorr-btn scorr-btn-ghost"
+              >
+                {showRubric ? 'Hide Rubric' : 'Self-Score Rubric'}
+              </button>
+            )}
           </div>
         </div>
       )}

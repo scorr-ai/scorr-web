@@ -1,4 +1,4 @@
-import { redirect } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getLessonWithProblems, getUserProgress } from '@/lib/queries/lessons'
 import { getCourseStructure } from '@/lib/queries/course'
@@ -43,17 +43,7 @@ export default async function LessonPage({ params }: Props) {
   )
   const currentIdx = flatLessons.findIndex((l) => l.id === lesson.id)
   if (currentIdx < 0) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
-        <p className="text-lg font-extrabold">Lesson not found in {courseStructure.subjectTitle}</p>
-        <p className="max-w-sm text-sm" style={{ color: 'var(--muted)' }}>
-          This lesson does not belong to {courseStructure.subjectTitle}.
-        </p>
-        <a href={`/subjects/${subjectSlug}`} className="scorr-btn">
-          Back to {courseStructure.subjectTitle} →
-        </a>
-      </div>
-    )
+    notFound()
   }
   const canonicalUnitId = flatLessons[currentIdx].unitId
   if (canonicalUnitId !== unitId) {

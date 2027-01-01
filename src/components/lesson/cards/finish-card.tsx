@@ -19,6 +19,7 @@ interface FinishCardProps {
   nextLessonTitle: string | null
   /** Subject page for this lesson — the "home" of a subject */
   subjectHref: string
+  subjectTitle: string
 }
 
 export function FinishCard({
@@ -34,6 +35,7 @@ export function FinishCard({
   nextLessonHref,
   nextLessonTitle,
   subjectHref,
+  subjectTitle,
 }: FinishCardProps) {
   const savedRef = useRef(false)
   const [xpDelta, setXpDelta] = useState<number | null>(null)
@@ -90,7 +92,7 @@ export function FinishCard({
             : saveState === 'error'
             ? 'We could not save this session — your XP and mastery may not appear on Home yet. Check your connection and reopen the lesson to retry.'
             : hasChecks
-            ? 'First-try mastery saved. Your estimated AP Physics 1 score updates on Home.'
+            ? `First-try mastery saved. Your estimated ${subjectTitle} score updates on your subject page.`
             : 'Lesson complete. Your progress is saved on Home.'}
         </p>
       </div>

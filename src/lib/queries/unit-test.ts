@@ -77,12 +77,26 @@ export function selectUnitTestProblems<
   for (const l of lessons) {
     const pool = allProblems.filter((p) => p.lesson_id === l.id)
     if (pool.length === 0) continue
-    const shuffled = seededShuffle(pool, `${unitId}:${l.id}:${userId}:a${attemptSeed}`)
-    const byDiff = [...shuffled].sort((a, b) => (a.difficulty ?? 1) - (b.difficulty ?? 1))
-    const picks = byDiff.length <= 2 ? byDiff : [byDiff[0], byDiff[byDiff.length - 1]]
-    selected.push(...picks)
+    // Rotate through the shuffled pool by attemptSeed so retakes surface different questions
+    const shuffled = seededShuffle(pool, `${unitId}:${l.id}:${userId}:base`)
+    if (shuffled.length <= 2) {
+      selected.push(...shuffled)
+    } else {
+      const offset = ((attemptSeed - 1) * 2) % shuffled.length
+      const first = shuffled[offset]
+      const second = shuffled[(offset + 1) % shuffled.length]
+      selected.push(first, second)
+    }
   }
   return seededShuffle(selected, `mix:${unitId}:${userId}:a${attemptSeed}`)
+}
+
+export function selectUnitTestFrq<T extends { id: string }>(
+  frqs: T[],
+  attemptSeed: number
+): T | null {
+  if (frqs.length === 0) return null
+  return frqs[(attemptSeed - 1) % frqs.length]
 }
 
 export async function getUnitTestData(
@@ -163,15 +177,16 @@ export async function getUnitTestData(
     }
   })
 
-  // Pick 1 FRQ WITHOUT rubric (rubric stays server-side until submit)
+  // Pick 1 FRQ WITHOUT rubric (rotates by attemptSeed; rubric stays server-side until submit)
   const { data: frqs } = await supabase
     .from('past_exam_questions')
     .select('id, lesson_id, year, exam_type, question_ref, points, difficulty, question_text, diagram_url')
     .in('lesson_id', lessonIds)
     .order('year', { ascending: false })
-    .limit(5)
+    .order('id', { ascending: true })
+    .limit(10)
 
-  const pickedFrq = frqs && frqs.length > 0 ? frqs[0] : null
+  const pickedFrq = selectUnitTestFrq(frqs ?? [], attemptSeed)
   const frqWithLesson: UnitTestFrqPublic | null = pickedFrq
     ? {
         id: pickedFrq.id,

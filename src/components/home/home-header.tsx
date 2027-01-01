@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Flame } from 'lucide-react'
 import { signOut } from '@/app/auth/actions'
+import { TimezoneSync } from '@/components/nav/timezone-sync'
 
 interface HomeHeaderProps {
   initials: string
@@ -17,6 +18,7 @@ export function HomeHeader({ initials, streakDays, totalXp }: HomeHeaderProps) {
         borderColor: 'var(--line)',
       }}
     >
+      <TimezoneSync />
       <div className="mx-auto flex max-w-[1280px] items-center gap-3 px-4 py-2.5 min-[861px]:px-6">
         <Link
           href="/dashboard"

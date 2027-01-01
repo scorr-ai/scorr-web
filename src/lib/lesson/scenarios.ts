@@ -258,17 +258,20 @@ export function getScenariosForLesson(
   const resolved = resolveSimType(apTopic, simType, subjectSlug)
   if (!resolved) return []
 
-  if ((!subjectSlug || subjectSlug === 'ap-physics-1') && apTopic && UNIT_1_SCENARIOS[apTopic]) {
+  const isPhysics1 = !subjectSlug || subjectSlug === 'ap-physics-1'
+  if (isPhysics1 && apTopic && UNIT_1_SCENARIOS[apTopic]) {
     return UNIT_1_SCENARIOS[apTopic]
   }
 
-  const bySim: Record<string, SimScenario[]> = {
-    numberline: UNIT_1_SCENARIOS['1.A'],
-    'velocity-graph': UNIT_1_SCENARIOS['1.B'],
-    'acceleration-graph': UNIT_1_SCENARIOS['1.C'],
-    'kinematic-equations': UNIT_1_SCENARIOS['1.D'],
-    projectile: UNIT_1_SCENARIOS['1.E'],
-  }
+  const bySim: Record<string, SimScenario[]> = isPhysics1
+    ? {
+        numberline: UNIT_1_SCENARIOS['1.A'],
+        'velocity-graph': UNIT_1_SCENARIOS['1.B'],
+        'acceleration-graph': UNIT_1_SCENARIOS['1.C'],
+        'kinematic-equations': UNIT_1_SCENARIOS['1.D'],
+        projectile: UNIT_1_SCENARIOS['1.E'],
+      }
+    : {}
   if (bySim[resolved]) return bySim[resolved]
 
   const unit2Scenario = UNIT_2_SCENARIOS[resolved]

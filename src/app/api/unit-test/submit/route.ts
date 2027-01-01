@@ -1,9 +1,11 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { NextRequest } from 'next/server'
 import { revalidatePath } from 'next/cache'
+import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
+import { getTodayIsoForTimeZone } from '@/lib/date/local-today'
 import { estimateApScore } from '@/lib/scoring/estimate-ap-score'
-import { selectUnitTestProblems } from '@/lib/queries/unit-test'
+import { selectUnitTestFrq, selectUnitTestProblems } from '@/lib/queries/unit-test'
 import type { RubricCriterion } from '@/lib/queries/lessons'
 
 export const TEST_OUT_THRESHOLD_PCT = 80
@@ -23,6 +25,7 @@ interface FrqGradeResult {
   overallFeedback: string
   rubric: RubricCriterion[]
   skipped: boolean
+  gradingUnavailable?: boolean
 }
 
 async function gradeUnitTestFrq(
@@ -88,9 +91,11 @@ async function gradeUnitTestFrq(
         earned: false,
         feedback: 'Auto-grading unavailable — compare your response against this criterion.',
       })),
-      overallFeedback: 'Auto-grading was unavailable; review the official rubric below.',
+      overallFeedback:
+        'Auto-grading was temporarily unavailable; your written response was not penalized in your pass/fail score. Review the official rubric below.',
       rubric,
       skipped: false,
+      gradingUnavailable: true,
     }
   }
 }
@@ -262,26 +267,46 @@ export async function POST(request: NextRequest) {
     }
   })
 
-  // Grade FRQ if part of this unit test
-  let frqResult: FrqGradeResult | null = null
-  if (frqSub && typeof frqSub.questionId === 'string') {
-    const { data: frqRow } = await supabase
-      .from('past_exam_questions')
-      .select('id, lesson_id, question_text, rubric')
-      .eq('id', frqSub.questionId)
-      .in('lesson_id', unitLessonIds)
-      .single()
+  // Validate FRQ matches the exact FRQ served for this unit/attemptSeed
+  const { data: unitFrqs } = await supabase
+    .from('past_exam_questions')
+    .select('id, lesson_id, question_text, rubric')
+    .in('lesson_id', unitLessonIds)
+    .order('year', { ascending: false })
+    .order('id', { ascending: true })
+    .limit(10)
 
-    if (frqRow) {
-      const rubric = (frqRow.rubric ?? []) as RubricCriterion[]
-      const answerText = typeof frqSub.answerText === 'string' ? frqSub.answerText : ''
-      frqResult = await gradeUnitTestFrq(frqRow.question_text, rubric, answerText, frqRow.id)
+  const expectedFrq = selectUnitTestFrq(unitFrqs ?? [], attemptSeed)
+  if (expectedFrq) {
+    if (!frqSub || frqSub.questionId !== expectedFrq.id) {
+      return Response.json(
+        { error: 'Expected FRQ submission for this unit test.' },
+        { status: 400 }
+      )
     }
+  } else if (frqSub && typeof frqSub.questionId === 'string') {
+    return Response.json(
+      { error: 'No FRQ belongs to this unit test.' },
+      { status: 400 }
+    )
+  }
+
+  let frqResult: FrqGradeResult | null = null
+  if (expectedFrq && frqSub) {
+    const rubric = (expectedFrq.rubric ?? []) as RubricCriterion[]
+    const answerText = typeof frqSub.answerText === 'string' ? frqSub.answerText : ''
+    frqResult = await gradeUnitTestFrq(
+      expectedFrq.question_text,
+      rubric,
+      answerText,
+      expectedFrq.id
+    )
   }
 
   const totalMcq = rawAnswers.length
-  const frqMax = frqResult?.maxScore ?? 0
-  const frqEarned = frqResult?.totalScore ?? 0
+  const frqCountsTowardScore = frqResult !== null && !frqResult.gradingUnavailable
+  const frqMax = frqResult && frqCountsTowardScore ? frqResult.maxScore : 0
+  const frqEarned = frqResult && frqCountsTowardScore ? frqResult.totalScore : 0
   const totalPoints = totalMcq + frqMax
   const earnedPoints = totalCorrect + frqEarned
   const scorePct = totalPoints > 0 ? Math.round((earnedPoints / totalPoints) * 100) : 0
@@ -329,6 +354,23 @@ export async function POST(request: NextRequest) {
     // Without unit_test_attempts table, never award repeatable failed-attempt XP
     if (passed && !priorPassed) {
       xpAwarded = UNIT_TEST_PASS_XP
+    }
+  }
+
+  // Insert attempt FIRST so concurrent/retried submits see it before XP is awarded
+  if (attemptsTableAvailable) {
+    const { error: insErr } = await supabase.from('unit_test_attempts').insert({
+      user_id: user.id,
+      unit_id: unitId,
+      score_pct: scorePct,
+      correct_count: totalCorrect,
+      total_count: totalMcq,
+      passed,
+      xp_awarded: xpAwarded,
+      elapsed_seconds: elapsedSeconds,
+    })
+    if (insErr) {
+      return Response.json({ error: 'Could not record unit test attempt' }, { status: 500 })
     }
   }
 
@@ -383,24 +425,9 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  if (attemptsTableAvailable) {
-    const { error: insErr } = await supabase.from('unit_test_attempts').insert({
-      user_id: user.id,
-      unit_id: unitId,
-      score_pct: scorePct,
-      correct_count: totalCorrect,
-      total_count: totalMcq,
-      passed,
-      xp_awarded: xpAwarded,
-      elapsed_seconds: elapsedSeconds,
-    })
-    if (insErr) {
-      return Response.json({ error: 'Could not record unit test attempt' }, { status: 500 })
-    }
-  }
-
   if (xpAwarded > 0) {
-    const today = nowIso.slice(0, 10)
+    const cookieStore = await cookies()
+    const today = getTodayIsoForTimeZone(cookieStore.get('scorr_tz')?.value)
     const { data: dayRow, error: dayErr } = await supabase
       .from('daily_activity')
       .select('missions_completed, xp_earned')

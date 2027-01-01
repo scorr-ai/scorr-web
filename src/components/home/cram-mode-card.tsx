@@ -197,7 +197,7 @@ export function CramModeCard({
       {editing || !plan ? (
         <>
           <p className="mt-1 text-[0.92rem] leading-[1.5]" style={{ color: 'var(--muted)' }}>
-            Pick your unit and test date — we&apos;ll build a daily retrieval queue (weakest topics first + 1 FRQ/day + unit test).
+            Pick your unit and test date — we&apos;ll build a daily retrieval queue (weakest topics first + unit test).
           </p>
 
           <div className="mt-3.5 flex flex-wrap gap-2" role="group" aria-label="Which unit">

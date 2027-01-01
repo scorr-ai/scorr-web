@@ -1,7 +1,9 @@
 import { NextRequest } from 'next/server'
 import { revalidatePath } from 'next/cache'
+import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveCramPlan, isValidCramPlanShape } from '@/lib/queries/cram'
+import { getTodayIsoForTimeZone } from '@/lib/date/local-today'
 import type { CramPlan } from '@/lib/cram/cram-plan'
 
 function isMissingTableError(err: { code?: string; message?: string } | null): boolean {
@@ -50,6 +52,27 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: 'Invalid cram plan payload' }, { status: 400 })
   }
   const plan: CramPlan = body.plan
+
+  const cookieStore = await cookies()
+  const studentTodayIso = getTodayIsoForTimeZone(cookieStore.get('scorr_tz')?.value)
+  if (Number.isNaN(Date.parse(`${plan.testDate}T00:00:00Z`)) || plan.testDate < studentTodayIso) {
+    return Response.json({ error: 'Test date must be today or in the future' }, { status: 400 })
+  }
+
+  // Validate unit and lessonIds belong to this unit/subject
+  const { data: unitLessons } = await supabase
+    .from('lessons')
+    .select('id')
+    .eq('unit_id', plan.unitId)
+  const validLessonIds = new Set((unitLessons ?? []).map((l) => l.id))
+  if (validLessonIds.size === 0) {
+    return Response.json({ error: 'Unit has no lessons' }, { status: 400 })
+  }
+  for (const d of plan.days) {
+    if (d.lessonIds.some((lid) => !validLessonIds.has(lid))) {
+      return Response.json({ error: 'Plan contains invalid lessonIds for this unit' }, { status: 400 })
+    }
+  }
 
   const { error: profErr } = await supabase
     .from('profiles')
