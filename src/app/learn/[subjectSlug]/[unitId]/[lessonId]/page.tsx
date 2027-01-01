@@ -24,6 +24,13 @@ export default async function LessonPage({ params }: Props) {
   ])
 
   if (!lesson || !courseStructure) {
+    console.error('[LessonPage] Lesson not found:', {
+      subjectSlug,
+      unitId,
+      lessonId,
+      hasLesson: Boolean(lesson),
+      hasCourse: Boolean(courseStructure),
+    })
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
         <p className="text-lg font-extrabold">Lesson not found</p>

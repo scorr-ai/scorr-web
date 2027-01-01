@@ -418,6 +418,14 @@ export function LessonFlow({
             scenarioNumber: 3,
           })
         }
+        for (let sIdx = 3; sIdx < scenarios.length; sIdx++) {
+          list.push({
+            kind: 'sim',
+            label: `scenario ${sIdx + 1}`,
+            scenario: scenarios[sIdx],
+            scenarioNumber: sIdx + 1,
+          })
+        }
       } else {
         if (conceptBites[0]) {
           list.push({
@@ -451,6 +459,14 @@ export function LessonFlow({
             label: 'scenario 3',
             scenario: scenarios[2],
             scenarioNumber: 3,
+          })
+        }
+        for (let sIdx = 3; sIdx < scenarios.length; sIdx++) {
+          list.push({
+            kind: 'sim',
+            label: `scenario ${sIdx + 1}`,
+            scenario: scenarios[sIdx],
+            scenarioNumber: sIdx + 1,
           })
         }
         for (let i = 2; i < conceptBites.length; i++) {

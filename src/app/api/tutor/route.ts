@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
 
 const DAILY_LIMIT = 20
 
@@ -28,6 +29,7 @@ export async function POST(request: Request) {
   if (!user) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  const service = createServiceClient()
 
   // 2. Parse and validate request body
   let body: {
@@ -60,7 +62,7 @@ export async function POST(request: Request) {
   const todayStart = new Date()
   todayStart.setUTCHours(0, 0, 0, 0)
 
-  const { count, error: countError } = await supabase
+  const { count, error: countError } = await service
     .from('ai_usage')
     .select('*', { count: 'exact', head: true })
     .eq('user_id', user.id)
@@ -83,7 +85,7 @@ export async function POST(request: Request) {
   }
 
   // 4. Record usage before the API call to prevent races
-  const { error: insertError } = await supabase
+  const { error: insertError } = await service
     .from('ai_usage')
     .insert({ user_id: user.id })
 
@@ -134,7 +136,7 @@ export async function POST(request: Request) {
     })
   } catch (err) {
     // Roll back the usage row so the failed request doesn't count
-    await supabase
+    await service
       .from('ai_usage')
       .delete()
       .eq('user_id', user.id)

@@ -52,16 +52,19 @@ export async function POST(request: NextRequest) {
     )
   }
 
+  const validAnswered = rawAnswered.filter(
+    (a) => typeof a.selectedIndex === 'number' && !a.revealed
+  )
   const hasFrqProof = Boolean(frqQuestionId && frqAnswerText.length >= 40)
-  const hasProblemProof = rawAnswered.length >= 3
+  const hasProblemProof = validAnswered.length >= 3
   if (!hasProblemProof && !hasFrqProof) {
     return Response.json(
-      { error: 'Answer at least 3 served questions (or submit a ≥40-character FRQ response) to complete this cram day.' },
+      { error: 'Answer at least 3 served questions without reveal (or submit a ≥40-character FRQ response) to complete this cram day.' },
       { status: 400 }
     )
   }
 
-  const answeredIds = rawAnswered.map((a) => a.problemId)
+  const answeredIds = validAnswered.map((a) => a.problemId)
   if (
     answeredIds.some((id) => typeof id !== 'string' || !id) ||
     new Set(answeredIds).size !== answeredIds.length
@@ -172,16 +175,23 @@ export async function POST(request: NextRequest) {
     }
 
     const probMap = new Map(probs.map((p) => [p.id, p]))
-    for (const ans of rawAnswered) {
+    for (const ans of validAnswered) {
       const p = probMap.get(ans.problemId)
       if (!p) continue
-      if (!ans.revealed && ans.selectedIndex === p.correct_index) {
+      if (ans.selectedIndex === p.correct_index) {
         correctCount += 1
       } else {
         const diag = p.mistake_type?.trim() || p.concept?.trim()
         if (diag) derivedWeakConcepts.add(diag)
       }
     }
+  }
+
+  if (answeredIds.length >= 3 && correctCount < 1 && !hasFrqProof) {
+    return Response.json(
+      { error: 'Get at least 1 question right (or submit a ≥40-character FRQ response) to complete this cram day.' },
+      { status: 400 }
+    )
   }
 
   if (frqQuestionId) {
@@ -196,6 +206,30 @@ export async function POST(request: NextRequest) {
         { error: 'Submitted FRQ does not match this cram day.' },
         { status: 400 }
       )
+    }
+
+    // Prevent reusing the exact same FRQ response across different days as sole proof
+    if (hasFrqProof && (answeredIds.length < 3 || correctCount < 1)) {
+      const normalizedFrq = frqAnswerText.toLowerCase().replace(/\s+/g, ' ')
+      const { data: priorFrqs } = await service
+        .from('past_exam_attempts')
+        .select('answer_text, created_at')
+        .eq('user_id', user.id)
+        .eq('question_id', frqQuestionId)
+        .order('created_at', { ascending: false })
+        .limit(10)
+      const reused = (priorFrqs ?? []).some(
+        (r) =>
+          typeof r.answer_text === 'string' &&
+          r.answer_text.trim().toLowerCase().replace(/\s+/g, ' ') === normalizedFrq &&
+          r.created_at.slice(0, 10) !== studentTodayIso
+      )
+      if (reused) {
+        return Response.json(
+          { error: 'This FRQ response was already used on an earlier day. Write a fresh response or answer 3 MCQs.' },
+          { status: 400 }
+        )
+      }
     }
   }
 

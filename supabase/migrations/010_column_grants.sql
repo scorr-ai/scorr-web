@@ -2,7 +2,23 @@
 -- Fixes Postgres/PostgREST behavior where REVOKE SELECT (col) does NOT override
 -- an existing table-level GRANT SELECT on anon/authenticated.
 
+-- ─── 0. Pre-check: ensure 006 columns exist on public.problems ────────────────
+DO $do$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'problems' AND column_name = 'hints'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'problems' AND column_name = 'mistake_type'
+  ) THEN
+    RAISE EXCEPTION 'Run 006_problem_hints_and_mistakes.sql before 010_column_grants.sql (missing hints or mistake_type on public.problems)';
+  END IF;
+END $do$;
+
 -- ─── 1. problems: revoke table SELECT, grant only safe columns to authenticated ─
+-- NOTE: correct_index, explanation, and mistake_type are intentionally excluded
+-- so answers, explanations, and trap labels are never readable pre-answer.
 REVOKE ALL ON TABLE public.problems FROM anon, authenticated;
 GRANT SELECT (
   id,
@@ -12,7 +28,6 @@ GRANT SELECT (
   difficulty,
   concept,
   hints,
-  mistake_type,
   created_at
 ) ON TABLE public.problems TO authenticated;
 

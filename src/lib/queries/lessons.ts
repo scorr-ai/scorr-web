@@ -80,10 +80,10 @@ export async function getLessonWithProblems(
     return null
   }
 
-  // Fetch problems WITHOUT correct_index or explanation — never send answers/explanations to client
+  // Fetch problems WITHOUT correct_index, explanation, or mistake_type — never leak answers/traps pre-answer
   let { data: problems, error: probError } = await service
     .from('problems')
-    .select('id, lesson_id, question, options, difficulty, concept, hints, mistake_type')
+    .select('id, lesson_id, question, options, difficulty, concept, hints')
     .eq('lesson_id', lessonId)
     .order('difficulty', { ascending: true })
 
@@ -94,7 +94,7 @@ export async function getLessonWithProblems(
       .select('id, lesson_id, question, options, difficulty, concept')
       .eq('lesson_id', lessonId)
       .order('difficulty', { ascending: true })
-    problems = (fallback.data ?? []).map((p) => ({ ...p, hints: [], mistake_type: null }))
+    problems = (fallback.data ?? []).map((p) => ({ ...p, hints: [] }))
     probError = fallback.error
   }
 
@@ -112,7 +112,7 @@ export async function getLessonWithProblems(
 
   return {
     ...lesson,
-    problems: (problems ?? []).map((p) => ({ ...p, explanation: '' })),
+    problems: (problems ?? []).map((p) => ({ ...p, explanation: '', mistake_type: null })),
     pastExamQuestions: (pastExamQuestions ?? []).map((q) => ({
       ...q,
       rubric: [],
@@ -125,7 +125,6 @@ export async function getUserProgress(
   lessonId: string
 ): Promise<UserProgress | null> {
   const supabase = await createClient()
-  const service = createServiceClient()
 
   const { data } = await supabase
     .from('progress')

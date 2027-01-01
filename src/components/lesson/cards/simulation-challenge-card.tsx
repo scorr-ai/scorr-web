@@ -225,7 +225,16 @@ export function SimulationChallengeCard({
           lessonTitle={lessonTitle}
           onSimStateChange={handleSimStateChange}
           numberLineStartPos={effectiveSimType === 'numberline' ? numberLineStartPos : undefined}
-          onNumberLineStartPosChange={effectiveSimType === 'numberline' ? setNumberLineStartPos : undefined}
+          onNumberLineStartPosChange={
+            effectiveSimType === 'numberline'
+              ? (nextStart) => {
+                  setNumberLineStartPos(nextStart)
+                  setHistory([])
+                  setTargetHit(false)
+                  initialRef.current = null
+                }
+              : undefined
+          }
         />
       </div>
 

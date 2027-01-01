@@ -195,8 +195,16 @@ export function CramSessionRunner({
                     }
                     onCompleteChecks={(correct, total) => {
                       setChecksResult({ correct, total })
+                      const answeredUnrevealed = Object.values(answeredProblems).filter(
+                        (a) => typeof a.selectedIndex === 'number' && !a.revealed
+                      ).length
+                      const hasMinMcqProof = answeredUnrevealed >= 3 && correct >= 1
                       if (frq) {
                         setStage('frq')
+                      } else if (!hasMinMcqProof) {
+                        setSyncError(
+                          'Answer at least 3 questions without reveal (with ≥1 correct) to complete this cram day.'
+                        )
                       } else {
                         setStage('done')
                         void markDayComplete()
@@ -218,6 +226,17 @@ export function CramSessionRunner({
                       if (text) setFrqAnswerText(text)
                     }}
                     onContinue={() => {
+                      const answeredUnrevealed = Object.values(answeredProblems).filter(
+                        (a) => typeof a.selectedIndex === 'number' && !a.revealed
+                      ).length
+                      const hasMinMcqProof = answeredUnrevealed >= 3 && checksResult.correct >= 1
+                      const hasMinFrqProof = frqAnswerText.trim().length >= 40
+                      if (!hasMinMcqProof && !hasMinFrqProof) {
+                        setSyncError(
+                          'Write a ≥40-character FRQ response (or answer ≥3 MCQs with ≥1 correct) before finishing.'
+                        )
+                        return
+                      }
                       setStage('done')
                       void markDayComplete()
                     }}

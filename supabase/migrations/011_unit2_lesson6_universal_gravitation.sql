@@ -2,6 +2,10 @@
 -- its 5 quick-check problems, and 1 original FRQ exist in DB.
 -- Idempotent: safe to run even if 008 from scorr-admin was already executed.
 
+-- Ensure ON CONFLICT (unit_id, order_num) has a unique index target
+CREATE UNIQUE INDEX IF NOT EXISTS lessons_unit_id_order_num_idx
+  ON public.lessons (unit_id, order_num);
+
 DO $do$
 DECLARE
   v_unit_id uuid;
@@ -67,6 +71,8 @@ $$g = \frac{GM}{r^2} \qquad \frac{GMm}{r^2} = \frac{mv^2}{r} \implies v_{\text{o
   ON CONFLICT (unit_id, order_num) DO UPDATE
   SET title = EXCLUDED.title,
       ap_topic = EXCLUDED.ap_topic,
+      concept_note = EXCLUDED.concept_note,
+      sim_type = EXCLUDED.sim_type,
       estimated_minutes = EXCLUDED.estimated_minutes,
       xp_reward = EXCLUDED.xp_reward
   RETURNING id INTO v_lesson_id;
@@ -75,7 +81,8 @@ $$g = \frac{GM}{r^2} \qquad \frac{GMm}{r^2} = \frac{mv^2}{r} \implies v_{\text{o
   SET total_lessons = GREATEST(COALESCE(total_lessons, 0), 6)
   WHERE id = v_unit_id;
 
-  IF NOT EXISTS (SELECT 1 FROM public.problems WHERE lesson_id = v_lesson_id) THEN
+  IF (SELECT count(*) FROM public.problems WHERE lesson_id = v_lesson_id) < 5 THEN
+    DELETE FROM public.problems WHERE lesson_id = v_lesson_id;
     INSERT INTO public.problems (
       lesson_id,
       question,
@@ -158,9 +165,9 @@ $$g = \frac{GM}{r^2} \qquad \frac{GMm}{r^2} = \frac{mv^2}{r} \implies v_{\text{o
     )
     VALUES (
       v_lesson_id,
-      2024,
-      'AP Physics 1',
-      'Free Response Q2, Part (a)-(b)',
+      2026,
+      'Scorr Practice FRQ',
+      'Practice FRQ 1, Part (a)-(b)',
       4,
       'medium',
       'A weather satellite of mass m orbits a planet of mass M and radius R in a circular orbit at an altitude h = 2R above the planet''s surface.

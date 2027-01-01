@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { BookOpen, Maximize2, Minimize2, X } from 'lucide-react'
 import { ConceptNoteRenderer } from './concept-note-renderer'
+import { LessonDiagram } from './lesson-diagrams'
+import { normalizeApTopicKey } from '@/lib/lesson/learn-and-try'
 
 interface DeepDiveModalProps {
   open: boolean
@@ -136,7 +138,12 @@ export function DeepDiveModal({
       </header>
 
       <main className="mx-auto max-w-[var(--lesson-max)] px-4 py-8 min-[900px]:px-6">
-        <div className="scorr-card">
+        <div className="scorr-card space-y-6">
+          {normalizeApTopicKey(apTopic) === '2.6' && (
+            <div className="rounded-[18px] p-4" style={{ background: 'var(--card2)', border: '1px solid var(--line)' }}>
+              <LessonDiagram id="universal-gravitation" />
+            </div>
+          )}
           <ConceptNoteRenderer conceptNote={conceptNote} />
         </div>
       </main>

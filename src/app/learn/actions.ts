@@ -39,13 +39,17 @@ export async function completeLessonAction(
   const seen = new Set<string>()
   let correctCount = 0
   let validSubmittedCount = 0
+  let unrevealedCount = 0
   for (const sub of submittedChecks) {
     if (!sub || typeof sub.problemId !== 'string' || seen.has(sub.problemId)) continue
     if (!probMap.has(sub.problemId)) continue
     seen.add(sub.problemId)
     validSubmittedCount += 1
-    if (!sub.revealed && sub.selectedIndex === probMap.get(sub.problemId)) {
-      correctCount += 1
+    if (!sub.revealed) {
+      unrevealedCount += 1
+      if (sub.selectedIndex === probMap.get(sub.problemId)) {
+        correctCount += 1
+      }
     }
   }
 
@@ -54,16 +58,28 @@ export async function completeLessonAction(
     return { error: 'Complete at least one quick check before finishing this lesson.' }
   }
 
-  // No completion XP for bites-only if lesson has no problems in DB
+  // Bites-only (lesson has no problems in DB): do NOT mark completed, award XP, or increment streak
+  if (!hasProblems) {
+    return {
+      ok: true,
+      xpEarned: 0,
+      score: 0,
+      streakUpdated: false,
+      bitesOnly: true,
+    }
+  }
+
+  // No completion XP for bites-only; revealed-all earns no base XP
   const rawBaseXp = Math.max(0, Math.min(100, lessonRow.xp_reward ?? 20))
   const checkTotal = Math.min(5, probMap.size)
   const boundedScore =
     checkTotal > 0 ? Math.min(100, Math.round((correctCount / checkTotal) * 100)) : 0
   const attemptFactor = checkTotal > 0 ? Math.min(1, validSubmittedCount / checkTotal) : 0
-  const accuracyFactor = checkTotal > 0 ? correctCount / checkTotal : 0
-  const baseXp = hasProblems
-    ? Math.round(rawBaseXp * attemptFactor * (0.4 + 0.6 * accuracyFactor))
-    : 0
+  const accuracyFactor = checkTotal > 0 ? Math.min(1, correctCount / checkTotal) : 0
+  const allRevealed = validSubmittedCount > 0 && unrevealedCount === 0
+  const baseXp = allRevealed
+    ? 0
+    : Math.round(rawBaseXp * attemptFactor * (0.4 + 0.6 * accuracyFactor))
   const checkXp = Math.min(25, correctCount * 5)
 
   // FRQ XP conditional on a graded past_exam_attempts row for this user & lesson

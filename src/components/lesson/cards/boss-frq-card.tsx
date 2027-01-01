@@ -84,7 +84,9 @@ export function BossFrqCard({ question, onXpEarned, onGraded, onContinue }: Boss
           className="inline-flex items-center rounded-full px-3 py-1.5 text-[0.78rem] font-extrabold uppercase tracking-[0.12em]"
           style={{ background: 'var(--coral-soft)', color: 'var(--coral)' }}
         >
-          Boss FRQ · {question.year} {question.exam_type}
+          {question.exam_type.toLowerCase().includes('scorr practice')
+            ? `Boss FRQ · ${question.exam_type}`
+            : `Boss FRQ · ${question.year} ${question.exam_type}`}
         </span>
         <span className="scorr-mono text-xs font-bold" style={{ color: 'var(--muted)' }}>
           {question.points} pts
@@ -164,7 +166,9 @@ export function BossFrqCard({ question, onXpEarned, onGraded, onContinue }: Boss
           style={{ background: 'var(--card2)', border: '1px solid var(--line)' }}
         >
           <p className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--muted)' }}>
-            Official Scoring Rubric
+            {question.exam_type.toLowerCase().includes('scorr practice')
+              ? 'Scorr practice FRQ · rubric'
+              : 'Official Scoring Rubric'}
           </p>
           <ul className="space-y-1.5 text-xs" style={{ color: 'var(--ink)' }}>
             {question.rubric.map((r, i) => (
