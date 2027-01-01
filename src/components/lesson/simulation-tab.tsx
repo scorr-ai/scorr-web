@@ -496,8 +496,8 @@ function VelocityGraphSim({ onSimStateChange }: { onSimStateChange?: (state: Sim
   return (
     <div className="flex flex-col h-full px-4 py-4 gap-4">
       <div>
-        <h3 className="font-semibold text-[var(--ink)] text-sm">Velocity-Time Graph</h3>
-        <p className="text-xs text-[var(--muted)] mt-0.5">Adjust velocity and observe the x-t and v-t graphs.</p>
+        <h3 className="font-semibold text-[var(--ink)] text-sm">Velocity-Time Graph (Δt = 6 s)</h3>
+        <p className="text-xs text-[var(--muted)] mt-0.5">Adjust velocity over a 6 s trip and observe the x-t and v-t graphs.</p>
       </div>
 
       <div className="grid grid-cols-2 gap-3 flex-1">
@@ -509,6 +509,8 @@ function VelocityGraphSim({ onSimStateChange }: { onSimStateChange?: (state: Sim
             <line x1="10" y1="10" x2="10" y2="70" stroke="#cbd5e1" strokeWidth="1.5"/>
             <text x="112" y="73" fontSize="7" fill="#94a3b8">t</text>
             <text x="8" y="8" fontSize="7" fill="#94a3b8">x</text>
+            <text x="8" y="78" fontSize="6" fill="#94a3b8">0</text>
+            <text x="102" y="78" fontSize="6" fill="#94a3b8">6 s</text>
             <line
               x1="10" y1="70"
               x2="110" y2={70 - Math.min((velocity / 15) * 55, 55)}
@@ -526,6 +528,8 @@ function VelocityGraphSim({ onSimStateChange }: { onSimStateChange?: (state: Sim
             <line x1="10" y1="10" x2="10" y2="70" stroke="#cbd5e1" strokeWidth="1.5"/>
             <text x="112" y="73" fontSize="7" fill="#94a3b8">t</text>
             <text x="8" y="8" fontSize="7" fill="#94a3b8">v</text>
+            <text x="8" y="78" fontSize="6" fill="#94a3b8">0</text>
+            <text x="102" y="78" fontSize="6" fill="#94a3b8">6 s</text>
             {/* horizontal line = constant velocity */}
             <line
               x1="10" y1={70 - Math.min((velocity / 15) * 55, 55)}
@@ -555,7 +559,7 @@ function VelocityGraphSim({ onSimStateChange }: { onSimStateChange?: (state: Sim
       </div>
 
       <p className="text-xs text-[var(--muted)] bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2">
-        💡 The <span className="text-[var(--violet)] font-medium">shaded area</span> under the v-t graph equals displacement ({velocity} × {time} = {velocity * time} m).
+        💡 The <span className="text-[var(--violet)] font-medium">shaded area</span> under the v-t graph equals displacement: Δx = v × Δt = ({velocity} m/s) × ({time} s) = {velocity * time} m.
       </p>
     </div>
   )
