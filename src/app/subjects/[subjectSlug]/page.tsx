@@ -116,9 +116,24 @@ export default async function SubjectPage({ params }: Props) {
 
       <main className="mx-auto max-w-[var(--shell-max)] px-4 pb-14 min-[900px]:px-6">
         <div className="pt-5 pb-1">
-          <Breadcrumbs
-            items={[{ label: 'Dashboard', href: '/dashboard' }, { label: course.subjectTitle }]}
-          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Breadcrumbs
+              items={[{ label: 'Dashboard', href: '/dashboard' }, { label: course.subjectTitle }]}
+            />
+            {subjectSlug === 'ap-physics-1' && (
+              <Link
+                href="/decode-preview"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-extrabold transition-colors"
+                style={{
+                  background: 'var(--violet-soft)',
+                  borderColor: 'color-mix(in srgb, var(--violet) 45%, var(--line))',
+                  color: 'var(--violet)',
+                }}
+              >
+                <span>Phase 0 Preview: Unit 3 Word-Problem Decoder →</span>
+              </Link>
+            )}
+          </div>
           <h1 className="mt-2 text-[1.45rem] font-extrabold tracking-tight sm:text-[1.75rem]">
             {course.subjectTitle}: train <span style={{ color: 'var(--teal)' }}>7 minutes</span> today.
           </h1>
